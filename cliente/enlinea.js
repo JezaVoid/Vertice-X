@@ -4,7 +4,7 @@
 const lee=(a,k)=>{try{return JSON.parse(a.getItem(k))}catch(e){return null}};
 const pon=(a,k,v)=>{try{v===null?a.removeItem(k):a.setItem(k,JSON.stringify(v))}catch(e){}};
 const cuerpo=$('enlineaCuerpo'),avanzaLocal=S3.avanza,NOMBRES0=NOMBRES.slice(),perfiles0=autos.map(a=>a.perfil);
-let ws=null,sala=null,sesion=lee(sessionStorage,'enlinea'),listoMio=false,ping=0,aviso='',resultado=null,carrera=null,pintado='',pendiente=null,reintento=0;
+let ws=null,sala=null,sesion=lee(sessionStorage,'enlinea'),ping=0,aviso='',resultado=null,carrera=null,pintado='',pendiente=null,reintento=0;
 
 const manda=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function conecta(primero){
@@ -20,7 +20,7 @@ function conecta(primero){
     clearTimeout(reintento);reintento=setTimeout(()=>sesion&&conecta({t:'volver',...sesion}),2000);
   };
 }
-function olvida(texto){sesion=sala=null;listoMio=false;pon(sessionStorage,'enlinea',null);aviso=texto||''}
+function olvida(texto){sesion=sala=null;cierraVoto();pon(sessionStorage,'enlinea',null);aviso=texto||''}
 
 const miNombre=()=>{const n=lee(localStorage,'aliasLinea');return n||(conectado(0)&&remotos[0].al)||''};
 const miPerfil=()=>({nombre:miNombre()||'Piloto',auto:mio,est:miEstilo,pil:window.pilotoDe?pilotoDe(0):null,ay:conectado(0)&&remotos[0].ay!==undefined?remotos[0].ay:1});
@@ -36,27 +36,48 @@ function sigueCalibra(){
   if(!sala.calibrando)return cierraCalibra();
   if(!window.calibrando&&!carrera&&fase==='menu'&&sala.cfg.pista===pista){calibrandoLinea=true;window.SELECTOR.caja.style.display='none';window.calibraEnLinea(enCalibra)}
 }
+// LISTO se marca solo en el celular; el de la carrera anterior no cuenta hasta que el celular lo quite
+let viejo=false;
+const quitaListo=()=>{viejo=!!remotos[0].ok;window.quitaListo=Date.now()};
+let votando=false,finVoto=0,muestra=0,recargando=false;
+function cierraVoto(){if(votando||muestra){votando=false;muestra=0;window.votandoLinea=false;window.SELECTOR.finVoto()}}
+// en qué paso va la sala: votación, resultado, carga del circuito ganador y calibración
+function sigue(){
+  if(!sala||recargando)return;
+  if(sala.estado==='sala'&&sala.voto){
+    if(!votando){votando=window.votandoLinea=true;resultado=null;window.SELECTOR.votar(i=>manda({t:'voto',i}))}
+    return window.SELECTOR.votos(sala.voto.votos,sala.voto.votos[sala.yo],Math.max(0,Math.ceil((finVoto-Date.now())/1000)));
+  }
+  if(votando){
+    if(sala.calibrando&&sala.elegido!==null){votando=window.votandoLinea=false;muestra=Date.now()+2500;window.SELECTOR.ganador(sala.elegido)}else cierraVoto();
+  }
+  if(muestra){if(Date.now()<muestra)return;muestra=0;window.SELECTOR.finVoto()}
+  // cambiar de circuito recarga la página; al volver se entra solo a la sala
+  if(sala.estado==='sala'&&sala.cfg.pista!==pista&&!carrera){
+    recargando=true;
+    try{localStorage.setItem('pista',sala.cfg.pista);sessionStorage.setItem('menu','1');sessionStorage.setItem('pantalla','enlinea')}catch(e){}
+    return location.reload();
+  }
+  sigueCalibra();
+}
 function recibe(d){
   if(d.t==='pong'){ping=Math.round(Date.now()-d.x);return}
   if(d.t==='sala'){
+    if(sala&&sala.calibrando&&!d.calibrando&&d.estado==='sala')quitaListo(); // se canceló
     sala=d;sesion={code:d.code,token:d.token};pon(sessionStorage,'enlinea',sesion);aviso='';
+    if(d.voto)finVoto=Date.now()+d.voto.ms;
     if(location.search.includes('sala='))history.replaceState(null,'',location.pathname); // ya está dentro
     if(nJug!==1){$('jugadores').value='1';$('jugadores').onchange()} // en línea nunca se divide la pantalla
-    // cambiar de circuito recarga la página; al volver se entra solo a la sala
-    if(d.estado==='sala'&&d.cfg.pista!==pista&&!carrera){
-      try{localStorage.setItem('pista',d.cfg.pista);sessionStorage.setItem('menu','1');sessionStorage.setItem('pantalla','enlinea')}catch(e){}
-      location.reload();return;
-    }
-    sigueCalibra();return;
+    sigue();return;
   }
   if(d.t==='error'){aviso=d.m;if(/no existe|ya no tienes/i.test(d.m))olvida(d.m);return}
   if(d.t==='cerrada'){cierraCalibra();termina();olvida(d.m);irPantalla('enlinea');return}
-  if(d.t==='salida'){cierraCalibra();return arranca(d)}
+  if(d.t==='salida'){cierraVoto();cierraCalibra();return arranca(d)}
   if(d.t==='foto'&&carrera)return foto(d);
   if(d.t==='fin'&&carrera){
     const mia=sala.yo;
     resultado=d.orden.map((o,n)=>({n:n+1,yo:o.i===mia,nombre:NOMBRES[(o.i-mia+N_AUTOS)%N_AUTOS],t:o.retirado?'Retirado':o.fin!==null?fmt(o.fin):'No llegó',mejor:o.mejor}));
-    termina();irPantalla('enlinea');
+    quitaListo();termina();irPantalla('enlinea');
   }
 }
 
@@ -189,7 +210,7 @@ function foto(d){
 }
 function termina(){
   if(!carrera)return;
-  carrera=null;listoMio=false;S3.avanza=avanzaLocal;S3.sinImpulso=false;window.tiempoFijo=null;
+  carrera=null;S3.avanza=avanzaLocal;S3.sinImpulso=false;window.tiempoFijo=null;
   quitaFlechas();window.puestoSala=null;NOMBRES.splice(0,N_AUTOS,...NOMBRES0);autos.forEach((a,i)=>a.perfil=perfiles0[i]);
   menu();aplicarAutos();avisaEstado();
 }
@@ -201,7 +222,7 @@ const fila=(...h)=>{const e=el('div',{},...h);e.style.cssText='display:flex;gap:
 const elige=(texto,valor,opciones,al)=>{const s=el('select',{id:'linea_'+texto},...opciones.map(([v,t])=>el('option',{value:v,textContent:t})));s.value=valor;s.onchange=()=>al(+s.value);return el('label',{},texto+' ',s)};
 const nota=t=>{const e=el('p',{textContent:t});e.style.margin='0';return e};
 let pronto='';
-const marcado=()=>conectado(0)&&(listoMio||!!remotos[0].ok);
+const marcado=()=>conectado(0)&&!viejo&&!!remotos[0].ok;
 // tarjetas como las de la carrera local; los dibujos se rehacen solo si cambia el piloto o el auto
 const fichas=new Map();
 const campoAlias=el('input',{id:'linNombre',maxLength:12,placeholder:'Tu alias'});
@@ -214,15 +235,34 @@ function dibujos(j,k){
   const est=j.est&&j.est.slice();previaAuto(a,[MODELOS[j.auto[0]]?j.auto[0]:0,PINTURAS[j.auto[1]]?j.auto[1]:0],.9,estiloValido(est)?est:null);
   fichas.set(k,{clave,caja});return caja;
 }
-function tarjeta(j,k,jefe){
-  const estado=!j.conectado?['SIN CONEXIÓN','fuera']:j.retirado?['RETIRADO','fuera']:!j.cargado?['CARGANDO','']:j.listo?['LISTO','listo']:['FALTA',''];
-  const t=el('div',{className:'puesto'},el('b',{textContent:j.nombre+(k===sala.yo?' (tú)':'')}),dibujos(j,k),
-    el('div',{className:'que',textContent:(MODELOS[j.auto[0]]||MODELOS[0]).nombre+(k===sala.anfitrion?' · anfitrión':'')+(j.ping?' · '+j.ping+' ms':'')}),
-    el('strong',{textContent:estado[0],className:estado[1]}),...(jefe&&k!==sala.anfitrion?[boton('Sacar',()=>manda({t:'sacar',i:k}),'plano','linSacar'+k)]:[]));
+const estadoDe=j=>!j.conectado?['SIN CONEXIÓN','fuera']:j.retirado?['RETIRADO','fuera']:!j.cargado?['CARGANDO','']:j.listo?['LISTO','listo']:['FALTA',''];
+const marcaEstado=j=>el('strong',{textContent:estadoDe(j)[0],className:estadoDe(j)[1]});
+function tarjeta(j,k){
+  const t=el('div',{className:'puesto mia'},el('b',{textContent:j.nombre+' (tú)'}),dibujos(j,k),
+    el('div',{className:'que',textContent:(MODELOS[j.auto[0]]||MODELOS[0]).nombre+(k===sala.anfitrion?' · anfitrión':'')+(j.ping?' · '+j.ping+' ms':'')}),marcaEstado(j));
   t.style.borderColor=COLOR_LINEA[k];return t;
 }
+// los demás van en filas pequeñas, solo con el personaje
+function filaJugador(j,k,jefe){
+  const t=el('div',{className:'puesto otro'},dibujos(j,k),el('b',{textContent:j.nombre,title:j.nombre+(k===sala.anfitrion?' · anfitrión':'')}),marcaEstado(j));
+  if(jefe){const x=boton('✕',()=>manda({t:'sacar',i:k}),'plano','linSacar'+k);x.title='Sacar a '+j.nombre;x.setAttribute('aria-label',x.title);t.append(x)}
+  t.style.borderColor=COLOR_LINEA[k];return t;
+}
+const estilo=el('style',{textContent:`#p-enlinea:has(>.ensala)>.pie{display:none}
+#p-enlinea:has(>.ensala){width:min(940px,calc(100vw - 420px));max-width:none;margin-inline:auto}@media (max-width:1020px){#p-enlinea:has(>.ensala){width:100%}}
+#enlineaCuerpo.ensala{grid-template-columns:minmax(150px,220px) minmax(150px,200px) minmax(280px,500px);gap:10px;align-items:start;background:none!important;padding:0!important;max-width:940px!important;width:100%}
+.ensala .puesto.mia{align-self:stretch;justify-content:center}.ensala .puesto.mia .figuras{width:100%;display:grid;gap:6px;justify-items:center}.ensala .puesto.mia canvas{max-width:200px;width:100%;height:auto}
+.ensala .otros{display:flex;flex-direction:column;gap:3px;min-width:0}.ensala .puesto.otro{flex-direction:row;height:46px;padding:1px 6px;gap:6px;border-width:2px}
+.ensala .puesto.otro .figuras{flex:none;display:block;width:48px}.ensala .puesto.otro .figuras canvas.piloto{width:48px;height:38px;background:none}.ensala .puesto.otro canvas.previa{display:none}
+.ensala .puesto.otro b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.ensala .puesto.otro strong{font-size:10px;padding:1px 5px}.ensala .puesto.otro button{width:auto;margin:0;padding:2px 7px}
+.ensala .puesto.libre{flex:none;height:30px;justify-content:center;border:2px dashed #c9c9cf;color:#777;font-size:12px}
+.ensala .panel{display:grid;gap:8px;background:#fffffff2;padding:12px;border-radius:10px;min-width:0}.ensala .panel label{display:flex;justify-content:space-between;align-items:center}
+.ensala .panel button,.ensala .panel select,.ensala .panel input{margin:0}.ensala .res{columns:2;font-size:12px;line-height:1.35}.ensala h3{margin:0}.ensala .res b{display:block}
+.ensala .aviso{background:#ffd60a;color:#15181c;border-radius:8px;padding:8px;font-weight:700;text-align:center}
+@media (max-width:820px){#enlineaCuerpo.ensala{grid-template-columns:1fr 1fr}.ensala .panel{grid-column:1/-1}}`});
+document.head.append(estilo);
 function pinta(){
-  const clave=JSON.stringify([sala&&{...sala,jugadores:sala.jugadores.map(j=>j&&{...j,ping:Math.round(j.ping/20)})},aviso,resultado,pronto,listoMio,marcado(),conectado(0),!!window.ENLINEA]);
+  const clave=JSON.stringify([sala&&{...sala,jugadores:sala.jugadores.map(j=>j&&{...j,ping:Math.round(j.ping/20)})},aviso,resultado,pronto,marcado(),conectado(0),!!window.ENLINEA]);
   if(clave===pintado)return;pintado=clave;
   const foco=document.activeElement&&document.activeElement.id,cruceta=(cuerpo.querySelector('.foco')||{}).id,h=[];
   const decorativas=()=>[
@@ -243,27 +283,25 @@ function pinta(){
       fila(code,boton('Unirme',()=>{if(code.value.length===6)conecta({t:'unir',code:code.value,perfil:miPerfil()});else aviso='El código tiene 6 caracteres'},'plano','linUnir')),...decorativas());
   }else{
     const jefe=sala.yo===sala.anfitrion,c=sala.cfg,cfg=x=>manda({t:'cfg',cfg:{...c,...x}});
-    if(resultado){
-      h.push(el('h3',{textContent:'Resultados'}),...resultado.map(r=>el(r.yo?'b':'div',{textContent:r.n+'º  '+r.nombre+' · '+r.t+(r.mejor?' · mejor vuelta '+fmt(r.mejor):'')})));
-    }
     const enlace=location.origin+location.pathname+'?sala='+sala.code;
-    h.push(fila(el('b',{textContent:'Sala '+sala.code,id:'linSala'}),boton('Copiar enlace',()=>navigator.clipboard&&navigator.clipboard.writeText(enlace).then(()=>{aviso='Enlace copiado'}),'plano','linCopia')),nota(enlace));
     if(document.activeElement!==campoAlias)campoAlias.value=miNombre();
-    const dentro=sala.jugadores.filter(Boolean).length,rejilla=el('div',{},...sala.jugadores.map((j,k)=>j&&tarjeta(j,k,jefe)).filter(Boolean));
-    rejilla.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px';
-    h.push(el('label',{},'Tu alias ',campoAlias),nota(dentro+' de '+N_AUTOS+' personas'+(c.rivales&&dentro<N_AUTOS?' · lugares libres para bots: '+(N_AUTOS-dentro):'')),rejilla);
+    const hay=sala.jugadores.filter(Boolean),dentro=hay.length,listos=hay.filter(j=>j.listo).length,yo=sala.jugadores[sala.yo];
+    const otros=el('div',{className:'otros'},...sala.jugadores.map((j,k)=>j&&k!==sala.yo&&filaJugador(j,k,jefe)).filter(Boolean),
+      ...(c.rivales?Array.from({length:N_AUTOS-dentro},()=>el('div',{className:'puesto libre',textContent:'Libre · bot'})):[]));
+    const panel=el('div',{className:'panel'},...h.splice(0));
+    if(resultado)panel.append(el('h3',{textContent:'Resultados'}),el('div',{className:'res'},...resultado.map(r=>el(r.yo?'b':'div',{textContent:r.n+'º  '+r.nombre+' · '+r.t}))));
+    panel.append(fila(el('b',{textContent:'Sala '+sala.code,id:'linSala'}),boton('Copiar enlace',()=>navigator.clipboard&&navigator.clipboard.writeText(enlace).then(()=>{aviso='Enlace copiado'}),'plano','linCopia')),
+      el('label',{},'Tu alias ',campoAlias),nota(dentro+' de '+N_AUTOS+' personas'));
     if(sala.estado==='sala'){
-      if(jefe)h.push(boton('Circuito: '+NOMBRE_PISTA[c.pista]+' · Cambiar',()=>window.SELECTOR.abre(v=>{manda({t:'viendo',i:-1});if(v!==c.pista)cfg({pista:v})}),'plano','linPista'),elige('Vueltas',c.vueltas,[2,3,4].map(n=>[n,n]),v=>cfg({vueltas:v})),
+      if(jefe)panel.append(elige('Vueltas',c.vueltas,[2,3,4].map(n=>[n,n]),v=>cfg({vueltas:v})),
         elige('Dificultad',c.dif,[[0,'Fácil'],[1,'Normal'],[2,'Difícil']],v=>cfg({dif:v})),elige('Rivales',+c.rivales,[[1,'Con rivales'],[0,'Solo jugadores']],v=>cfg({rivales:!!v})));
-      else h.push(nota(NOMBRE_PISTA[c.pista]+' · '+c.vueltas+' vueltas · '+['fácil','normal','difícil'][c.dif]+(c.rivales?' · con rivales':' · solo jugadores')),
-        ...(sala.viendo!==null?[nota('El anfitrión está mirando: '+NOMBRE_PISTA[sala.viendo])]:[]));
-      const bListo=boton(!conectado(0)?'Conecta tu celular para marcar LISTO':marcado()?'Listo ✓'+(remotos[0].ok?' (cámbialo en tu celular)':' (toca para cambiar)'):'Estoy listo',()=>{listoMio=!listoMio;resultado=null},'plano','linListo');
-      bListo.disabled=!conectado(0);h.push(bListo);
-      const faltan=sala.jugadores.some(j=>j&&(!j.listo||!j.cargado||!j.conectado));
-      if(jefe){const b=boton(faltan?'Esperando a que todos estén listos':resultado?'Revancha':'Empezar carrera',()=>manda({t:'empezar',calibra:!resultado}),'sig fin','linEmpezar');b.disabled=faltan||sala.calibrando;h.push(b)}
-    }else h.push(nota('Carrera en curso'));
-    h.push(boton('Salir de la sala',()=>{manda({t:'salir'});resultado=null;olvida()},'plano','linSalir'));
+      else panel.append(nota(c.vueltas+' vueltas · '+['fácil','normal','difícil'][c.dif]+(c.rivales?' · con rivales':' · solo jugadores')));
+      panel.append(el('div',{className:'aviso',id:'linEstado',textContent:(!conectado(0)?'Conecta tu celular para marcar LISTO':marcado()?'Listo ✓ · esperando a los demás':'Marca LISTO en tu celular')+' · '+listos+' de '+dentro+' listos. Luego votan el circuito.'}));
+    }else panel.append(nota('Carrera en curso'));
+    panel.append(boton('Salir de la sala',()=>{manda({t:'salir'});resultado=null;olvida()},'plano','linSalir'));
+    h.push(tarjeta(yo,sala.yo),otros,panel);
   }
+  cuerpo.classList.toggle('ensala',!!(window.ENLINEA&&sala));
   cuerpo.style.cssText='display:grid;gap:10px;max-width:900px;width:100%;background:#fffffff2;padding:12px;border-radius:10px';cuerpo.replaceChildren(...h);
   if(foco&&$(foco))$(foco).focus();
   if(cruceta&&$(cruceta))$(cruceta).classList.add('foco'); // la selección del celular no se pierde al redibujar
@@ -279,8 +317,8 @@ $('opEnLinea').addEventListener('click',()=>{
 setInterval(()=>{
   // salir al menú a media carrera es abandonar la sala
   if(carrera&&fase==='menu'){manda({t:'salir'});termina();olvida('Saliste de la carrera')}
-  if(sala)sigueCalibra();
-  if(sala&&sala.viendo!==null&&sala.yo===sala.anfitrion&&window.SELECTOR.caja.style.display!=='flex')manda({t:'viendo',i:-1});
+  if(viejo&&!remotos[0].ok)viejo=false;
+  sigue();
   if(cuerpo.offsetParent!==null)pinta();
 },250);
 setInterval(()=>{
@@ -288,9 +326,6 @@ setInterval(()=>{
   manda({t:'ping',x:Date.now()});
   manda({t:'estado',ping,listo:marcado(),cargado:pista,perfil:miPerfil()});
 },1000);
-// los invitados ven qué circuito está mirando el anfitrión
-const marcaBase=window.alMarcar;
-window.alMarcar=i=>{marcaBase&&marcaBase(i);if(sala&&sala.yo===sala.anfitrion&&window.SELECTOR.caja.style.display==='flex')manda({t:'viendo',i})};
 if(window.ENLINEA){
   const invitado=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().slice(0,6);
   if(sesion&&(!invitado||invitado===sesion.code))conecta({t:'volver',...sesion});

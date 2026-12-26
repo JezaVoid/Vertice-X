@@ -32,6 +32,12 @@
 #mando #mVista{height:calc(30*var(--h))}
 @media (orientation:portrait){#mando{--h:1vw;inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}body.reves #mando{top:100vh;top:100dvh;left:0;transform:rotate(-90deg)}}
 @media (orientation:landscape) and (max-height:430px),(orientation:portrait) and (max-width:430px){#mando #mVista{min-height:80px;height:calc(23*var(--h))}#mando #mListo{min-height:38px;font-size:17px}}
+/* menú: pestañas completas, cruceta chica y vista 3D junto a las opciones */
+#mando{grid-template-columns:minmax(0,2.4fr) minmax(208px,1fr)}#mando #mPestanas{flex-wrap:wrap;overflow:visible}#mando #mPestanas button{padding:5px 6px;font-size:12px;min-height:0}
+#mando #mListo{min-height:34px;font-size:15px}#mando #mCruz{grid-template-rows:repeat(3,calc(18*var(--h)))}#mando #mCruz button{font-size:19px}#mando #mOk,#mando #mAtras{font-size:12px!important}
+#mando #mCuerpo{flex-direction:row}#mando #mVista{width:48%;height:100%;min-height:0}#mando #mFilas{min-width:0}
+#mando .mFila{font-size:12.5px;padding:4px 8px;align-items:center;flex-wrap:wrap;justify-content:center;row-gap:0}#mando .mFila i{padding:3px 8px}
+@media (orientation:portrait){#mando #mFilas,#mando .mFila{touch-action:pan-x}} /* girado 90°: deslizar la lista es un gesto horizontal en la pantalla */
 #mAlReves{position:fixed;inset:auto 0 0 0;z-index:40;display:none;background:#e1261c;color:#fff;font:800 16px system-ui;text-align:center;padding:8px;pointer-events:none}`;
   document.head.append(css);
   const d=document.createElement('div');d.id='mando';
@@ -59,6 +65,7 @@
   // sonido de mi pantalla: [general, motor, efectos, comentarista, contador]
   let volPC=[8,8,8,8],antesMudo=8;
   const sonidoAhora=()=>inp.sn||[...volPC,0];
+  let enfocada=null,rlVisto=0,votaba=false;
   const ponSonido=(k,v)=>{const s=sonidoAhora().slice();s[k]=Math.max(0,Math.min(10,v));s[4]=(s[4]+1)%1000;inp.sn=s};
   const volumen=(t,k)=>({t,libre:1,v:()=>sonidoAhora()[k]*10+'%',mover:d=>ponSonido(k,sonidoAhora()[k]+d)});
   const PESTANAS={
@@ -129,7 +136,7 @@
     // los demás jugadores ven los resultados encima de su personalización
     $('mPantalla').style.display=!yo||$('mRes').childElementCount?'flex':'none';
     $('mPantalla').style.flex=yo?'none':'1';
-    filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e.scrollIntoView)e.scrollIntoView({block:'nearest'});e.innerHTML=f.listo||f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>'});
+    filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;e.scrollIntoView({block:'nearest'})}e.innerHTML=f.listo||f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>'});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
     const esAuto=pest==='auto'||pest==='ruedas',clave=esAuto?'a'+inp.mo+'/'+inp.co+'/'+inp.est.join():(pest==='casco'?'c':'p')+inp.pil.join();
@@ -175,6 +182,9 @@
       if(m.ronda!==ronda){ronda=m.ronda;centrado=false;inp.cl=0;pintaCal()}
       return;
     }
+    // en línea: la computadora quita el LISTO anterior y abre la votación en la pestaña Pantalla
+    if(m.rl&&m.rl!==rlVisto){rlVisto=m.rl;inp.ok=0;guarda()}
+    if(m.vota&&!votaba)pest='pantalla';votaba=!!m.vota;
     // al volver de una carrera hay que confirmar otra vez
     if(antes==='carrera'&&m.res){inp.ok=0;guarda()}
     if(antes==='carrera'&&anfitrion)pest='pantalla';

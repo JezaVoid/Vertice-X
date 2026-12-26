@@ -42,12 +42,23 @@ const paises=['Todos',...new Set(CIRCUITOS.map(c=>c.pais)),'Vértice'];
 for(const p of paises){const b=document.createElement('button');b.textContent=p==='Vértice'?'Originales':p;b.onclick=()=>{caja.querySelectorAll('header button').forEach(o=>o.classList.toggle('on',o===b));tarjetas.forEach((t,i)=>t.style.display=p==='Todos'||TODAS[i].pais===p?'':'none');if(tarjetas[marcada].style.display==='none')marcar(tarjetas.findIndex(t=>!t.style.display))};caja.querySelector('header').append(b);if(p==='Todos')b.classList.add('on')}
 let dibujadas=false;
 let paraLinea=null;
-const cerrar=()=>{caja.style.display='none';paraLinea=null};
-function usar(){const f=paraLinea;cerrar();if(f)return f(marcada); // en línea lo decide la sala
+let voto=false;
+const cerrar=()=>{if(voto)return;caja.style.display='none';paraLinea=null}; // votando no se puede cerrar
+function usar(){if(voto)return paraLinea&&paraLinea(marcada);const f=paraLinea;cerrar();if(f)return f(marcada); // en línea lo decide la sala
   if(window.alElegirPista)alElegirPista();if(marcada!==pista){sel.value=marcada;sel.onchange()}}
 function abrir(){caja.style.display='flex';if(!dibujadas){dibujadas=true;tarjetas.forEach((t,i)=>mini(t.querySelector('canvas'),i))}marcar(pista);window.alAbrirCircuitos&&alAbrirCircuitos(pista)}
 boton.onclick=()=>{if(enCamp())return;boton.blur();paraLinea=null;abrir()};
 window.SELECTOR.abre=alUsar=>{paraLinea=alUsar;abrir()};
+// votación en línea: el mismo menú, con contador y votos en cada tarjeta
+const titulo=caja.querySelector('h2'),bUsa=caja.querySelector('#usaPista'),bCierra=caja.querySelector('#cierraPista');
+const modo=v=>{voto=v;bCierra.disabled=v;bCierra.style.display=v?'none':'';bUsa.disabled=false;bUsa.textContent=v?'Votar por este':'Correr aquí';if(!v)titulo.textContent='Elige el circuito'};
+const sellos=tarjetas.map(t=>{const e=document.createElement('span');e.className='votos';e.style.cssText='position:absolute;left:6px;top:6px;z-index:1;background:#ffd60a;color:#15181c;border-radius:6px;padding:2px 8px;font-weight:800;font-size:13px';e.hidden=true;t.querySelector('.foto').append(e);return e});
+Object.assign(window.SELECTOR,{
+  votar(alVotar){paraLinea=alVotar;modo(true);abrir()},
+  votos(lista,mio,segundos){titulo.textContent='Voten el circuito · '+segundos+' s'+(mio!==null?' · tu voto: '+TODAS[mio].nombre:'');
+    sellos.forEach((e,i)=>{const n=lista.filter(v=>v===i).length;e.hidden=!n;e.textContent=n+(n===1?' voto':' votos')+(mio===i?' ✓':'')})},
+  ganador(i){marcar(i);titulo.textContent='Ganó: '+TODAS[i].nombre;bUsa.disabled=true},
+  finVoto(){modo(false);sellos.forEach(e=>e.hidden=true);cerrar()}});
 caja.querySelector('#cierraPista').onclick=cerrar;caja.querySelector('#usaPista').onclick=usar;
 boton.disabled=!!enCamp();
 // con el selector abierto, las teclas no arrancan la carrera
