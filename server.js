@@ -1,0 +1,130 @@
+// Servidor en tu computadora. Tres formas de usarlo:
+//   npm start                   celulares en tu misma red wifi
+//   npm run tailscale           cualquiera que escanee el QR, desde cualquier red (Tailscale Funnel)
+//   npm run tailscale-privado   solo equipos de tu red privada de Tailscale (Tailscale Serve)
+//   npm run en-linea            en un servidor de internet: carreras privadas entre casas
+const http=require('http'),https=require('https'),fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto');
+const{spawn,execFileSync}=require('child_process');
+const{WebSocketServer}=require('ws');
+const{atiende}=require('./lib/cuentas.js');
+require('./cliente/recorta.js');
+
+const modo=process.argv.includes('--en-linea')?'enlinea':process.argv.includes('--funnel')?'funnel':process.argv.includes('--serve')?'serve':'red';
+// el alojamiento (Render, Railway, Fly...) dice en qué puerto escuchar y pone el certificado
+const PUERTO=+process.env.PORT||3000;
+const azar=n=>Array.from(crypto.randomBytes(n),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+const CODIGO=azar(8),CLAVE=azar(12); // el código va en el QR; la clave solo la tiene la computadora
+
+let base,dominio,tailscale;
+if(modo==='enlinea')base='';
+else if(modo==='red'){
+  const ip=Object.values(os.networkInterfaces()).flat().find(n=>n.family==='IPv4'&&!n.internal&&!n.address.startsWith('100.'))?.address||'localhost';
+  base=`https://${ip}:${PUERTO}`;
+}else{
+  for(const cmd of ['tailscale','/Applications/Tailscale.app/Contents/MacOS/Tailscale','C:\\Program Files\\Tailscale\\tailscale.exe']){
+    try{dominio=JSON.parse(execFileSync(cmd,['status','--json'],{stdio:['ignore','pipe','ignore']})).Self.DNSName.replace(/\.$/,'');tailscale=cmd;break}catch{}
+  }
+  if(!dominio){console.error('No encuentro Tailscale. Instálalo desde https://tailscale.com/download, inicia sesión y vuelve a intentar.');process.exit(1)}
+  base=`https://${dominio}`;
+}
+const url=`${base}/?c=${CODIGO}`;
+
+// cuentas guardadas en datos/cuentas.json
+const ARCHIVO=path.join(__dirname,'datos','cuentas.json');
+let cuentas={};try{cuentas=JSON.parse(fs.readFileSync(ARCHIVO,'utf8'))}catch(e){if(e.code!=='ENOENT'){console.error('datos/cuentas.json está dañado; revísalo antes de continuar.');process.exit(1)}}
+const almacen={
+  async leer(k){const c=Object.hasOwn(cuentas,k)&&cuentas[k];return c?{valor:structuredClone(c.valor),marca:c.marca}:null},
+  async borrar(k){delete cuentas[k];fs.writeFileSync(ARCHIVO+'.tmp',JSON.stringify(cuentas));fs.renameSync(ARCHIVO+'.tmp',ARCHIVO)},
+  async escribir(k,valor,marca){
+    const c=Object.hasOwn(cuentas,k)?cuentas[k]:null;
+    if(marca===null?c:!c||c.marca!==marca)return false;
+    cuentas[k]={valor,marca:(c?c.marca:0)+1};
+    fs.mkdirSync(path.dirname(ARCHIVO),{recursive:true});fs.writeFileSync(ARCHIVO+'.tmp',JSON.stringify(cuentas));fs.renameSync(ARCHIVO+'.tmp',ARCHIVO);
+    return true;
+  }};
+
+// Tailscale y los alojamientos ponen la dirección real al final de x-forwarded-for; en Wi-Fi esa cabecera se puede inventar
+const ipDe=q=>String(modo!=='red'&&q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',').pop().trim();
+let ventana=0;const pedidos=new Map();
+function api(q,r){
+  const responde=(estado,cuerpo)=>{r.writeHead(estado,{'Content-Type':'application/json'});r.end(JSON.stringify(cuerpo))};
+  const minuto=Math.floor(Date.now()/60000);if(minuto!==ventana){ventana=minuto;pedidos.clear()}
+  const ip=ipDe(q),n=(pedidos.get(ip)||0)+1;pedidos.set(ip,n);
+  if(n>120)return responde(429,{error:'Demasiadas peticiones. Espera un minuto'});
+  let texto='';
+  q.on('data',t=>{texto+=t;if(texto.length>4000)q.destroy()});
+  q.on('end',async()=>{
+    let d=null;try{d=JSON.parse(texto)}catch{}
+    try{const x=await atiende(almacen,q.url.slice(5),d);responde(x.estado,x.cuerpo)}catch(e){console.error(e.message);responde(500,{error:'No se pudo guardar'})}
+  });
+}
+function pagina(q,r){
+  const ruta=q.url.split('?')[0];
+  if(q.method==='POST'&&/^\/api\/[a-z]+$/.test(ruta))return api(q,r);
+  // solo se entregan la página y los archivos del juego
+  const js=/^\/(sim|cliente)\/[a-z-]+\.js$/.test(ruta);
+  if(ruta!=='/'&&ruta!=='/index.html'&&!js){r.writeHead(404);return r.end()}
+  fs.readFile(path.join(__dirname,js?ruta:'index.html'),'utf8',(e,datos)=>{
+    r.writeHead(e?404:200,{'Content-Type':(js?'text/javascript':'text/html')+'; charset=utf-8'});
+    // en línea, cada computadora enlaza su celular como en la página pública
+    r.end(e?'':js?datos:datos.replace('<script',(modo==='enlinea'?'<script>window.ENLINEA=1</script>':'<script>window.SERVIDOR=1</script>')+'<script'))});
+}
+
+let srv;
+if(modo==='red'){
+  const pem=require('selfsigned').generate([{name:'commonName',value:'localhost'}],{days:365,keySize:2048});
+  srv=https.createServer({key:pem.private,cert:pem.cert},pagina);
+}else srv=http.createServer(pagina); // Tailscale pone el certificado y solo entra por esta computadora
+
+const wss=new WebSocketServer({server:srv,maxPayload:modo==='enlinea'?4096:16384});
+// sin esto, un mensaje demasiado grande apaga el servidor entero
+wss.on('connection',s=>s.on('error',()=>{}));
+if(modo==='enlinea'){
+  const salas=require('./lib/salas.js').crearSalas(),porIp=new Map();
+  setInterval(()=>salas.tic(),1000/60);setInterval(()=>porIp.clear(),60000);
+  wss.on('connection',(s,req)=>{
+    if(new URL(req.url,'http://x').pathname!=='/sala')return s.close(4001,'no autorizado');
+    const ip=ipDe(req);
+    const c=salas.conecta(o=>{if(s.readyState===1&&s.bufferedAmount<65536)s.send(JSON.stringify(o))});
+    let cuenta=0;const reloj=setInterval(()=>cuenta=0,1000);
+    s.on('message',m=>{
+      if(++cuenta>90)return; // más de 90 mensajes por segundo no es un jugador
+      let d;try{d=JSON.parse(m)}catch{return}
+      // límite de intentos para que no se adivinen códigos
+      if(d&&(d.t==='unir'||d.t==='crear'||d.t==='volver')){const n=(porIp.get(ip)||0)+1;porIp.set(ip,n);if(n>40)return s.send(JSON.stringify({t:'error',m:'Demasiados intentos. Espera un minuto'}))}
+      c.recibe(d);
+    });
+    s.on('close',()=>{clearInterval(reloj);c.cierra()});
+  });
+}else{
+const control=[],visto=[];
+wss.on('connection',(s,req)=>{
+  const q=new URL(req.url,'https://x').searchParams,pc=q.has('pc'),j=Math.max(1,Math.min(4,+q.get('j')||1));
+  const local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  if(pc?!(q.get('clave')===CLAVE||modo==='red'&&local):q.get('c')!==CODIGO)return s.close(4001,'no autorizado');
+  s.pc=pc;
+  if(pc)s.send(JSON.stringify({url}));
+  s.on('message',m=>{
+    let d;try{d=JSON.parse(m)}catch{return}
+    if(!d)return;
+    if(pc){const c=control[d.para];if(c&&c.readyState===1)c.send(m.toString());return}
+    if(d.s===undefined)return;
+    // cada jugador tiene un solo celular a la vez
+    if(!control[j]||control[j].readyState!==1||Date.now()-visto[j]>2000)control[j]=s;
+    if(s!==control[j])return s.send(JSON.stringify({ocupado:1}));
+    visto[j]=Date.now();
+    const t=JSON.stringify({...recorta(d),j});
+    wss.clients.forEach(c=>c.pc&&c.readyState===1&&c.send(t));
+  });
+});
+}
+
+srv.listen(PUERTO,modo==='red'||modo==='enlinea'?undefined:'127.0.0.1',()=>{
+  if(modo==='enlinea')return console.log(`Juego en línea escuchando en el puerto ${PUERTO}`);
+  console.log(`\nComputadora: ${modo==='red'?`https://localhost:${PUERTO}`:`http://localhost:${PUERTO}/?clave=${CLAVE}`}`);
+  console.log(`Celulares:   escanea el QR de la sala (${url})\n`);
+  if(modo==='red')return;
+  const p=spawn(tailscale,[modo,String(PUERTO)],{stdio:'inherit'});
+  p.on('exit',c=>{console.error(`Tailscale ${modo} se detuvo (código ${c}). Revisa el mensaje de arriba.`);process.exit(1)});
+  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{p.removeAllListeners('exit');p.kill();process.exit()});
+});

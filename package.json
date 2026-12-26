@@ -1,0 +1,3 @@
+{"name":"vertice-x","version":"1.1.0","private":true,
+"scripts":{"start":"node server.js","tailscale":"node server.js --funnel","tailscale-privado":"node server.js --serve","en-linea":"node server.js --en-linea"},
+"dependencies":{"@netlify/blobs":"^10.0.0","selfsigned":"2.4.1","three":"0.128.0","ws":"8.18.0"}}

@@ -1,0 +1,9 @@
+# Render lee este archivo: New → Blueprint y elige el repositorio
+services:
+  - type: web
+    name: vertice-x
+    runtime: node
+    plan: free
+    numInstances: 1   # las salas viven en la memoria de un solo proceso
+    buildCommand: npm install
+    startCommand: npm run en-linea
