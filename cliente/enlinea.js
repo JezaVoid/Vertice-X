@@ -74,6 +74,7 @@ function recibe(d){
   if(d.t==='cerrada'){cierraCalibra();termina();olvida(d.m);irPantalla('enlinea');return}
   if(d.t==='salida'){cierraVoto();cierraCalibra();return arranca(d)}
   if(d.t==='foto'&&carrera)return foto(d);
+  if(d.t==='semaforo'&&carrera&&carrera.esperando){carrera.esperando=false;return window.semaforo()}
   if(d.t==='fin'&&carrera){
     const mia=sala.yo;
     resultado=d.orden.map((o,n)=>({n:n+1,yo:o.i===mia,nombre:NOMBRES[(o.i-mia+N_AUTOS)%N_AUTOS],t:o.retirado?'Retirado':o.fin!==null?fmt(o.fin):'No llegó',mejor:o.mejor}));
@@ -132,7 +133,7 @@ function arranca(d){
   if(d.pista!==pista)return; // todavía se está cargando ese circuito
   if(carrera)termina();
   quitaFlechas();
-  resultado=null;S3.sinImpulso=true;
+  resultado=null;S3.sinImpulso=true;S3.apaga=d.apaga;
   window.tiempoFijo=d.tiempo||{clima:'soleado',hora:'circuito'};aplicaTiempo(); // el mismo sorteo para todos
   nivel=d.dif;total=d.vueltas;parrilla();
   // nombres y autos van por puesto en el servidor, para que todos vean lo mismo
@@ -151,11 +152,16 @@ function arranca(d){
   }
   PARRILLA.splice(0,N_AUTOS,...d.parrilla.map(local));S3.alinear();
   for(const a of autos){a.ausente=!d.rivales&&!sala.jugadores[(autos.indexOf(a)+sala.yo)%N_AUTOS];if(a.ausente)a.p.set(5000+autos.indexOf(a)*40,0,5000);colocar(a)}
-  carrera={n:0,q:0,v:0,hist:new Map(),otros:autos.map(()=>[]),paso:0,fase:'luces'};
+  carrera={apaga:d.apaga,esperando:!d.regreso,atraso:150,jitter:0,n:0,q:0,v:0,hist:new Map(),otros:autos.map(()=>[]),paso:0,fase:'luces'};
   S3.avanza=avanza;
-  $('intro').style.display='none';semaforo();S3.apaga=d.apaga;J[0].msg=textoTiempo();J[0].msgT=3;pintaSala();avisaEstado();
+  if(d.regreso){$('intro').style.display='none';window.semaforo()}
+  else{ // la misma entrada del modo local; mientras, se carga el mapa
+    mostrar('intro');fase='intro';T=0;$('intro').style.display='block';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+total+' vueltas · '+textoTiempo();
+  }
+  pintaSala();avisaEstado();
 }
 function avanza(dt,mandos=[]){
+  if(carrera.esperando)return; // todavía es la entrada: nadie se mueve
   const S=S3,c=carrera,m=mandos[0]||{s:0,a:0,f:0},yo=S.autos[0];
   S.T+=dt;
   if(S.fase==='luces'&&S.T>S.apaga){S.fase='carrera';S.T=0}
@@ -166,8 +172,9 @@ function avanza(dt,mandos=[]){
     manda({t:'mando',n:c.n,s:m.s,a:m.a,f:m.f,b:!!m.b,o:!!m.o,manual:!!m.manual,porAltura:!!m.porAltura,q:c.q,v:c.v});
   }
   mover(S,yo,S.fase!=='carrera'?{s:m.s,a:0,f:0}:yo.fin===null?m:ia(S,yo),dt);
-  // los demás van 120 ms atrás, entre dos fotos del servidor
-  const cuando=performance.now()-150;
+  if(S.fase==='carrera')chocar(S,yo); // choque al instante; el servidor corrige suave
+  // los demás van un poco atrás, entre dos fotos del servidor
+  const cuando=performance.now()-c.atraso;
   for(let l=1;l<N_AUTOS;l++){
     const a=S.autos[l],b=c.otros[l];if(a.ausente||!b.length)continue;
     while(b.length>2&&b[1].t<=cuando)b.shift();
@@ -177,6 +184,8 @@ function avanza(dt,mandos=[]){
     a.ult={s:0,f:q.f,derrapa:q.derrapa,fuera:q.fuera,boost:q.boost};
   }
 }
+const atrasoPara=jitter=>Math.max(80,Math.min(150,60+jitter*1.5));
+console.assert(atrasoPara(0)===80&&atrasoPara(500)===150,'el atraso se queda entre 80 y 150 ms');
 function foto(d){
   const S=S3,c=carrera;
   if(d.fase==='carrera'){
@@ -186,10 +195,13 @@ function foto(d){
   const hora=d.T*1000,llego=performance.now();
   if(c.faseFoto!==d.fase){c.faseFoto=d.fase;c.desfase=undefined;for(const b of c.otros)b.length=0}
   c.desfase=c.desfase===undefined?llego-hora:Math.min(llego-hora,c.desfase+.5);
+  // cuánto atrás dibujar a los demás según lo irregular que llega la red (80 a 150 ms)
+  c.jitter=Math.max(c.jitter*.97,llego-hora-c.desfase);c.atraso+=(atrasoPara(c.jitter)-c.atraso)*.05;
   d.autos.forEach((x,k)=>{
     const l=local(k),a=S.autos[l];
     if(!x){a.ausente=true;a.p.set(5000+l*40,0,5000);return}
-    const[px,pz,h,vx,vz,i,n,fin,castigo,dano,extra,bat,recta,reb,medio,cruzo,mejor,derrapa,fuera,boost,f,roto]=x;
+    const[px,pz,h,vx,vz,i,n,fin,castigo,dano,extra,bat,bits,reb,mejor,f]=x;
+    const[recta,medio,cruzo,derrapa,fuera,boost,roto]=[0,1,2,3,4,5,6].map(b=>!!(bits>>b&1));
     if(fin!==null&&a.fin===null&&!l){J[0].msg='¡Llegaste! Espera a los demás';J[0].msgT=60}
     a.ausente=false;Object.assign(a,{n,fin,castigo,dano,extra,bat,reb,medio:!!medio,cruzo:!!cruzo,mejor,roto:!!roto});
     if(l){c.otros[l].push({t:hora+c.desfase,x:px,z:pz,h,vx,vz,i,recta:!!recta,derrapa:!!derrapa,fuera:!!fuera,boost:!!boost,f});if(c.otros[l].length>20)c.otros[l].shift();return}
@@ -214,6 +226,18 @@ function termina(){
   quitaFlechas();window.puestoSala=null;NOMBRES.splice(0,N_AUTOS,...NOMBRES0);autos.forEach((a,i)=>a.perfil=perfiles0[i]);
   menu();aplicarAutos();avisaEstado();
 }
+
+// la entrada termina en el semáforo, pero en línea este espera a que el servidor diga que todos están
+const semaforoBase=window.semaforo;
+window.semaforo=()=>{
+  if(carrera&&carrera.esperando){
+    if(!carrera.dicho){carrera.dicho=true;manda({t:'preparado'})}
+    const c=$('intro');c.style.display='block';c.style.opacity=1;if(c.textContent!=='Esperando a los demás…')c.textContent='Esperando a los demás…';
+    return;
+  }
+  semaforoBase();if(carrera){$('intro').style.display='none';S3.apaga=carrera.apaga;J[0].msg=textoTiempo();J[0].msgT=3}
+};
+window.pingLinea=()=>sala?ping:null;
 
 // ----- pantalla -----
 const el=(tag,p={},...h)=>{const e=Object.assign(document.createElement(tag),p);e.append(...h);return e};

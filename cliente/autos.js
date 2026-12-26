@@ -73,7 +73,8 @@ function animar(a,dt){
   a.alaT.rotation.x=a.recta?-.5:0;a.volante.rotation.z=s*1.1;a.yelmo.rotation.y=-s*.3;
   const x=Math.sin(a.h),z=Math.cos(a.h),e=a.fx||{forma:0,cant:0,color:'#ff5a00',tam:1};
   // las partículas salen siempre del mismo grupo de 250: elegir "Mucho" no crea más
-  const at=(k,lx,y,lz)=>{fx(k,a.p.x+z*lx+x*lz,y+sube(a),a.p.z-x*lx+z*lz,undefined,k==='humo'&&a.dano<=.35?humoDe(a.humoColor):k==='fuego'?fuegoDe(e.color):null);
+  const at=(k,lx,y,lz)=>{if((k==='humo'||k==='polvo')&&$('graf').value==='0'&&Math.random()<.5)return; // en gráficos Bajos, la mitad
+    fx(k,a.p.x+z*lx+x*lz,y+sube(a),a.p.z-x*lx+z*lz,undefined,k==='humo'&&a.dano<=.35?humoDe(a.humoColor):k==='fuego'?fuegoDe(e.color):null);
     const o=parts[(np-1)%250];if(k==='humo'&&a.dano<=.35)o.m.geometry=formasHumo[e.forma];if(k==='fuego')o.m.scale.multiplyScalar(e.tam)};
   // petardeo: al soltar el acelerador a alta velocidad
   const va=a.vAnt??a.v,cae=dt>0&&(va-a.v)/dt>2;a.vAnt=a.v;

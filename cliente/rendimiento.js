@@ -167,7 +167,7 @@ function casilla(id,texto,inicial){
 }
 const cont=document.createElement('div');cont.id='fps';cont.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:6;background:#000b;color:#4ade80;font:700 13px Barlow,system-ui;padding:3px 10px;border-radius:6px;pointer-events:none';
 document.body.append(cont);
-const auto=casilla('autoCalidad','Calidad automática',true),ver=casilla('verFps','Mostrar FPS',false);cont.style.display=ver.checked?'block':'none';
+const auto=casilla('autoCalidad','Calidad automática',true),ver=casilla('verFps','Mostrar FPS y ping',false);cont.style.display=ver.checked?'block':'none';
 const aviso=document.createElement('div');aviso.id='avisoGraf';aviso.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:8;background:#000c;color:#fff;font:700 15px Barlow,system-ui;padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .6s;pointer-events:none';
 document.body.append(aviso);
 let escala=1,puesta=1,pendiente=null; // escala extra de resolución, solo para casos extremos en carrera
@@ -210,7 +210,8 @@ function mide(t){
   }
   n++;suma+=d;if(suma<1000)return;
   const f=Math.round(1000*n/suma);n=suma=0;
-  cont.textContent=f+' FPS'+(nivel?' · ahorro '+nivel:'');
+  const ms=window.pingLinea&&window.pingLinea();
+  cont.textContent=f+' FPS'+(ms!==null&&ms!==undefined?' · ping '+ms+' ms':'')+(nivel?' · ahorro '+nivel:'');
   if(!auto.checked)return;
   // prueba corta al abrir el juego, antes de la primera carrera
   if(!probado&&fase==='menu'){enMenu.push(f);if(enMenu.length===4){probado=true;const m=(enMenu[1]+enMenu[2]+enMenu[3])/3;if(m<35){nivel=m<22?2:1;aplica();avisa('Gráficos ajustados a esta computadora')}}return}

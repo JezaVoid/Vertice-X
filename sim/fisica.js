@@ -74,21 +74,24 @@ function mover(S,a,c,dt){
 function recolocar(S,a){a.p.copy(S.pts[a.i]);const d=S.dir(a.i);a.h=Math.atan2(d.x,d.z);a.vx=a.vz=a.v=0}
 
 // choques entre autos
-function chocar(S){
+// solo: en línea, cada computadora resuelve al instante nada más su auto; golpes y daño los sigue mandando el servidor
+function chocar(S,solo){
   const autos=S.autos;
   for(let vez=0;vez<3;vez++)for(let n=0;n<autos.length;n++)for(let m=n+1;m<autos.length;m++){
-    const a=autos[n],b=autos[m];if(a.ausente||b.ausente||a.p.distanceToSquared(b.p)>49)continue;
+    const a=autos[n],b=autos[m];if(a.ausente||b.ausente||(solo&&a!==solo&&b!==solo)||a.p.distanceToSquared(b.p)>49)continue;
     if(S.puente&&Math.abs(S.puente(a.i)-S.puente(b.i))>3)continue; // uno pasa por el puente y otro por debajo
     let hondo=0,nx,nz,da,db,x,z;const B=puntosChoque(b);
     for(const A of puntosChoque(a))for(const C of B){
       const dx=A[0]-C[0],dz=A[1]-C[1],l=Math.hypot(dx,dz)||.01,h=A[2]+C[2]-l;
       if(h>hondo){hondo=h;nx=dx/l;nz=dz/l;da=A[3];db=C[3];x=A[0]-dx/2;z=A[1]-dz/2}}
     if(!hondo)continue;
-    a.p.x+=nx*hondo/2;a.p.z+=nz*hondo/2;b.p.x-=nx*hondo/2;b.p.z-=nz*hondo/2;
+    const A_=!solo||a===solo,B_=!solo||b===solo;
+    if(A_){a.p.x+=nx*hondo/2;a.p.z+=nz*hondo/2}if(B_){b.p.x-=nx*hondo/2;b.p.z-=nz*hondo/2}
     const f=-((a.vx-b.vx)*nx+(a.vz-b.vz)*nz);if(f<=0)continue;
-    const J=f*.65,jx=nx*J,jz=nz*J;a.vx+=jx;a.vz+=jz;b.vx-=jx;b.vz-=jz;
-    a.giro+=da*(jx*Math.cos(a.h)-jz*Math.sin(a.h))*.05;b.giro-=db*(jx*Math.cos(b.h)-jz*Math.sin(b.h))*.05;
-    golpear(S,a,da,f,x,z);golpear(S,b,db,f,x,z);
+    const J=f*.65,jx=nx*J,jz=nz*J;
+    if(A_){a.vx+=jx;a.vz+=jz;a.giro+=da*(jx*Math.cos(a.h)-jz*Math.sin(a.h))*.05}
+    if(B_){b.vx-=jx;b.vz-=jz;b.giro-=db*(jx*Math.cos(b.h)-jz*Math.sin(b.h))*.05}
+    if(!solo){golpear(S,a,da,f,x,z);golpear(S,b,db,f,x,z)}
   }
 }
 Object.assign(g,{wrap,agarreDe,puntosChoque,mover,recolocar,chocar});
