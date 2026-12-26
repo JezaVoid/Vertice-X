@@ -22,7 +22,8 @@ window.faltaClic=()=>!activado&&hay();
 let enlace='';
 setInterval(()=>{
   const enPortada=$('portada').style.display==='flex';
-  const enPrincipal=$('menu').style.display!=='none'&&document.querySelector('#p-principal.activa');
+  // la sala en línea también: quien entra por el enlace no pasa por las otras pantallas
+  const enPrincipal=$('menu').style.display!=='none'&&document.querySelector('#p-principal.activa,#p-enlinea.activa');
   const tapado=$('circuitos').style.display==='flex'||($('perso')&&$('perso').classList.contains('ver'));
   const url=window.ENLACE||'';
   tarjeta.style.display=url&&!tapado&&(enPortada||enPrincipal)?'flex':'none';

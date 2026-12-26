@@ -36,7 +36,7 @@
   document.head.append(css);
   const d=document.createElement('div');d.id='mando';
   d.innerHTML='<header><b id="mQuien">Jugador '+puesto+(anfitrion?' · Anfitrión':'')+'</b><button id="mCuenta"></button><span id="mEstado"></span></header>'+
-    '<div id="mPestanas"><button data-p="pantalla">Pantalla</button>'+Object.entries(TABS_PILOTO).map(([k,[n]])=>'<button data-p="'+k+'">'+n+'</button>').join('')+'<button data-p="auto">Auto</button><button data-p="ruedas">Ruedas</button></div>'+
+    '<div id="mPestanas"><button data-p="pantalla">Pantalla</button>'+Object.entries(TABS_PILOTO).map(([k,[n]])=>'<button data-p="'+k+'">'+n+'</button>').join('')+'<button data-p="auto">Auto</button><button data-p="ruedas">Ruedas</button><button data-p="sonido">Sonido</button></div>'+
     '<button id="mListo">✔ LISTO</button><div id="mCuerpo"><div id="mPantalla"><div id="mTitulo">Conectando…</div><div id="mFoco"></div><div id="mInfo"></div><div id="mRes"></div></div><canvas id="mVista"></canvas><div id="mFilas"></div></div>'+
     '<div id="mCruz"><span></span><button data-b="1" aria-label="Arriba">▲</button><span></span><button data-b="3" aria-label="Izquierda">◀</button><button data-b="5" id="mOk">Confirmar</button><button data-b="4" aria-label="Derecha">▶</button><button data-b="6" id="mAtras">Regresar</button><button data-b="2" aria-label="Abajo">▼</button><span></span></div>';
   document.body.append(d);
@@ -56,7 +56,14 @@
   const azar=n=>Math.floor(Math.random()*n);
   const dado=hacer=>({t:'',v:()=>'🎲 Aleatorio',azar:hacer});
   const listo={t:'',v:()=>inp.ok?'LISTO ✓ (toca para cambiar)':'Marcarme LISTO',listo:1};
+  // sonido de mi pantalla: [general, motor, efectos, comentarista, contador]
+  let volPC=[8,8,8,8],antesMudo=8;
+  const sonidoAhora=()=>inp.sn||[...volPC,0];
+  const ponSonido=(k,v)=>{const s=sonidoAhora().slice();s[k]=Math.max(0,Math.min(10,v));s[4]=(s[4]+1)%1000;inp.sn=s};
+  const volumen=(t,k)=>({t,libre:1,v:()=>sonidoAhora()[k]*10+'%',mover:d=>ponSonido(k,sonidoAhora()[k]+d)});
   const PESTANAS={
+    sonido:[volumen('Volumen general',0),volumen('Motor',1),volumen('Efectos',2),volumen('Comentarista',3),
+      {t:'',libre:1,v:()=>sonidoAhora()[0]?'🔇 Silenciar':'🔊 Activar sonido',azar:()=>{const g=sonidoAhora()[0];if(g)antesMudo=g;ponSonido(0,g?0:antesMudo)}}],
     ...Object.fromEntries(Object.entries(TABS_PILOTO).map(([k,[,claves]])=>[k,[...claves.map(dePiloto),...extras(claves),listo]])),
     auto:[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m.cat===c)}},
       {t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
@@ -79,6 +86,7 @@
     else if(b===2)fila=(fila+1)%FILAS.length;
     else if(b===6){if(inp.ok)inp.ok=0;else if(anfitrion)pest='pantalla'}
     else if(f.listo){if(b===5)inp.ok=inp.ok?0:1}
+    else if(f.libre){if(f.azar){if(b===5)f.azar()}else f.mover(b===3?-1:1)} // el sonido se cambia aunque ya esté LISTO
     else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=TIENDA.filtra(inp,CUENTA.compras(),puesto-1);inp.co=x.co;inp.pil=x.pil;inp.est=x.est}} // al azar solo entre lo que ya tienes
     else if(b===5){const art=f.articulo&&f.articulo();if(art&&!CUENTA.tiene(art))CUENTA.comprar(art)}
     else if(!inp.ok)f.mover(b===3?-1:1);
@@ -117,7 +125,7 @@
     d.querySelector('[data-p=pantalla]').style.display=anfitrion?'':'none';
     d.querySelectorAll('[data-p]').forEach(e=>e.classList.toggle('si',e.dataset.p===pest));
     const yo=pest!=='pantalla';arma();
-    $('mVista').style.display=$('mFilas').style.display=yo?'':'none';
+    $('mFilas').style.display=yo?'':'none';$('mVista').style.display=yo&&pest!=='sonido'?'':'none';
     // los demás jugadores ven los resultados encima de su personalización
     $('mPantalla').style.display=!yo||$('mRes').childElementCount?'flex':'none';
     $('mPantalla').style.flex=yo?'none':'1';
@@ -125,7 +133,7 @@
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
     const esAuto=pest==='auto'||pest==='ruedas',clave=esAuto?'a'+inp.mo+'/'+inp.co+'/'+inp.est.join():(pest==='casco'?'c':'p')+inp.pil.join();
-    if(R&&yo&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map){o.material.map.dispose();o.material.dispose()}});else liberaPiloto(obj)}
+    if(R&&yo&&pest!=='sonido'&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map){o.material.map.dispose();o.material.dispose()}});else liberaPiloto(obj)}
       obj=esAuto?construirAuto(inp.mo,PINTURAS[inp.co],puesto,inp.est).g:pest==='casco'?cascoHD(inp.pil):construirPiloto(inp.pil);obj.userData.auto=esAuto;escena.add(obj)}
   }
   // ----- calibrar el volante antes de la salida -----
@@ -149,8 +157,9 @@
     if(!m.estado)return;
     pon_cuenta(m);
     if(m.anf!==undefined&&!!m.anf!==anfitrion)ponMando(!!m.anf);
-    bPausa.style.display=anfitrion?'block':'none';$('mJefe').style.display=anfitrion?'':'none';son.style.display=m.son?'':'none';
+    bPausa.style.display=anfitrion?'block':'none';$('mJefe').style.display=anfitrion?'':'none';$('mYa').style.display=m.inv?'none':'';$('mSalir').textContent=m.inv?'Salir de la sala':'Volver';son.style.display=m.son?'':'none';
     if(m.premio)CUENTA.premio(m.premio);
+    if(m.vol&&m.vol.join()!==volPC.join()){volPC=m.vol;if(pest==='sonido')pinta()}
     if(m.aliasRepetido)CUENTA.repetido();
     const antes=fase;fase=m.estado;window.enMenu=fase!=='carrera';
     d.style.display=enMenu?'':'none';$('pad').style.visibility=enMenu?'hidden':'';
@@ -190,7 +199,7 @@
   CUENTA.inicia();
   $('pad').style.visibility='hidden';
   setInterval(()=>{
-    if(!enMenu||pest==='pantalla'||!R||!obj)return;
+    if(!enMenu||pest==='pantalla'||pest==='sonido'||!R||!obj)return;
     const c=$('mVista'),w=c.clientWidth,h=c.clientHeight;if(!w||!h||cal.style.display==='flex')return; // tapada por la calibración
     if(c.width!==w||c.height!==h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     giro+=.025;

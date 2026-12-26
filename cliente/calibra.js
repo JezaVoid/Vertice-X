@@ -8,7 +8,8 @@ const css=document.createElement('style');css.textContent=`
 #calibra .volantes{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}#calibra .volantes figure{margin:0;width:150px}#calibra .volantes svg{width:88px;height:88px}
 #calibra figcaption{font-weight:700;font-size:15px;line-height:1.4}#calibra .ok{color:#4ade80}
 #calibra .carga{width:min(520px,86vw)}#calibra .riel{height:14px;border-radius:7px;background:#34486b;overflow:hidden}#calibra .riel i{display:block;height:100%;width:0;background:#e1261c;transition:width .15s}
-#calibra button{font:700 16px Barlow,system-ui;padding:10px 22px;border:0;border-radius:10px;background:#34486b;color:#fff;cursor:pointer;margin:0 6px}#calibra button.sig{background:#e1261c}`;
+#calibra button{font:700 16px Barlow,system-ui;padding:10px 22px;border:0;border-radius:10px;background:#34486b;color:#fff;cursor:pointer;margin:0 6px}#calibra button.sig{background:#e1261c}
+@media (max-height:760px){#calibra{gap:1.2vh;padding:10px}#calibra canvas{height:15vh;min-height:80px}}`;
 document.head.append(css);
 // dibujos sencillos de los tres primeros pasos
 const tel=(giro,extra='')=>'<svg viewBox="0 0 110 66"><g transform="rotate('+giro+' 55 33)"><rect x="20" y="10" width="70" height="46" rx="8" fill="#222d44" stroke="#fff" stroke-width="3"/><circle cx="28" cy="33" r="2.5" fill="#fff"/></g>'+extra+'</svg>';
@@ -22,6 +23,9 @@ caja.innerHTML='<canvas aria-label="Tu piloto junto a su auto"></canvas><h2>Cali
 document.body.append(caja);
 const volantes=caja.querySelector('.volantes'),texto=caja.querySelector('p'),barra=caja.querySelector('.riel i'),salta=caja.querySelector('.sig');
 let tareas=[],hechas=0,total=1,cuadro=0,seguir=null,listoDesde=0,abierto=0;
+// en línea: {jefe, listo(), forzar(), atras(), pendientes():[{i,nombre}], sacar(i)}
+let linea=null,dicho=false,puestos='';
+const faltantes=document.createElement('div');faltantes.style.display='contents';caja.lastElementChild.prepend(faltantes);
 
 // lo que se prepara: autos, programas de la tarjeta gráfica y la subida del mapa por tramos
 function preparativos(){
@@ -69,21 +73,34 @@ function paso(){
     if(e.textContent!==t){e.textContent=t;e.className=ok?'ok':''}
   });
   const cargado=!tareas.length;
+  if(linea){
+    if(cargado&&todos&&!dicho&&performance.now()-abierto>900){dicho=true;linea.listo()}
+    const p=linea.pendientes(),otros=p.map(x=>x.nombre).join(', ');
+    texto.textContent=!cargado?'Preparando el mapa… '+Math.round(100*hechas/total)+'%':!dicho?'Mapa listo, calibra tu volante':p.length?'Esperando a: '+otros:'Todo listo, salimos ya';
+    const clave=linea.jefe?JSON.stringify(p):'';
+    if(clave!==puestos){puestos=clave;faltantes.replaceChildren(...(linea.jefe?p:[]).map(x=>{const b=document.createElement('button');b.type='button';b.textContent='Sacar a '+x.nombre;b.onclick=()=>linea.sacar(x.i);return b}))}
+    salta.disabled=!cargado;return;
+  }
   texto.textContent=!cargado?'Preparando el mapa… '+Math.round(100*hechas/total)+'%':todos?'Todo listo, salimos ya':'Mapa listo, esperando jugadores';
   if(cargado&&todos){listoDesde=listoDesde||performance.now();if(performance.now()-listoDesde>900)empieza()}else listoDesde=0;
   salta.disabled=!cargado;
 }
-function abre(f){
-  seguir=f;window.calibrando=1+Math.floor(Math.random()*9998);abierto=performance.now();listoDesde=0;
+function abre(f,l){
+  seguir=f;linea=l||null;dicho=false;puestos='';faltantes.replaceChildren();
+  caja.querySelector('.atras').textContent=!linea?'Volver (Esc)':linea.jefe?'Cancelar (Esc)':'Salir de la sala';
+  salta.style.display=linea&&!linea.jefe?'none':'';window.calibraInvitado=!!(linea&&!linea.jefe);window.calibrando=1+Math.floor(Math.random()*9998);abierto=performance.now();listoDesde=0;
   volantes.innerHTML=J.slice(0,nJug).map(p=>'<figure><svg viewBox="0 0 120 120"><g><circle cx="60" cy="60" r="48" fill="none" stroke="'+COLORES[p.i]+'" stroke-width="12"/><path d="M14 60h92M60 62v44" stroke="'+COLORES[p.i]+'" stroke-width="9"/><circle cx="60" cy="60" r="13" fill="#fff"/><path d="M60 5v14" stroke="#ffd60a" stroke-width="7"/></g></svg><figcaption>'+
     (nJug>1?escapa(nombres[p.i]||'Jugador '+(p.i+1)):'Tu volante')+'<br><span></span></figcaption></figure>').join('');
   tareas=preparativos();total=tareas.length;hechas=0;caja.style.display='flex';avisaEstado();paso();
 }
-caja.querySelector('.atras').onclick=()=>{cierra();avisaEstado()};
-salta.onclick=()=>{if(!tareas.length)empieza()};
+const atrasCal=()=>{if(linea)return linea.atras();cierra();avisaEstado()};
+caja.querySelector('.atras').onclick=atrasCal;
+salta.onclick=()=>{if(tareas.length)return;if(!linea)empieza();else if(linea.jefe)linea.forzar()};
+window.calibraEnLinea=l=>abre(null,l);
+window.calibraCierra=()=>{if(!window.calibrando)return;cierra();avisaEstado()};
 // mientras está abierta, el teclado solo sirve para esta pantalla
 addEventListener('keydown',e=>{if(!window.calibrando)return;e.stopImmediatePropagation();e.preventDefault();
-  if(e.key==='Escape'){cierra();avisaEstado()}else if(e.key==='Enter'&&performance.now()-abierto>700)salta.onclick()},true);
+  if(e.key==='Escape')atrasCal();else if(e.key==='Enter'&&performance.now()-abierto>700)salta.onclick()},true);
 const base=window.empezar;
 window.empezar=function(){
   if(window.calibrando)return;

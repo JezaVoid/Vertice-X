@@ -138,6 +138,14 @@ if(ws){const recibir=ws.onmessage;ws.onmessage=e=>{
 // un celular que se va y vuelve empieza a contar de nuevo
 setInterval(()=>{for(let i=0;i<4;i++)if(!conectado(i))visto[i]=null},500);
 
+// ----- sonido: el celular ajusta el de la pantalla a la que está conectado -----
+const VOLUMENES=['volumen','vol_motores','vol_efectos','vol_voz'];
+function leerSonido(){
+  for(let i=0;i<4;i++){const s=remotos[i].sn;if(!conectado(i)||!s||s.length<5||!cambioCelular('sn'+i,s.join()))continue;
+    VOLUMENES.forEach((id,k)=>{const e=$(id);if(!e)return;const v=Math.min(10,s[k])/10;if(Math.abs(+e.value-v)>.049){e.value=v;e.oninput()}})}
+}
+const volumenes=()=>VOLUMENES.map(id=>$(id)?Math.round($(id).value*10):8);
+
 // ----- qué muestra cada celular -----
 const texto=e=>{if(!e)return'';if(e.tagName==='SELECT'||e.type==='range'||e.type==='checkbox'){const t=(e.closest('label')?.firstChild?.textContent||'').trim();
     return t+': '+(e.tagName==='SELECT'?e.options[e.selectedIndex].text:e.type==='checkbox'?(e.checked?'Sí':'No'):Math.round(e.value*100)+'%')}
@@ -150,9 +158,9 @@ window.avisaEstado=()=>{
   const pant=!c?'':c.id==='circuitos'?'Elegir circuito':c.id==='pausa'?'Pausa':c.id==='perso'?'Garaje':c.id==='podio'?'Podio':c.id==='portada'?'Portada':fase==='fin'?'Resultados':(c.querySelector('h2')||{}).textContent||'';
   if(fase!=='fin')carreraId=null;else if(!carreraId)carreraId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const res=fase==='fin'?[...autos].sort((a,b)=>(a.fin??1e9)-(b.fin??1e9)||prog(b)-prog(a)):null;
-  J.forEach(p=>avisaCelular(p,{estado:window.calibrando?'calibra':corre?'carrera':enPausa?'pausa':'menu',ronda:window.calibrando||0,pant,foco:texto(f),anf:p.i===n?1:0,jefe:jefeNombre,son:window.faltaClic&&faltaClic()?1:0,info:'Circuito: '+NOMBRE_PISTA[pista]+' · '+vueltasDe()+' vueltas',
+  J.forEach(p=>avisaCelular(p,{estado:window.calibrando?'calibra':corre?'carrera':enPausa?'pausa':'menu',ronda:window.calibrando||0,inv:window.calibraInvitado?1:0,vol:volumenes(),pant,foco:texto(f),anf:p.i===n?1:0,jefe:jefeNombre,son:window.faltaClic&&faltaClic()?1:0,info:'Circuito: '+NOMBRE_PISTA[pista]+' · '+vueltasDe()+' vueltas',
     ...(res?{res:res.map(a=>nombreDe(a).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(n))),yo:res.indexOf(p.a),premio:p.i<nJug?premioDe(p,res):null}:{}),aliasRepetido:repetido(p.i)?1:0,cuenta:window.cuentaFinal?cuentaFinal(p):'',premios:fase==='fin'&&window.premiosDe?premiosDe(p):null}));
 };
-setInterval(()=>{leerPilotos();ponerAlias();avisaEstado()},200);
+setInterval(()=>{leerPilotos();leerSonido();ponerAlias();avisaEstado()},200);
 leerPilotos();
 })();

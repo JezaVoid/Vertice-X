@@ -41,9 +41,13 @@ window.SELECTOR={caja,TODAS,tarjetas};
 const paises=['Todos',...new Set(CIRCUITOS.map(c=>c.pais)),'Vértice'];
 for(const p of paises){const b=document.createElement('button');b.textContent=p==='Vértice'?'Originales':p;b.onclick=()=>{caja.querySelectorAll('header button').forEach(o=>o.classList.toggle('on',o===b));tarjetas.forEach((t,i)=>t.style.display=p==='Todos'||TODAS[i].pais===p?'':'none');if(tarjetas[marcada].style.display==='none')marcar(tarjetas.findIndex(t=>!t.style.display))};caja.querySelector('header').append(b);if(p==='Todos')b.classList.add('on')}
 let dibujadas=false;
-const cerrar=()=>caja.style.display='none';
-function usar(){cerrar();if(window.alElegirPista)alElegirPista();if(marcada!==pista){sel.value=marcada;sel.onchange()}}
-boton.onclick=()=>{if(enCamp())return;boton.blur();caja.style.display='flex';if(!dibujadas){dibujadas=true;tarjetas.forEach((t,i)=>mini(t.querySelector('canvas'),i))}marcar(pista);window.alAbrirCircuitos&&alAbrirCircuitos(pista)};
+let paraLinea=null;
+const cerrar=()=>{caja.style.display='none';paraLinea=null};
+function usar(){const f=paraLinea;cerrar();if(f)return f(marcada); // en línea lo decide la sala
+  if(window.alElegirPista)alElegirPista();if(marcada!==pista){sel.value=marcada;sel.onchange()}}
+function abrir(){caja.style.display='flex';if(!dibujadas){dibujadas=true;tarjetas.forEach((t,i)=>mini(t.querySelector('canvas'),i))}marcar(pista);window.alAbrirCircuitos&&alAbrirCircuitos(pista)}
+boton.onclick=()=>{if(enCamp())return;boton.blur();paraLinea=null;abrir()};
+window.SELECTOR.abre=alUsar=>{paraLinea=alUsar;abrir()};
 caja.querySelector('#cierraPista').onclick=cerrar;caja.querySelector('#usaPista').onclick=usar;
 boton.disabled=!!enCamp();
 // con el selector abierto, las teclas no arrancan la carrera

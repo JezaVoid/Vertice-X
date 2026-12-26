@@ -161,7 +161,7 @@ if(ctl){
     },500);
   }
   let serie=0,pesado='',repite=0,ultimoTodo=0;
-  const DE_ELECCION=['mo','co','k','bt','ay','ce','li','al','pil','est'];
+  const DE_ELECCION=['sn','mo','co','k','bt','ay','ce','li','al','pil','est'];
   function envia(){
     // si la red va atrasada no se amontona: se salta este envío y sale el siguiente
     if(ws.atascado?ws.atascado():ws.bufferedAmount>2000)return;
