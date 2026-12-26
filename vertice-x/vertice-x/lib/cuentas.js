@@ -1,0 +1,105 @@
+// Cuentas opcionales: alias + PIN. El PIN nunca se guarda tal cual.
+// "almacen" es { leer(clave) -> {valor,marca}|null, escribir(clave,valor,marca) -> true|false }
+// (marca=null significa "solo si no existe"), más borrar(clave), así sirve igual en Netlify y en tu computadora.
+const crypto=require('crypto');
+require('../cliente/tienda.js');
+const{PRECIOS,premio,ofensivo,RETOS,cumple,sube,retoDelDia}=globalThis.TIENDA;
+
+const ALIAS=/^[\p{L}\p{N} _.-]{2,12}$/u,PIN=/^\d{6}$/;
+const clave=a=>'u_'+Buffer.from(a.toLowerCase()).toString('base64url');
+const resumen=t=>crypto.createHash('sha256').update(t).digest('hex');
+const cifra=(pin,sal)=>crypto.scryptSync(pin,sal,32).toString('hex');
+const error=(estado,mensaje)=>({estado,cuerpo:{error:mensaje}});
+const publico=u=>({alias:u.alias,puntos:u.puntos,compras:u.compras,equipo:u.equipo,carreras:u.carreras,victorias:u.victorias,retos:u.retos||[],xp:u.xp||0});
+const listo=(u,extra)=>({estado:200,cuerpo:{...publico(u),...extra}});
+const equipoValido=e=>e&&typeof e==='object'&&JSON.stringify(e).length<600?e:null;
+function sesion(u){const t=crypto.randomBytes(24).toString('hex');u.sesiones=[...u.sesiones,resumen(t)].slice(-5);return t}
+// lo ganado como invitado se conserva al registrarse, con un tope
+function deInvitado(g){
+  const compras=[...new Set(Array.isArray(g&&g.compras)?g.compras:[])].filter(id=>Object.hasOwn(PRECIOS,id));
+  let gastado=0;const validas=compras.filter(id=>(gastado+=PRECIOS[id])<=3000);
+  return{xp:Math.max(0,Math.min(1500,Math.floor(+(g&&g.xp)||0))),retos:RETOS.map(x=>x[0]).filter(id=>Array.isArray(g&&g.retos)&&g.retos.includes(id)),puntos:Math.max(0,Math.min(1500,Math.floor(+(g&&g.puntos)||0))),compras:validas};
+}
+
+// tabla del reto del día: el mejor tiempo de cada alias. No necesita cuenta
+async function diario(almacen,accion,d,ahora){
+  const dias=[-1,0,1].map(x=>new Date(ahora+x*86400000).toISOString().slice(0,10));
+  if(!d||!dias.includes(d.fecha))return error(400,'Fecha no válida');
+  const k='d_'+d.fecha;
+  for(let intento=0;intento<4;intento++){
+    const hay=await almacen.leer(k),lista=hay?hay.valor.lista:[];
+    if(accion==='tabla')return{estado:200,cuerpo:{lista}};
+    const alias=typeof d.alias==='string'?d.alias.trim():'',t=+d.t,reto=retoDelDia(d.fecha);
+    if(!ALIAS.test(alias)||ofensivo(alias))return error(400,'Elige otro alias');
+    if(!(t>=reto.piso&&t<=900))return error(400,'Tiempo no válido');
+    const mio=lista.find(x=>x.alias.toLowerCase()===alias.toLowerCase());
+    if(mio&&mio.t<=t)return{estado:200,cuerpo:{lista}};
+    const nueva=[...lista.filter(x=>x!==mio),{alias,t:Math.round(t*1000)/1000}].sort((a,b)=>a.t-b.t).slice(0,20);
+    if(await almacen.escribir(k,{lista:nueva},hay?hay.marca:null))return{estado:200,cuerpo:{lista:nueva}};
+  }
+  return error(503,'Intenta de nuevo');
+}
+
+async function atiende(almacen,accion,d,ahora=Date.now()){
+  if(accion==='tabla'||accion==='diario')return diario(almacen,accion,d,ahora);
+  if(!d||typeof d.alias!=='string'||!ALIAS.test(d.alias.trim()))return error(400,'El alias debe tener de 2 a 12 letras o números');
+  const alias=d.alias.trim(),k=clave(alias);
+  if(accion==='registro'){
+    if(!PIN.test(d.pin))return error(400,'El PIN debe tener 6 números');
+    if(ofensivo(alias))return error(400,'Elige otro alias');
+    const sal=crypto.randomBytes(16).toString('hex'),g=deInvitado(d.invitado);
+    const u={alias,sal,pin:cifra(d.pin,sal),...g,equipo:equipoValido(d.equipo),carreras:0,victorias:0,premios:[],ultima:0,dia:0,hoy:0,fallos:0,hasta:0,sesiones:[]};
+    const token=sesion(u);
+    return await almacen.escribir(k,u,null)?listo(u,{token}):error(409,'Ese alias ya está registrado');
+  }
+  // lo demás modifica una cuenta: si alguien más escribió a la vez, se repite
+  for(let intento=0;intento<4;intento++){
+    const hay=await almacen.leer(k);if(!hay)return error(401,'Alias o PIN incorrectos');
+    const u=hay.valor,guarda=()=>almacen.escribir(k,u,hay.marca);
+    if(accion==='entrar'){
+      if(u.hasta>ahora)return error(429,'Demasiados intentos. Espera 10 minutos');
+      if(!PIN.test(d.pin)||!crypto.timingSafeEqual(Buffer.from(cifra(d.pin,u.sal)),Buffer.from(u.pin))){
+        if(++u.fallos>=5){u.fallos=0;u.hasta=ahora+600000}
+        if(!await guarda())continue;return error(401,'Alias o PIN incorrectos')}
+      u.fallos=0;const token=sesion(u);
+      if(!await guarda())continue;return listo(u,{token});
+    }
+    if(typeof d.token!=='string'||!u.sesiones.includes(resumen(d.token)))return error(401,'Vuelve a iniciar sesión');
+    let extra={};
+    if(accion==='borrar'){
+      if(u.hasta>ahora)return error(429,'Demasiados intentos. Espera 10 minutos');
+      if(!PIN.test(d.pin)||!crypto.timingSafeEqual(Buffer.from(cifra(d.pin,u.sal)),Buffer.from(u.pin))){
+        if(++u.fallos>=5){u.fallos=0;u.hasta=ahora+600000}
+        if(!await guarda())continue;return error(403,'PIN incorrecto')}
+      await almacen.borrar(k);return{estado:200,cuerpo:{borrada:true}};
+    }
+    if(accion==='yo')return listo(u);
+    else if(accion==='comprar'){
+      if(!Object.hasOwn(PRECIOS,d.item))return error(400,'Ese artículo no existe');
+      if(u.compras.includes(d.item))return listo(u);
+      if(u.puntos<PRECIOS[d.item])return error(402,'No te alcanzan los puntos');
+      u.puntos-=PRECIOS[d.item];u.compras.push(d.item);
+    }else if(accion==='equipo'){
+      u.equipo=equipoValido(d.equipo);
+    }else if(accion==='carrera'){
+      const r=d.premio||{},n=Math.floor(+r.n),pos=Math.floor(+r.pos);
+      if(typeof r.id!=='string'||r.id.length>40||!(n>=1&&n<=10&&pos>=1&&pos<=n))return error(400,'Resultado no válido');
+      // límites contra abusos: no repetir carrera, una por minuto y un máximo diario
+      if(u.premios.includes(r.id))return listo(u,{ganados:0});
+      if(ahora-u.ultima<60000)return listo(u,{ganados:0});
+      const hoy=Math.floor(ahora/86400000);if(u.dia!==hoy){u.dia=hoy;u.hoy=0}
+      const ganados=Math.max(0,Math.min(premio({n,pos,fin:!!r.fin,vr:!!r.vr,limpio:!!r.limpio}),3000-u.hoy));
+      u.puntos+=ganados;u.hoy+=ganados;u.ultima=ahora;u.carreras++;if(r.fin&&pos===1)u.victorias++;
+      u.premios=[...u.premios,r.id].slice(-20);
+      // los retos los decide el servidor y suman una sola vez
+      u.metas=(u.metas||0)+(r.fin?1:0);u.retos=u.retos||[];
+      const nuevos=cumple({fin:!!r.fin,vr:!!r.vr,limpio:!!r.limpio,pos},u);
+      for(const x of nuevos){u.retos.push(x[0]);u.puntos+=x[2]}
+      const subida=sube(u,{fin:!!r.fin,n,pos});
+      extra={ganados,retos:nuevos.map(x=>x[1]),subida};
+    }else return error(404,'No existe');
+    if(await guarda())return listo(u,extra);
+  }
+  return error(503,'Intenta de nuevo');
+}
+module.exports={atiende};

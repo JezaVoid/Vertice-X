@@ -1,0 +1,7 @@
+[build]
+  command = "rm -rf publico && mkdir publico && cp -r index.html sim cliente publico/"
+  publish = "publico"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
