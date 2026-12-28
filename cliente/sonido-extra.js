@@ -13,12 +13,12 @@ const voz=document.createElement('input');voz.type='range';voz.min=0;voz.max=1;v
 const lv=document.createElement('label');lv.append('Voz de avisos (0 = sin voz) ',voz);caja.append(lv);
 
 const PRUEBAS=[['Semáforo',()=>son.semaforo()],['Salida',()=>son.salida()],['Vuelta',()=>son.vuelta()],['Última vuelta',()=>son.ultimaVuelta()],['Comentarista',()=>comenta('salida')],['Récord',()=>son.record()],['Sanción',()=>son.sancion()],
-  ['Subes de puesto',()=>son.posicion(true)],['Bajas de puesto',()=>son.posicion(false)],['Te rebasan',()=>son.rebase(-1)],['Público',()=>son.publicoReacciona(false)],['Susto',()=>son.publicoReacciona(true)],['Choque',()=>son.golpe(25)],['Overtake',()=>son.overtake()],['Podio',()=>son.podio()]];
+  ['Subes de puesto',()=>son.posicion(true)],['Bajas de puesto',()=>son.posicion(false)],['Te rebasan',()=>son.rebase(-1)],['Público',()=>son.publicoReacciona(false)],['Susto',()=>son.publicoReacciona(true)],['Choque',()=>son.golpe(25)],['Podio',()=>son.podio()]];
 const rejilla=document.createElement('div');rejilla.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
 for(const [t,f] of PRUEBAS){const b=document.createElement('button');b.type='button';b.className='plano';b.textContent=t;b.onclick=()=>{sonido();f()};rejilla.append(b)}
 caja.append(rejilla);
 const abre=document.createElement('button');abre.type='button';abre.className='plano';abre.id='abreMezcla';abre.textContent='Mezcla y prueba de sonidos';
-abre.onclick=()=>{caja.hidden=!caja.hidden;caja.style.display=caja.hidden?'none':'grid'};caja.style.display='none';
+abre.onclick=()=>{caja.hidden=!caja.hidden;caja.style.display=caja.hidden?'none':'grid';abre.textContent=caja.hidden?'Mezcla y prueba de sonidos':'◀ Volver a los ajustes'};caja.style.display='none';
 const pie=$('p-ajustes').querySelector('.pie');pie.before(abre,caja);
 
 // música suave: cuatro acordes, solo en menús y resultados

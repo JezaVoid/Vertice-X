@@ -155,7 +155,7 @@ function cierra(){
   J.slice(0,nJug).forEach((p,i)=>{
     const a=p.a,e=E[i],n=orden.indexOf(a)+1;if(a.fin===null)return;
     const q=perfil(todos,g[i]),antes=LOGROS.filter(l=>tiene(q,l)),c=q.c,mas=(k,v)=>c[k]=MAXIMOS.includes(k)?Math.max(c[k]||0,v):(c[k]||0)+v;
-    mas('carreras',1);mas('podios',n<4?1:0);mas('sinGolpes',e.golpes?0:1);mas('sinSancion',a.sanciones.length?0:1);
+    mas('carreras',1);mas('podios',n<4?1:0);mas('sinGolpes',e.golpes?0:1);mas('sinSancion',a.castigo?0:1);
     mas('remontada',e.salida-n);mas('rapidas',a.mejor&&a.mejor===rapida?1:0);
     for(const k in e.c)mas(k,e.c[k]);
     if(n===1){mas('victorias',1);mas('conLluvia',S3.lluvia?1:0);mas('deNoche',tiempo.hora==='noche'?1:0);mas('conNiebla',tiempo.clima==='niebla'?1:0);if(!q.pistas.includes(pista))q.pistas.push(pista)}
@@ -166,6 +166,8 @@ function cierra(){
   if(nJug>1){const r=lee('rivalidad',{}),humanos=orden.filter(a=>humano(a)>=0);guarda('rivalidad',anotaRival(r,g,humano(humanos[0])));marcador=textoRival(r,g)}
   resumen={marcador,nuevos,casi:J.slice(0,nJug).map((p,i)=>{const t=casi(E[i],p.a,orden);return t&&(nJug>1?g[i]+': ':'')+t})};
 }
+// en línea no hay pantalla de resultados local: enlinea.js cierra la cuenta y muestra estas líneas
+window.cierraLogros=()=>{if(!abierta)return[];cierra();return[...resumen.casi.filter(Boolean),...(resumen.nuevos.length?['Logro nuevo: '+resumen.nuevos.join(', ')]:[])]};
 const cajaCasi=nuevo('div',{id:'casi'});
 const resultadosBase=resultados;
 window.resultados=()=>{

@@ -182,7 +182,7 @@ const mCuerpo=conColor(),mTela=mat('#ffffff'),publicoZonas=[],publicoMallas=[];
 function poner(g,salto,gesto){const n=g.s,z=g.z_,y=g.y+salto,cr=Math.cos(g.ry),sr=Math.sin(g.ry);
   dum.scale.set(1,g.a,1);dum.rotation.set(0,g.ry,0);dum.position.set(g.x,y+.38*g.a,g.z);dum.updateMatrix();z.cuerpos.setMatrixAt(n,dum.matrix);
   dum.scale.set(1,1,1);dum.position.set(g.x,y+.94*g.a,g.z);dum.updateMatrix();z.cabezas.setMatrixAt(n,dum.matrix);
-  for(const s of [-1,1]){const fr=gesto===2?.14:0;dum.position.set(g.x+cr*s*.29+sr*fr,y+.7*g.a,g.z-sr*s*.29+cr*fr);
+  for(let s=-1;s<2;s+=2){const fr=gesto===2?.14:0;dum.position.set(g.x+cr*s*.29+sr*fr,y+.7*g.a,g.z-sr*s*.29+cr*fr);
     if(gesto===2)dum.rotation.set(1.25,g.ry,s*(.45+Math.sin(salto*40+g.de)*.2),'YXZ');
     else dum.rotation.set(0,g.ry,gesto===1?-s*(.35+Math.sin(salto*14+s)*.25):s*(Math.PI-.25),'YXZ');
     dum.updateMatrix();z.brazos.setMatrixAt(n*2+(s>0),dum.matrix)}
@@ -201,7 +201,7 @@ function publico(t){
   if(confeti.visible){for(let n=0;n<CONF;n++){const k=n*12.9898;dum.scale.set(1,1,1);dum.position.set(yo.p.x+Math.sin(k)*14,sube(yo)+11-((t*.0016+n*.137)%11),yo.p.z+Math.cos(k*1.7)*14);dum.rotation.set(t*.004+n,t*.003+n,0);dum.updateMatrix();confeti.setMatrixAt(n,dum.matrix)}confeti.instanceMatrix.needsUpdate=true;dum.rotation.set(0,0,0)}
   if(++turnoGente%(nJug>2?4:2))return;
   // solo se anima lo que está junto a algún jugador
-  const fuerte=performance.now()<euforia,cerca=g=>J.slice(0,nJug).some(p=>{const d=(g.i-p.a.i+N)%N;return d<40||d>N-15});
+  const fuerte=performance.now()<euforia,jugando=J.slice(0,nJug),cerca=g=>jugando.some(p=>{const d=(g.i-p.a.i+N)%N;return d<40||d>N-15});
   for(const z of publicoZonas){let toco=false,hay=false;
     for(const g of z.lista){const c=cerca(g);
       if(c||g.activo){const ola=Math.max(0,Math.sin(t*.003-g.i*.22))**6,brinco=c?Math.max(0,Math.sin(t*.009+g.de))*(fuerte?.55:g.s%3?.3:.06)+ola*.4:0;
@@ -277,8 +277,8 @@ const ESPECIES={
 // árboles típicos de cada país: otra especie y color
 const italia=n=>n%2?['paraguas','#4a7a32']:['cipres','#2c5e2e'],inglaterra=n=>['roble',['#56873a','#679440','#77a648'][n%3]],alemania=()=>['pino','#225640'],
   francia=n=>['alamo',n%2?'#9dbd45':'#e2ae3b'],japon=n=>['cerezo',['#f7b6cf','#ef8fb4','#fbd0df'][n%3]];
-const PAIS={'Autódromo del Roble':italia,'Colinas del Sol':italia,'Llanura de Plata':inglaterra,'Valle del Zorro':inglaterra,'Selva de Hierro':alemania,'Anillo del Martillo':alemania,'Gran Resistencia':francia,'Costa Azafrán':francia,'Jardín del Ocho':japon,'Cumbre Blanca':japon}[nombrePista()];
-const FLORES={'Autódromo del Roble':['#e8d44a','#d9481f'],'Colinas del Sol':['#e8d44a','#d9481f'],'Llanura de Plata':['#f4f4f4','#7c5fd1'],'Valle del Zorro':['#f4f4f4','#7c5fd1'],'Selva de Hierro':['#e2574c','#f2c230'],'Anillo del Martillo':['#e2574c','#f2c230'],'Gran Resistencia':['#8d6cc9','#a98fdc'],'Costa Azafrán':['#8d6cc9','#a98fdc'],'Jardín del Ocho':['#ef6fa5','#ffffff'],'Cumbre Blanca':['#ef6fa5','#ffffff']}[nombrePista()]||['#f4f4f4','#f2c230'];
+const PAIS={'Parque de Lombardía':italia,'Colinas de Emilia':italia,'Llanos de Northampton':inglaterra,'Colinas de Kent':inglaterra,'Montes de Eifel':alemania,'Bosque de Baden':alemania,'Llanuras del Sarthe':francia,'Costa de Provenza':francia,'Ocho de Mie':japon,'Faldas del Fuji':japon}[nombrePista()];
+const FLORES={'Parque de Lombardía':['#e8d44a','#d9481f'],'Colinas de Emilia':['#e8d44a','#d9481f'],'Llanos de Northampton':['#f4f4f4','#7c5fd1'],'Colinas de Kent':['#f4f4f4','#7c5fd1'],'Montes de Eifel':['#e2574c','#f2c230'],'Bosque de Baden':['#e2574c','#f2c230'],'Llanuras del Sarthe':['#8d6cc9','#a98fdc'],'Costa de Provenza':['#8d6cc9','#a98fdc'],'Ocho de Mie':['#ef6fa5','#ffffff'],'Faldas del Fuji':['#ef6fa5','#ffffff']}[nombrePista()]||['#f4f4f4','#f2c230'];
 const claro=c=>new THREE.Color(c).multiplyScalar(1.12).getStyle(); // los tonos bajos oscurecen: se compensa
 // bosques: grupos de árboles de una misma especie, con claros entre ellos
 const arboles={},meta_=Math.round(TEMA.cuantos*.62);let puestos=0;

@@ -3,7 +3,7 @@ const EQUIPOS=[7,12,23,44,5,81,16,27,63,90];
 // cambia el modelo 3D de un auto; la simulación (física y choques) no se toca
 function cambiarAuto(i,modelo,color,est){
   const a=S3.autos[i],clave=(est||[]).join();
-  if(a.g){if(a.modelo===modelo&&a.color===color&&a.estK===clave)return false;S.remove(a.g);a.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map){o.material.map.dispose();o.material.dispose()}})}
+  if(a.g){if(a.modelo===modelo&&a.color===color&&a.estK===clave)return false;S.remove(a.g);liberaAuto(a.g)}
   Object.assign(a,construirAuto(modelo,color,EQUIPOS[i],est),{modelo,estK:clave,temp:.2});S.add(a.g);
   return true;
 }
@@ -58,14 +58,13 @@ function posturaAuto(a,dt,s,f,piano){
 }
 // ruedas, frenos, humo y marcas según lo que hizo el auto en este paso
 function animar(a,dt){
-  const{s=0,f=0,bloqueo,derrapa,fuera,piano,boost}=a.ult;
+  const{s=0,f=0,bloqueo,derrapa,fuera,piano}=a.ult;
   colocar(a);
   // solo es visual: sube al correr, frenar y derrapar; baja al ir despacio
   const meta=Math.min(1,.15+a.v*3.6/420+(derrapa?.45:0)+(bloqueo?.3:0)+(f>.5&&a.v>30?.15:0));
   a.temp+=(meta-a.temp)*Math.min(1,dt*(meta>a.temp?.22:.1));
   let k=1;while(k<CALOR.length-1&&a.temp>CALOR[k][0])k++;const[t0,c0]=CALOR[k-1],[t1,c1]=CALOR[k];
   tCalor.copy(c0).lerp(c1,Math.max(0,Math.min(1,(a.temp-t0)/(t1-t0||1))));
-  a.goma.color.copy(GOMA).lerp(tCalor,.42);a.goma.emissive.copy(tCalor).multiplyScalar(.14);
   a.freno=Math.max(0,Math.min(1,a.freno+(f>.2&&a.v>20?3*f:-.8)*dt));a.disco.emissive.setRGB(a.freno,a.freno*.35,0);
   const giro=bloqueo?0:giroVisible(a.v/.48)*dt;
   for(const r of a.ruedas){r.r.rotation.x+=giro;if(r.delantera)r.eje.rotation.y=-s*.35}
@@ -79,15 +78,15 @@ function animar(a,dt){
   // petardeo: al soltar el acelerador a alta velocidad
   const va=a.vAnt??a.v,cae=dt>0&&(va-a.v)/dt>2;a.vAnt=a.v;
   if(cae&&!a.cayendo&&a.v>50)a.petardeo=.3;a.cayendo=cae;a.petardeo=Math.max(0,(a.petardeo||0)-dt);
-  const llamas=(boost&&a.v>5)||a.petardeo>0;
+  const llamas=a.petardeo>0;
   if(derrapa)for(const o of [-1.15,1.15]){unaMarca.position.set(a.p.x+z*o-x*1.3,sube(a)+.04,a.p.z-x*o-z*1.3);unaMarca.rotation.y=a.h;unaMarca.updateMatrix();marcas.setMatrixAt(nm%500,unaMarca.matrix);marcas.count=Math.min(++nm,500);marcas.instanceMatrix.needsUpdate=true;{if(e.cant!==1||(a.turnoHumo=(a.turnoHumo|0)+1)%3===0)at('humo',o,.3,-1.6);if(e.cant===2)at('humo',o*.8,.45,-1.9)}}
   if(a.dano>.35&&Math.random()<a.dano*.35)at('humo',0,.9,-1.7);
   if(fuera&&a.v>8)at('polvo',0,.2,-2);
   if(a.v>70&&Math.random()<.35)at('chispa',0,.15,-2);
   if(llamas)at('fuego',0,.6,-2.3);
-  // luz de freno, llama del Boost, polvo y rayones
+  // luz de freno, llama del escape, polvo y rayones
   a.stop.material.color.set(f>.1&&a.v>3?'#ff2a1f':'#4a0d0a');
-  a.llama.visible=llamas;if(llamas){const t=e.tam*(boost?1:.6);a.llama.scale.set(t,(.7+Math.random()*.6)*t,t)}
+  a.llama.visible=llamas;if(llamas){const t=e.tam*.6;a.llama.scale.set(t,(.7+Math.random()*.6)*t,t)}
   const u=a.mugre;
   if(fase==='menu'||fase==='intro'||fase==='luces')u.uPolvo.value=0;
   else u.uPolvo.value=Math.max(0,Math.min(.85,u.uPolvo.value+(fuera&&a.v>5?dt*.45:-dt*.012)));

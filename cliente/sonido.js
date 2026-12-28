@@ -2,11 +2,14 @@
 // crearSonido(ctx) no depende del juego; recibe el estado en cada cuadro.
 function crearSonido(ctx){
   const maestro=ctx.createGain(),comp=ctx.createDynamicsCompressor();
-  comp.threshold.value=-14;comp.ratio.value=5;maestro.connect(comp).connect(ctx.destination);
+  comp.threshold.value=-14;comp.ratio.value=5;// sin agudos hirientes: el conjunto y, más aún, los motores pasan por un filtro
+  const suave=ctx.createBiquadFilter(),ronco=ctx.createBiquadFilter();suave.type=ronco.type='lowpass';suave.frequency.value=4500;ronco.frequency.value=2200;suave.Q.value=ronco.Q.value=.5;
+  maestro.gain.value=0;maestro.connect(comp).connect(suave).connect(ctx.destination);ronco.connect(maestro);
+  let entrando=true;
   // un volumen por grupo; todo lo que se crea va al grupo que esté en "destino"
   const bus={};for(const n of ['motores','efectos','ambiente','musica']){bus[n]=ctx.createGain();bus[n].connect(maestro)}
   // los motores bajan un poco mientras habla el comentarista, sin tocar el ajuste de mezcla
-  const agachado=ctx.createGain();bus.motores.disconnect();bus.motores.connect(agachado).connect(maestro);
+  const agachado=ctx.createGain();bus.motores.disconnect();bus.motores.connect(agachado).connect(ronco);
   let destino=bus.motores;
   const ganancia=(v=0,a=destino)=>{const g=ctx.createGain();g.gain.value=v;g.connect(a);return g};
   const filtro=(type,f,Q,a)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=Q;n.connect(a);return n};
@@ -65,7 +68,8 @@ function crearSonido(ctx){
   return{
     ctx,
     maestro,
-    volumen(v){ir(maestro.gain,v*v*1.1)},
+    // tope .5 (antes 1.1); la primera vez sube poco a poco
+    volumen(v){ir(maestro.gain,v*v*.5,entrando?.6:.05);entrando=false},
     agacha(si){ir(agachado.gain,si?.5:1,.12)},
     mezcla(n,v){if(bus[n])ir(bus[n].gain,v*v*1.55)}, // .8 es el volumen normal
     // nota suelta para música y avisos
@@ -82,7 +86,6 @@ function crearSonido(ctx){
     vuelta(){nota(880,.12,.18);nota(1320,.12,.3,'sine',.14)},
     ovacion(v=1){rafaga(900,.16*v,2.6,'bandpass',0,1500);rafaga(2200,.07*v,2,'bandpass',.15,1700)},
     tic(){nota(1200,.05,.05,'triangle')},
-    overtake(){nota(660,.2,.12,'square');nota(990,.2,.22,'square',.13)},
     impulso(){rafaga(500,.14,.7,'bandpass',0,3500)},
     claxon(n){ // 1 clásico, 2 doble, 3 tren, 4 melodía
       if(n===1)nota(420,.22,.55,'square');
@@ -161,7 +164,7 @@ function crearSonido(ctx){
 }
 
 // ---- conexión con el juego
-let son=null,densidad=null,vozPrevia={luz:0,fase:'',recta:false,boost:false};
+let son=null,densidad=null,vozPrevia={luz:0,fase:'',recta:false};
 function sonido(){
   if(au){if(au.state==='suspended'&&!document.hidden)au.resume();return}
   au=new AudioContext();son=crearSonido(au);son.volumen(+$('volumen').value);
@@ -180,10 +183,11 @@ function audio(dt){
   const p=vozPrevia;
   if(fase==='luces'&&luz>p.luz)son.semaforo();
   if(fase==='carrera'&&p.fase==='luces')son.salida();
-  if(u.boost&&!p.boost&&fase==='carrera')son.impulso();
-  p.luz=fase==='luces'?luz:0;p.fase=fase;p.boost=u.boost;
+  p.luz=fase==='luces'?luz:0;p.fase=fase;
 }
 $('volumen').oninput=()=>{const v=+$('volumen').value;try{localStorage.setItem('volumen',v)}catch(e){}if(son)son.volumen(v)};
+// una sola vez: quien tenía el volumen de antes empieza con el suave; después se respeta lo que elija
+try{if(!localStorage.getItem('volSuave')){localStorage.removeItem('volumen');localStorage.setItem('volSuave','1')}}catch(e){}
 try{const v=localStorage.getItem('volumen');if(v!==null)$('volumen').value=v}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(au)au[document.hidden?'suspend':'resume']()});
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat){const s=$('volumen');s.value=+s.value?0:.8;s.oninput()}});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat){const s=$('volumen');s.value=+s.value?0:.6;s.oninput()}});

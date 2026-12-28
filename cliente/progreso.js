@@ -39,7 +39,7 @@ let practica=false,fin=0;
 const enVuelta=()=>fase==='carrera';
 
 function creaFantasma(i){
-  const f=fantasma[i];if(f&&f.g){S.remove(f.g)}
+  const f=fantasma[i];if(f&&f.g){S.remove(f.g);liberaAuto(f.g)}
   const d=lee(claveFantasma(i));fantasma[i]=null;
   if(!d||!d.p||!MODELOS[d.mo])return;
   const g=construirAuto(d.mo,'#ffffff',i+1,null).g;
@@ -80,7 +80,7 @@ setInterval(()=>{if(enResumen.offsetParent!==null)enResumen.innerHTML='Récord d
 // ----- tutorial: cada jugador avanza por su cuenta -----
 let avance=[];
 const PASOS=['Sujeta el celular derecho, sin girar','Acelera hasta pasar de 60 km/h','Gira a la izquierda y a la derecha','Frena hasta casi detenerte',
-  'En una recta, toca el acelerador 2 veces','Pulsa Overtake (tecla E)','Acelerando, pulsa Boost (Espacio)','Pulsa Volver a la pista (tecla R)','¡Listo! Ya sabes todo'];
+  'En una recta, toca el acelerador 2 veces','Pulsa Volver a la pista (tecla R)','¡Listo! Ya sabes todo'];
 const visto=()=>{try{return localStorage.getItem('tutorialVisto')==='1'}catch(e){return true}};
 const boton=document.createElement('button');boton.type='button';boton.id='opPractica';boton.className='op';
 const rotulo=()=>{boton.innerHTML='Tutorial<small>'+(visto()?'Practica los controles':'¿Primera vez? Empieza aquí')+'</small>';boton.style.borderColor=visto()?'':'#ffd60a'};
@@ -109,9 +109,7 @@ function logra(e,a,c,dt){
     case 2:if(a.v>4){if(c.s<-.35)e.izq=true;if(c.s>.35)e.der=true}return e.izq&&e.der;
     case 3:if(c.f>.3)e.freno=true;return e.freno&&a.v<4;
     case 4:return a.recta;
-    case 5:a.extra=Math.max(a.extra,20);return !!c.o;
-    case 6:return !!c.b&&a.v>10;
-    case 7:return !!c.volver;
+    case 5:return !!c.volver;
   }
   return false;
 }

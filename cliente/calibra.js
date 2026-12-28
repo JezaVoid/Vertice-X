@@ -50,7 +50,7 @@ function arma(){
 }
 function gira(now){
   if(!esc||now-ultimo<33)return;ultimo=now;const w=lienzo.clientWidth,h=lienzo.clientHeight;if(!w||!h)return;
-  dib.setSize(w,h,false);esc.cam.aspect=w/h;esc.cam.updateProjectionMatrix();
+  const px=dib.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))dib.setSize(w,h,false);esc.cam.aspect=w/h;esc.cam.updateProjectionMatrix();
   const d=Math.max(5.6,(nJug*3.3+.6)/(esc.cam.aspect*.42));esc.cam.position.set(0,2,d);esc.cam.lookAt(0,.95,0);
   for(const q of esc.parejas){q.g.rotation.y=Math.sin(now/2600)*.6;q.p.userData.anima(now/1000,-1)}
   dib.render(esc.s,esc.cam);

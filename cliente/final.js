@@ -73,7 +73,7 @@ const verde=liso('#22c55e'),paño=tela(1.5,1,verde,brazo,0,1.55);paño.rotation.
 
 // ----- estelas del rebufo -----
 const estelas=autos.map(()=>{
-  const v=[];for(const[x,y]of[[-1.6,.5],[1.6,.5],[-1.1,1.4],[1.1,1.4],[-.4,1.9],[.4,1.9]])v.push(x,y,0,x,y,3.2);
+  const v=[];for(const[x,y]of[[-1.6,.5],[1.6,.5],[-1.1,1.4],[1.1,1.4],[-.4,1.9],[.4,1.9],[-1.9,1],[1.9,1],[-1.4,.2],[1.4,.2]])v.push(x,y,0,x,y,4.2);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
   const o=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#dff2ff',transparent:true,opacity:0,depthWrite:false}));
   o.visible=false;o.frustumCulled=false;S.add(o);return o;
@@ -89,7 +89,7 @@ function sopla(k){
     if(!k)return;
     const b=au.createBuffer(1,au.sampleRate,au.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const f=au.createBiquadFilter(),g=au.createGain(),s=au.createBufferSource();f.type='bandpass';f.frequency.value=900;f.Q.value=.7;g.gain.value=0;
-    s.buffer=b;s.loop=true;s.connect(f).connect(g).connect(au.destination);s.start();viento=g;
+    s.buffer=b;s.loop=true;s.connect(f).connect(g).connect(son?son.maestro:au.destination);s.start();viento=g;
   }
   viento.gain.setTargetAtTime(k*.09*(+$('volumen').value||0),au.currentTime,.15);
 }
@@ -118,12 +118,18 @@ window.cuentaFinal=p=>{
   const s=resto();if(!s||p.i>=nJug||(fase!=='carrera'&&fase!=='fin'))return'';
   return p.a.fin===null?'🏁 Tienes '+s+' s para llegar':'🏁 Llegaste en '+lugar(p.a)+'º · quedan '+s+' s';
 };
+function cruzaMeta(a){
+  if(lider===null){lider=S3.T;primero=autos.indexOf(a);animo=6;lluvia(70,true);if(son)son.ovacion(1.8)}
+  saludos[autos.indexOf(a)].t=7;
+}
+// en línea la carrera la cierra el servidor: aquí solo se festeja la llegada y se repite antes del resultado
+window.metaLinea=cruzaMeta;
+let alAcabar=null;
+window.repiteLinea=fin=>{empiezaRepeticion();if(!rep)return fin();alAcabar=fin};
+window.saltaRepeticion=()=>termina();
 const atenderBase=atender;
 window.atender=ev=>{
-  if(ev.tipo==='meta'){
-    if(lider===null){lider=S3.T;primero=autos.indexOf(ev.a);animo=6;lluvia(70,true);if(son)son.ovacion(1.8)}
-    saludos[autos.indexOf(ev.a)].t=7;
-  }
+  if(ev.tipo==='meta')cruzaMeta(ev.a);
   atenderBase(ev);
   if(ev.tipo==='meta'&&nJug>1){const p=J.slice(0,nJug).find(p=>p.a===ev.a);if(p){p.msg='¡Llegaste en '+lugar(ev.a)+'º lugar! Espera a los demás';p.msgT=60}}
 };
@@ -148,7 +154,7 @@ window.simular=dt=>{
   const corre=fase==='carrera'||fase==='fin';
   if(animo>0)animo-=dt;
   // límite para llegar
-  if(corre&&lider!==null&&!S3.cerrada&&S3.T>=lider+LIMITE){
+  if(corre&&!window.enLineaCarrera?.()&&lider!==null&&!S3.cerrada&&S3.T>=lider+LIMITE){
     for(const a of autos)if(a.fin===null)a.congelado=prog(a);
     S3.cerrada=true;pendiente=null;if(fase==='carrera')terminarBase();
   }
@@ -160,8 +166,8 @@ window.simular=dt=>{
   if(humo>0){humo-=dt;if(paso_%5===0)for(const a of autos)if(!a.ausente){const x=a.p.x-Math.sin(a.h)*1.6,z=a.p.z-Math.cos(a.h)*1.6,h=sube(a);fx('humo',x,h+.3,z,h)}}
   let aire=0;
   autos.forEach((a,i)=>{
-    const o=estelas[i],k=corre&&!a.ausente?a.reb||0:0;o.visible=k>.3;
-    if(o.visible){o.position.copy(a.g.position);o.rotation.y=a.h;o.translateZ(2.2-((S3.T*14+i)%5));o.material.opacity=(k-.3)*.9}
+    const o=estelas[i],k=corre&&!a.ausente?a.reb||0:0;o.visible=k>.1;
+    if(o.visible){o.position.copy(a.g.position);o.rotation.y=a.h;o.translateZ(2.2-((S3.T*14+i)%5));o.material.opacity=Math.min(1,(k-.1)*1.4)}
     if(i<nJug&&fase==='carrera')aire=Math.max(aire,k);
     const c=saludos[i];if(c.t>0){c.t-=dt;c.g.visible=c.t>0;c.g.position.copy(a.g.position);c.g.position.y+=1.1;c.g.rotation.y=a.h;c.b.rotation.z=Math.sin(S3.T*9)*.6}
   });
@@ -183,7 +189,7 @@ function empiezaRepeticion(){
   rep={t:0,gana:primero,ojo:p.setY(altura(p.x,p.z,0)+2.6)};
   document.body.classList.add('repitiendo');letrero.style.display='block';
 }
-function termina(callado){if(!rep)return;rep=null;document.body.classList.remove('repitiendo');letrero.style.display='none';if(!callado)pint=0}
+function termina(callado){if(!rep)return;rep=null;document.body.classList.remove('repitiendo');letrero.style.display='none';if(!callado)pint=0;const f=alAcabar;alAcabar=null;if(f)f()}
 const dibujaBase=dibuja;
 window.dibuja=(p,dt,orden,rect)=>{
   // en la presentación, con varios jugadores, una sola vista a pantalla completa

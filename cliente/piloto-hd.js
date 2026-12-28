@@ -135,6 +135,8 @@ window.construirPiloto=function(p){
     bola(todo,conj===4?.115:.1,BOTA,bx+s*.01,.085,.07,.92,.7,1.5);
     bola(todo,.104,conj===5?ORO:conj===3?NEON:BL,bx+s*.01,.035,.06,.95,.28,1.58);
     pon(todo,new THREE.TorusGeometry(.076,.016,8,20),D,bx,.19,-.003).rotation.x=Math.PI/2;
+    for(const[z,y]of[[.115,.153],[.147,.146]])pon(todo,new THREE.BoxGeometry(.09,.01,.014),BL,bx+s*.01,y,z);
+    pon(todo,new THREE.TorusGeometry(mujer?.072:.086,.005,6,24),D,x*1.06,.46,.012).rotation.x=Math.PI/2;
   }
   // ----- tronco -----
   const perfil=new THREE.SplineCurve([[0,.72],[cadera*.8,.75],[cadera,.84],[cintura,.98],[hombro*.86,1.13],[hombro,1.24],[hombro*.82,1.33],[.11,1.385],[0,1.39]].map(q=>new THREE.Vector2(...q))).getPoints(32);
@@ -168,6 +170,7 @@ window.construirPiloto=function(p){
     for(let k=0;k<4;k++){const x=(k-1.5)*.028;manga(h,[[x,-.035,0],[x*1.08,-.088,.008],[x*1.1,-.118,.022]],[.017,.0155,.014],CUE,5,8)}
     manga(h,[[-s*.04,.015,.012],[-s*.078,-.03,.026],[-s*.082,-.066,.036]],[.022,.019,.017],CUE,5,8);
     pon(h,new THREE.TorusGeometry(.047,.012,8,18),D,0,.052,0).rotation.x=Math.PI/2;
+    bola(h,.036,D,0,-.028,.034,1.35,.4,.35);
     fusiona(h);return h;
   }
   const brazos=[-1,1].map(s=>{
@@ -220,14 +223,16 @@ window.construirPiloto=function(p){
     if(!gorra)for(let k=0;k<9;k++){const u=(k-4)/4,x=u*.15;manga(cab,[[x*.75,.185-Math.abs(u)*.03,.14-Math.abs(u)*.03],[x-.02,.27-Math.abs(u)*.045,.1],[x+.035,.265-Math.abs(u)*.065,-.06],[x+.05,.2-Math.abs(u)*.07,-.15]],[.006,.058,.042,.003],k===2||k===3?TINTE:PELO,14,8)}
     for(const s of[-1,1])manga(cab,[[s*.2,.11,.06],[s*.222,.04,.045],[s*.214,-.035,.05]],[.008,.02,.004],PELO,8,6);
   }else if(peinado!==4&&peinado!==3&&!gorra)for(let k=0;k<6;k++){const d=k*.017;manga(cab,[[-.11+d*1.6,.22,.1+d*.4],[.02+d*1.5,.2-d*.3,.212-d*.2],[.12+d*.9,.14-d,.19-d*.5],[.2+d*.2,.05-d*1.3,.12-d*.6]],[.005,.034,.024,.003],k<2?TINTE:PELO,14,8)}
-  if(peinado===1){lados(.3,.05);for(let k=-2;k<=2;k++)manga(cab,[[k*.05,.2,-.16],[k*.09,0,-.24],[k*.09,-.2,-.2],[k*.075,-.34,-.15]],[.02,.07,.062,.01],PELO,14,8)}
-  if(peinado===2){lados(.22,.034);pon(cab,new THREE.TorusGeometry(.062,.022,8,20),D,0,.2,-.17).rotation.x=Math.PI*.27;
-    for(let k=0;k<7;k++){const a=k/7*Math.PI*2,dx=Math.cos(a)*.035,dz=Math.sin(a)*.03;manga(cab,[[dx,.21,-.19+dz],[dx*2.2+.04,.27,-.3+dz],[dx*2.6+.17,.1,-.31+dz],[dx*1.8+.22,-.12,-.23+dz],[dx*.8+.26,-.27,-.17+dz]],[.012,.064,.062,.044,.004],PELO,16,8)}}
+  if(peinado===1){lados(.3,.05);for(let k=-2;k<=2;k++)manga(cab,[[k*.05,gorra?.08:.2,gorra?-.19:-.16],[k*.09,0,-.24],[k*.09,-.2,-.2],[k*.075,-.34,-.15]],[.02,.07,.062,.01],PELO,14,8)}
+  // cola y moño bajan a la nuca cuando hay gorra
+  const nuca=(y,z)=>{if(!gorra)return cab;const g=new THREE.Group();g.position.set(0,y,z);cab.add(g);return g};
+  if(peinado===2){lados(.22,.034);const c=nuca(-.13,-.05);pon(c,new THREE.TorusGeometry(.062,.022,8,20),D,0,.2,-.17).rotation.x=Math.PI*.27;
+    for(let k=0;k<7;k++){const a=k/7*Math.PI*2,dx=Math.cos(a)*.035,dz=Math.sin(a)*.03;manga(c,[[dx,.21,-.19+dz],[dx*2.2+.04,.27,-.3+dz],[dx*2.6+.17,.1,-.31+dz],[dx*1.8+.22,-.12,-.23+dz],[dx*.8+.26,-.27,-.17+dz]],[.012,.064,.062,.044,.004],PELO,16,8)}}
   if(peinado===3)for(let k=0;k<46;k++){const y=1-(k+.5)/46*1.5,a=k*2.4,r=Math.sqrt(Math.max(0,1-y*y)),x=Math.cos(a)*r*.22,z=Math.sin(a)*r*.21-.02;
     if(z>.11&&y<.55)continue;if(gorra&&y>.3)continue;bola(cab,.068,k%9===0?TINTE:PELO,x,y*.21+.04,z)}
-  if(peinado===5)for(let k=0;k<12;k++){const a=k/12*Math.PI*2,alto=gorra?0:.11;manga(cab,[[Math.cos(a)*.13,.17,Math.sin(a)*.12-.03],[Math.cos(a)*.21,.2+alto,Math.sin(a)*.19-.04],[Math.cos(a)*.27,.17+alto*1.3,Math.sin(a)*.24-.05]],[.046,.03,.002],k%3===0?TINTE:PELO,8,8)}
+  if(peinado===5)for(let k=0;k<12;k++){const a=k/12*Math.PI*2,alto=gorra?0:.11;if(gorra&&Math.sin(a)>.2)continue;manga(gorra?nuca(-.14,0):cab,[[Math.cos(a)*.13,.17,Math.sin(a)*.12-.03],[Math.cos(a)*.21,.2+alto,Math.sin(a)*.19-.04],[Math.cos(a)*.27,.17+alto*1.3,Math.sin(a)*.24-.05]],[.046,.03,.002],k%3===0?TINTE:PELO,8,8)}
   if(peinado===6)for(const s of[-1,1])for(let k=0;k<8;k++)bola(cab,.052-k*.0032,k===7?D:PELO,s*(.2+Math.sin(k*.5)*.02),.02-k*.058,-.02+(k%2)*.012,.95,.85,.95);
-  if(peinado===7){lados(.14,.022);pon(cab,new THREE.TorusGeometry(.07,.018,8,20),D,0,.215,-.12).rotation.x=Math.PI*.33;bola(cab,.095,PELO,0,.255,-.15)}
+  if(peinado===7){lados(.14,.022);const c=nuca(-.2,-.08);pon(c,new THREE.TorusGeometry(.07,.018,8,20),D,0,.215,-.12).rotation.x=Math.PI*.33;bola(c,.095,PELO,0,.255,-.15)}
   // ----- accesorios y detalles de cada conjunto -----
   const aro=(r,t,q,x,y,z,padre=cab,arc=Math.PI*2)=>pon(padre,new THREE.TorusGeometry(r,t,8,24,arc),q,x,y,z);
   if(acc===1){aro(.1,.034,mat('#e1261c'),0,1.405,0,todo).rotation.x=Math.PI/2;manga(todo,[[.07,1.39,.08],[.1,1.27,frente(1.27,.03)],[.11,1.13,frente(1.13,.03)]],[.03,.032,.028],mat('#e1261c'),8,8)}

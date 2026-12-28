@@ -46,10 +46,11 @@ Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD p
 ## Torneo, reto y niveles
 - Torneo de fiesta: Carrera local, en "Modo de juego". Tres carreras de 2 vueltas.
 - Reto del día: en el menú principal. Cuentan las vueltas desde la segunda y sin sanciones. En Netlify la tabla es para todos; en tu computadora, local. No está a prueba de trampas.
-- Niveles: 300 de experiencia por nivel. Desbloquean visores, cascos, trajes y celebraciones (se eligen en la pestaña Auto del celular).
+- Niveles: 300 de experiencia por nivel. Desbloquean visores, cascos, trajes y celebraciones (visores, cascos y trajes se eligen en la pestaña Piloto del celular; la celebración, en Auto).
 
 ## Salida, rebufo y final
-- Rebufo: pegado detrás de otro auto en recta se gana hasta 6% de velocidad.
+- Rebufo: hasta 45 m detrás de otro auto en recta; se carga en 1 segundo, baja mucho la resistencia del aire y vibra el celular.
+- DRS: en las rectas, dos toques rápidos al acelerador. Se cierra al frenar o al terminar la recta.
 - Cuando el primero cruza la meta hay 35 segundos para llegar; quien no llega queda donde estaba.
 - La repetición de la llegada se salta con toque, Enter o el botón de aceptar del celular. No sale en el reto del día.
 
@@ -70,7 +71,7 @@ Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD p
 ## Decoración de las pistas
 
 - Césped a franjas, número en cada cajón de salida y nombre del circuito pintado en la recta.
-- Zonas azul y blanco por fuera de las curvas medias (Costa Azafrán ya tenía las suyas).
+- Zonas azul y blanco por fuera de las curvas medias (Costa de Provenza ya tenía las suyas).
 - Letrero sobre el arco de meta con VÉRTICE X, el circuito y bandera a cuadros.
 - Carteles de 150, 100 y 50 m en las frenadas fuertes, ahora a la distancia que dicen.
 - Horizonte propio de cada país, en una sola pieza (`cliente/decoracion.js`).
@@ -113,7 +114,7 @@ El botón "Garaje" tiene color por zonas (predefinido o libre), número del 00 a
 ## Jugar en línea (desde casas distintas)
 
 Necesita un servidor encendido. El archivo .html y el artifact **no** sirven para esto.
-Funciona la carrera privada. La pública y la competitiva dicen "Próximamente".
+Hay sala privada, carrera casual y carrera competitiva.
 
 Probarlo en tu casa: `npm install` y `npm run en-linea`; abre `http://localhost:3000`
 en dos ventanas. Sirve para revisar salas con teclado: el volante del celular necesita
@@ -135,8 +136,39 @@ que se apaga o se actualiza. Revisa las condiciones actuales en render.com/docs/
 ### Cómo se juega
 1. Menú **En línea** → escribe tu alias → **Crear sala privada**.
 2. Manda el enlace a tus amigos (hasta 10 personas): al abrirlo entran a tu sala.
-3. El anfitrión elige pista, vueltas, dificultad y rivales. Los lugares libres son bots.
+3. El anfitrión elige pista, vueltas, dificultad y rivales. Los lugares libres los llena la computadora.
 4. Cada quien conecta su celular como siempre y pulsa **LISTO**.
 5. El anfitrión empieza. Si alguien pierde la conexión, tiene 30 segundos para volver.
 
-Las carreras en línea todavía no dan puntos ni premios.
+Las carreras en línea todavía no dan puntos de compra ni premios.
+
+### Carrera casual y competitiva
+Las dos juntan jugadores sin códigos. A los 30 segundos la computadora llena los lugares libres.
+
+- **Casual:** 1 carrera de 3 vueltas en una pista al azar. Sirve como invitado y no cambia el rango.
+- **Competitiva:** pide cuenta (alias y PIN en el celular). Una vuelta de clasificación en la primera
+  pista y 3 carreras de 2 vueltas; desde la segunda, el líder del torneo sale primero.
+- Rangos: Bronce, Plata, Oro, Platino y Leyenda. Temporadas de 2 meses.
+- Abandonar cuenta como último lugar. Si se corta la conexión hay 90 segundos para volver.
+- La competitiva **solo se activa con Upstash** (abajo). Para probarla en tu computadora:
+  `RANGOS_ARCHIVO=1 npm run en-linea`.
+
+### Amigos, premios y reglas de sala
+- **Nombres:** los competidores que pone el juego llevan alias inventados, nuevos en cada carrera (en torneo y campeonato se conservan).
+- **Premios:** Rey del rebufo, Mejor salida, Más choques y Remontada. No dan puntos.
+- **Reglas** (sala privada y modo local): parrilla invertida, lluvia, noche y sin DRS. Se pueden combinar.
+- **Amigos** (En línea > Amigos, solo con alias y PIN): agregar por alias o código, invitar, unirse, bloquear, jugar en grupo y marcador entre ustedes. El alias se escribe con el teclado; lo demás también se maneja con la cruceta.
+- Amigos necesita la base de Upstash (abajo). Para probar en tu computadora: `RANGOS_ARCHIVO=1 npm run en-linea`.
+
+## Que las cuentas no se borren (Upstash)
+1. Entra a upstash.com, crea una cuenta y una base de datos **Redis** en el plan gratis, en la región más cercana a tu servidor de Render.
+2. En la base, busca la sección REST y copia `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` (el token normal, no el de solo lectura).
+3. En Render: tu servicio → Environment → agrega esas dos variables con sus valores → Save.
+4. En Logs debe aparecer «Cuentas guardadas en Upstash».
+
+No subas esas claves a GitHub. Sin ellas todo funciona igual, guardando en archivo.
+
+## Regla del proyecto
+Todo cambio (visual, nombres, controles, menús, mecánicas, sonidos y reglas) se aplica en TODOS los modos y conexiones, salvo que se diga lo contrario.
+Modos: carrera rápida, local, campeonato, torneo de fiesta, reto del día, tutorial, sala privada, casual y competitivo.
+Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), torneo de fiesta (2 vueltas), competitivo (2 vueltas y clasificación), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.

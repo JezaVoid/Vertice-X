@@ -28,25 +28,30 @@
 #mando button:active{filter:brightness(1.5)}
 #mando #mCruz{grid-template-columns:repeat(3,minmax(0,1fr))}#mando #mCruz button{min-width:0;padding:0!important}#mando #mOk,#mando #mAtras{font-size:clamp(12px,2.2vw,16px)!important;letter-spacing:0!important}
 /* siempre horizontal: con el teléfono vertical se dibuja girado, parte superior a la izquierda */
-#mando{--h:1vh;display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto auto 1fr}#mando header,#mPestanas,#mListo{grid-column:1}#mCuerpo{grid-column:1;grid-row:4}#mando #mCruz{grid-column:2;grid-row:1/5;align-content:center;grid-template-rows:repeat(3,calc(26*var(--h)))}
+#mando{--h:1vh;display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto minmax(0,1fr)}#mando header,#mPestanas,#mCuerpo{grid-column:1}#mDer{grid-column:2;grid-row:1/4;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-height:0}
 #mando #mVista{height:calc(30*var(--h))}
 @media (orientation:portrait){#mando{--h:1vw;inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}body.reves #mando{top:100vh;top:100dvh;left:0;transform:rotate(-90deg)}}
-@media (orientation:landscape) and (max-height:430px),(orientation:portrait) and (max-width:430px){#mando #mVista{min-height:80px;height:calc(23*var(--h))}#mando #mListo{min-height:38px;font-size:17px}}
+@media (orientation:landscape) and (max-height:430px),(orientation:portrait) and (max-width:430px){#mando #mVista{min-height:80px;height:calc(23*var(--h))}}
 /* menú: pestañas completas, cruceta chica y vista 3D junto a las opciones */
-#mando{grid-template-columns:minmax(0,2.4fr) minmax(208px,1fr)}#mando #mPestanas{flex-wrap:wrap;overflow:visible}#mando #mPestanas button{padding:5px 6px;font-size:12px;min-height:0}
-#mando #mListo{min-height:34px;font-size:15px}#mando #mCruz{grid-template-rows:repeat(3,calc(18*var(--h)))}#mando #mCruz button{font-size:19px}#mando #mOk,#mando #mAtras{font-size:12px!important}
+#mando{grid-template-columns:minmax(0,2.4fr) minmax(208px,1fr)}#mando #mPestanas button{flex:1 0 0;padding:8px;font-size:16px;min-height:0}
+#mando #mListo{height:clamp(46px,calc(17*var(--h)),66px);min-height:0;font-size:20px;line-height:1.1;padding:2px 6px}#mando #mCruz{grid-template-rows:repeat(3,calc(19.5*var(--h)))}#mando #mCruz button{font-size:19px}#mando #mOk,#mando #mAtras{font-size:12px!important}
 #mando #mCuerpo{flex-direction:row}#mando #mVista{width:48%;height:100%;min-height:0}#mando #mFilas{min-width:0}
-#mando .mFila{font-size:12.5px;padding:4px 8px;align-items:center;flex-wrap:wrap;justify-content:center;row-gap:0}#mando .mFila i{padding:3px 8px}
+/* nombres a la izquierda; flechas fijas en columna y el valor centrado entre ellas */
+#mando .mFila{font-size:12.5px;min-height:32px;padding:3px 6px 3px 12px;align-items:center;justify-content:space-between}
+#mando .mFila>span{flex:1;min-width:0;line-height:1.2}#mando .mFila>b:has(i){flex:0 0 min(156px,56%);display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;text-align:center;line-height:1.2}
+#mando .mFila>b:not(:has(i)){flex:1;text-align:center}#mando .mFila i{padding:3px 0;text-align:center}
+@media (orientation:landscape) and (max-width:620px),(orientation:portrait) and (max-height:620px){#mando #mVista{width:32%}#mando .mFila{font-size:11.5px;padding-left:6px;column-gap:4px}#mando .mFila>b:has(i){flex-basis:min(128px,60%);grid-template-columns:20px minmax(0,1fr) 20px}.mTit{padding-left:8px}}
+.mTit{flex:none;font:800 13px Barlow,system-ui;color:#D50F1F;border-bottom:2px solid #D50F1F;margin-top:4px;padding-left:14px}
 @media (orientation:portrait){#mando #mFilas,#mando .mFila{touch-action:pan-x}} /* girado 90°: deslizar la lista es un gesto horizontal en la pantalla */
 #mAlReves{position:fixed;inset:auto 0 0 0;z-index:40;display:none;background:#e1261c;color:#fff;font:800 16px system-ui;text-align:center;padding:8px;pointer-events:none}`;
   document.head.append(css);
   const d=document.createElement('div');d.id='mando';
   d.innerHTML='<header><b id="mQuien">Jugador '+puesto+(anfitrion?' · Anfitrión':'')+'</b><button id="mCuenta"></button><span id="mEstado"></span></header>'+
-    '<div id="mPestanas"><button data-p="pantalla">Pantalla</button>'+Object.entries(TABS_PILOTO).map(([k,[n]])=>'<button data-p="'+k+'">'+n+'</button>').join('')+'<button data-p="auto">Auto</button><button data-p="ruedas">Ruedas</button><button data-p="sonido">Sonido</button></div>'+
-    '<button id="mListo">✔ LISTO</button><div id="mCuerpo"><div id="mPantalla"><div id="mTitulo">Conectando…</div><div id="mFoco"></div><div id="mInfo"></div><div id="mRes"></div></div><canvas id="mVista"></canvas><div id="mFilas"></div></div>'+
-    '<div id="mCruz"><span></span><button data-b="1" aria-label="Arriba">▲</button><span></span><button data-b="3" aria-label="Izquierda">◀</button><button data-b="5" id="mOk">Confirmar</button><button data-b="4" aria-label="Derecha">▶</button><button data-b="6" id="mAtras">Regresar</button><button data-b="2" aria-label="Abajo">▼</button><span></span></div>';
+    '<div id="mPestanas"><button data-p="pantalla">Carrera</button><button data-p="piloto">Piloto</button><button data-p="auto">Auto</button><button data-p="sonido">Sonido</button></div>'+
+    '<div id="mCuerpo"><div id="mPantalla"><div id="mTitulo">Conectando…</div><div id="mFoco"></div><div id="mInfo"></div><div id="mRes"></div></div><canvas id="mVista"></canvas><div id="mFilas"></div></div>'+
+    '<div id="mDer"><button id="mListo">✔ LISTO</button><div id="mCruz"><span></span><button data-b="1" aria-label="Arriba">▲</button><span></span><button data-b="3" aria-label="Izquierda">◀</button><button data-b="5" id="mOk">Confirmar</button><button data-b="4" aria-label="Derecha">▶</button><button data-b="6" id="mAtras">Regresar</button><button data-b="2" aria-label="Abajo">▼</button><span></span></div></div>';
   document.body.append(d);
-  let pest=anfitrion?'pantalla':'cuerpo',fila=0,fase=null,permiso=false;
+  let pest=anfitrion?'pantalla':'piloto',fila=0,fase=null,permiso=false;
   const giraOpc=(lista,n,s)=>(n+s+lista.length)%lista.length;
   // qué artículo de la tienda corresponde a cada opción
   const articuloDe=(lista,k)=>{const r=TIENDA.REGLAS.find(x=>x[0]===lista&&x[1]===k);return r?()=>TIENDA.articulo(r[2],inp[lista][k],r[3]):null};
@@ -61,28 +66,31 @@
   const deAuto=k=>({articulo:articuloDe('est',k),t:OPC_AUTO[k][0],v:()=>OPC_AUTO[k][1][inp.est[k]],mover:s=>inp.est[k]=giraOpc(OPC_AUTO[k][1],inp.est[k],s)});
   const azar=n=>Math.floor(Math.random()*n);
   const dado=hacer=>({t:'',v:()=>'🎲 Aleatorio',azar:hacer});
-  const listo={t:'',v:()=>inp.ok?'LISTO ✓ (toca para cambiar)':'Marcarme LISTO',listo:1};
   // sonido de mi pantalla: [general, motor, efectos, comentarista, contador]
   let volPC=[8,8,8,8],antesMudo=8;
   const sonidoAhora=()=>inp.sn||[...volPC,0];
   let enfocada=null,rlVisto=0,votaba=false;
   const ponSonido=(k,v)=>{const s=sonidoAhora().slice();s[k]=Math.max(0,Math.min(10,v));s[4]=(s[4]+1)%1000;inp.sn=s};
   const volumen=(t,k)=>({t,libre:1,v:()=>sonidoAhora()[k]*10+'%',mover:d=>ponSonido(k,sonidoAhora()[k]+d)});
+  // cada sección lleva su título encima de la primera fila
+  const seccion=(sec,filas,extra)=>filas.map((f,i)=>({...f,...extra,...(i?{}:{sec})}));
+  const clavesPiloto=Object.values(TABS_PILOTO).flatMap(([,c])=>c);
   const PESTANAS={
     sonido:[volumen('Volumen general',0),volumen('Motor',1),volumen('Efectos',2),volumen('Comentarista',3),
       {t:'',libre:1,v:()=>sonidoAhora()[0]?'🔇 Silenciar':'🔊 Activar sonido',azar:()=>{const g=sonidoAhora()[0];if(g)antesMudo=g;ponSonido(0,g?0:antesMudo)}}],
-    ...Object.fromEntries(Object.entries(TABS_PILOTO).map(([k,[,claves]])=>[k,[...claves.map(dePiloto),...extras(claves),listo]])),
-    auto:[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m.cat===c)}},
+    piloto:[...Object.entries(TABS_PILOTO).flatMap(([k,[n,claves]])=>seccion(n,claves.map(dePiloto),{vista:k})),...seccion('Guardar y deshacer',extras(clavesPiloto))],
+    auto:[...seccion('Auto',[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m.cat===c)}},
       {t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
       {articulo:()=>TIENDA.articulo('c',inp.co,0),t:'Color principal',v:()=>NOMBRE_PINTURA[inp.co],mover:s=>inp.co=giraOpc(PINTURAS,inp.co,s)},
-      ...[0,1,2,3,4,9,10,11,12,13,14,15,16,17].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,9])inp.est[k]=azar(OPC_AUTO[k][1].length)}),listo],
-    ruedas:[...[5,6,7,8].map(deAuto),dado(()=>{for(const k of [5,6,7,8])inp.est[k]=azar(OPC_AUTO[k][1].length)}),listo]};
+      ...[0,1,2,3,4,9,10,11,12,13,14,15,16,17].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},]),...seccion('Ruedas',[5,6,7,8].map(deAuto)),dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,5,6,7,8,9])inp.est[k]=azar(OPC_AUTO[k][1].length)})]};
+  console.assert(PESTANAS.piloto.filter(f=>f.sec).length===Object.keys(TABS_PILOTO).length+1&&PESTANAS.auto.filter(f=>f.sec).length===2,'secciones del menú');
   let FILAS=[],filas=[],puestas='';
   function arma(){
     if(puestas===pest||!PESTANAS[pest])return;puestas=pest;FILAS=PESTANAS[pest];fila=0;$('mFilas').textContent='';
-    filas=FILAS.map((f,i)=>{const e=document.createElement('div');e.className='mFila';
+    filas=FILAS.map((f,i)=>{if(f.sec){const h=document.createElement('div');h.className='mTit';h.textContent=f.sec;$('mFilas').append(h)}
+      const e=document.createElement('div');e.className='mFila';
       // tocar la flecha ◀ retrocede; tocar el resto de la fila avanza
-      e.onclick=ev=>{fila=i;pulsa(f.listo||f.azar||ev.target.dataset.c?5:ev.target.dataset.s==='-1'?3:4,true)};$('mFilas').append(e);return e});
+      e.onclick=ev=>{fila=i;pulsa(f.azar||ev.target.dataset.c?5:ev.target.dataset.s==='-1'?3:4,true)};$('mFilas').append(e);return e});
   }
   function pulsa(b,toque){
     if(navigator.vibrate)navigator.vibrate(15);
@@ -92,7 +100,6 @@
     if(b===1)fila=(fila+FILAS.length-1)%FILAS.length;
     else if(b===2)fila=(fila+1)%FILAS.length;
     else if(b===6){if(inp.ok)inp.ok=0;else if(anfitrion)pest='pantalla'}
-    else if(f.listo){if(b===5)inp.ok=inp.ok?0:1}
     else if(f.libre){if(f.azar){if(b===5)f.azar()}else f.mover(b===3?-1:1)} // el sonido se cambia aunque ya esté LISTO
     else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=TIENDA.filtra(inp,CUENTA.compras(),puesto-1);inp.co=x.co;inp.pil=x.pil;inp.est=x.est}} // al azar solo entre lo que ya tienes
     else if(b===5){const art=f.articulo&&f.articulo();if(art&&!CUENTA.tiene(art))CUENTA.comprar(art)}
@@ -110,9 +117,9 @@
   // pausa del anfitrión, guardada dentro de Ajustes para no tocar los controles de manejo
   const bPausa=document.createElement('button');bPausa.type='button';bPausa.textContent='Pausar carrera';bPausa.style.cssText='display:block;width:100%;margin-top:8px';
   bPausa.onclick=()=>manda(7);const ajustes=document.querySelector('#centro details');if(ajustes)ajustes.append(bPausa);
-  const son=document.createElement('div');son.style.cssText='display:none;font-size:13px;color:#ffd60a';son.textContent='Para activar el sonido, haz clic o presiona una tecla en la computadora.';$('mInfo').after(son);
+  const son=document.createElement('div');son.style.cssText='display:none;font-size:13px;color:#8a5a00';son.textContent='Para activar el sonido, haz clic o presiona una tecla en la computadora.';$('mInfo').after(son);
   function ponMando(si){
-    anfitrion=si;$('mQuien').textContent='Jugador '+puesto+(si?' · Anfitrión':'');pest=si?'pantalla':pest==='pantalla'?'cuerpo':pest;
+    anfitrion=si;$('mQuien').textContent='Jugador '+puesto+(si?' · Anfitrión':'');pest=si?'pantalla':pest==='pantalla'?'piloto':pest;
   }
   d.querySelectorAll('[data-b]').forEach(e=>e.onpointerdown=ev=>{ev.preventDefault();pulsa(+e.dataset.b)});
   // botón LISTO siempre a la vista, en cualquier pestaña
@@ -136,16 +143,16 @@
     // los demás jugadores ven los resultados encima de su personalización
     $('mPantalla').style.display=!yo||$('mRes').childElementCount?'flex':'none';
     $('mPantalla').style.flex=yo?'none':'1';
-    filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;e.scrollIntoView({block:'nearest'})}e.innerHTML=f.listo||f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>'});
+    filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
-    const esAuto=pest==='auto'||pest==='ruedas',clave=esAuto?'a'+inp.mo+'/'+inp.co+'/'+inp.est.join():(pest==='casco'?'c':'p')+inp.pil.join();
-    if(R&&yo&&pest!=='sonido'&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map){o.material.map.dispose();o.material.dispose()}});else liberaPiloto(obj)}
-      obj=esAuto?construirAuto(inp.mo,PINTURAS[inp.co],puesto,inp.est).g:pest==='casco'?cascoHD(inp.pil):construirPiloto(inp.pil);obj.userData.auto=esAuto;escena.add(obj)}
+    const esAuto=pest==='auto',casco=!esAuto&&(FILAS[fila]||{}).vista==='casco',clave=esAuto?'a'+inp.mo+'/'+inp.co+'/'+inp.est.join():(casco?'c':'p')+inp.pil.join();
+    if(R&&yo&&pest!=='sonido'&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)liberaAuto(obj);else liberaPiloto(obj)}
+      obj=esAuto?construirAuto(inp.mo,PINTURAS[inp.co],puesto,inp.est).g:casco?cascoHD(inp.pil):construirPiloto(inp.pil);obj.userData.auto=esAuto;escena.add(obj)}
   }
   // ----- calibrar el volante antes de la salida -----
   const cal=document.createElement('div');cal.id='mCal';let ronda=0,centrado=false;
-  cal.innerHTML='<h3>Calibra tu volante</h3><div id="mComo"><svg viewBox="0 0 150 70" width="150" height="70" aria-hidden="true"><rect x="3" y="4" width="144" height="62" rx="12" fill="#222d44" stroke="#fff" stroke-width="3"/><circle cx="12" cy="35" r="3" fill="#fff"/><rect x="141" y="28" width="6" height="14" fill="#ffd60a"/><rect x="24" y="14" width="34" height="42" rx="5" fill="#8f1d17"/><rect x="96" y="14" width="34" height="42" rx="5" fill="#14653a"/></svg><p>Gira tu celular: <b>parte superior a la izquierda, cargador a la derecha</b>. Freno a la izquierda, acelerador a la derecha.</p></div><ol><li>Ponlo <b>derecho</b>, sin girar.</li><li>Toca <b>Centrar</b> y quédate quieto.</li><li>Inclínalo a los lados para probar.</li></ol>'+
+  cal.innerHTML='<h3>Calibra tu volante</h3><div id="mComo"><svg viewBox="0 0 150 70" width="150" height="70" aria-hidden="true"><rect x="3" y="4" width="144" height="62" rx="12" fill="#222d44" stroke="#fff" stroke-width="3"/><circle cx="12" cy="35" r="3" fill="#fff"/><rect x="141" y="28" width="6" height="14" fill="#ffd60a"/><path d="M27 22h26l3 34H24z" fill="#D50F1F" stroke="#17171A" stroke-width="3" stroke-linejoin="round"/><path d="M100 12h24l9 46H91z" fill="#fff" stroke="#17171A" stroke-width="3" stroke-linejoin="round"/></svg><p>Gira tu celular: <b>parte superior a la izquierda, cargador a la derecha</b>. Freno a la izquierda, acelerador a la derecha.</p></div><ol><li>Ponlo <b>derecho</b>, sin girar.</li><li>Toca <b>Centrar</b> y quédate quieto.</li><li>Inclínalo a los lados para probar.</li></ol>'+
     '<div id="mBarra"><i></i></div><div class="bot"><button id="mCentrar">Centrar volante</button><button id="mVolante">Volante listo</button></div><div class="bot" id="mJefe"><button id="mSalir">Volver</button><button id="mYa">Empezar sin esperar</button></div>';
   d.append(cal);
   $('mSalir').onclick=()=>manda(6);$('mYa').onclick=()=>manda(5);
@@ -190,7 +197,7 @@
     if(antes==='carrera'&&anfitrion)pest='pantalla';
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';
     $('mInfo').textContent=(m.info||'')+(anfitrion?' · Usa las flechas o desliza':' · '+(m.jefe?m.jefe+' está eligiendo. ':'')+'Personaliza en tu celular y marca LISTO');
-    const res=(m.res||[]).map((t,i)=>'<div'+(i===m.yo?' style="color:#ffd60a"':'')+'></div>').join('');
+    const res=(m.res||[]).map((t,i)=>'<div'+(i===m.yo?' style="color:#D50F1F;font-weight:800"':'')+'></div>').join('');
     if($('mRes').dataset.h!==JSON.stringify([m.res,m.yo])){$('mRes').dataset.h=JSON.stringify([m.res,m.yo]);$('mRes').innerHTML=res;(m.res||[]).forEach((t,i)=>$('mRes').children[i].textContent=(i+1)+'º  '+t)}
     let extra=$('mPremios');if(!extra){extra=document.createElement('div');extra.id='mPremios';extra.style.cssText='font-size:14px;line-height:1.5;white-space:pre-line';$('mRes').after(extra)}
     extra.textContent=m.res&&m.premios?m.premios.join('\n'):'';
@@ -203,7 +210,7 @@
     e.textContent=m.cuenta;e.style.display=m.cuenta?'block':'none';
   }
   // lo bloqueado se ve en la vista previa, pero a la carrera va sin ello
-  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),ce:CUENTA.nivel()>=TIENDA.CELEBRA[x.ce||0][1]?x.ce||0:0});
+  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),tk:CUENTA.sesion(),ce:CUENTA.nivel()>=TIENDA.CELEBRA[x.ce||0][1]?x.ce||0:0});
   CUENTA.alCambiar(()=>{$('mCuenta').textContent=CUENTA.etiqueta();pinta()});
   $('mCuenta').onclick=()=>CUENTA.abre();
   CUENTA.inicia();
@@ -214,7 +221,7 @@
     if(c.width!==w||c.height!==h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     giro+=.025;
     if(obj.userData.auto){const r=10.5*Math.max(1,1.5/cam.aspect);cam.position.set(Math.sin(giro)*r,r*.32,Math.cos(giro)*r+.4);cam.lookAt(0,.6,.4)}
-    else vistaPiloto(obj,cam,pest,inp.pil,performance.now()/1000);
+    else vistaPiloto(obj,cam,(FILAS[fila]||{}).vista,inp.pil,performance.now()/1000);
     R.render(escena,cam);
   },50);
   pinta();

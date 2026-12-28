@@ -35,14 +35,14 @@ function hueco(S,a,n){
 }
 function ia(S,a){
   const{pts,N,paso,dir,off,lat,vc,autos,nivel,azar}=S;
-  if(!a.humano){if(a.fallo>0){a.fallo-=1/60;return{s:a.desvio,a:1,f:0,b:false,o:false}}if(a.v>30&&azar()<(a.perfil==='preciso'?0:[.0014,.0005,.0001][nivel])){a.fallo=.35;a.desvio=(azar()-.5)*.5}}
+  if(!a.humano){if(a.fallo>0){a.fallo-=1/60;return{s:a.desvio,a:1,f:0,b:false,o:false}}if(a.v>30&&azar()<(S.bots?S.bots.errores:a.perfil==='preciso'?0:[.0014,.0005,.0001][nivel])){a.fallo=.35;a.desvio=(azar()-.5)*.5}}
   const obj=(a.i+6+Math.floor(a.v/5))%N;
   const n=NIVELES[nivel];
   let carril,desvio=0;
   if(a.humano){ // piloto automático de los jugadores: se queda como estaba
     carril=tope(off[obj]+a.carril*.3,7);
-    for(const o of autos){const g=(o.i-a.i+N)%N;if(o!==a&&g>0&&g*paso<20)carril=o.p.clone().sub(pts[o.i]).dot(lat[o.i])>0?-4:4}
-  }else{desvio=hueco(S,a,n);carril=tope(off[obj]*n.linea+desvio,6.3)}
+    for(const o of autos){const g=(o.i-a.i+N)%N;if(o!==a&&!S.sinChoques&&g>0&&g*paso<20)carril=o.p.clone().sub(pts[o.i]).dot(lat[o.i])>0?-4:4}
+  }else{desvio=S.sinChoques?0:hueco(S,a,n);carril=tope(off[obj]*n.linea+desvio,6.3)}
   const t=pts[obj].clone().addScaledVector(lat[obj],carril);
   const s=tope(-wrap(Math.atan2(t.x-a.p.x,t.z-a.p.z)-a.h)*2.5,1);
   // frenada: se mira hasta donde hace falta; el arriesgado frena más tarde y el constante, antes
@@ -59,12 +59,11 @@ function ia(S,a){
   // fuera de la trazada la curva se toma más despacio
   if(!a.humano&&lim<70)lim*=1-.012*Math.min(6,Math.abs(desvio));
   lim*=(a.humano?[.86,.95,1.03][nivel]:n.limite)*a.estilo*(1-.2*a.dano)*(es==='remata'&&ultima?1.018:1)*(es==='salidas'&&vc[(a.i+12)%N]>vc[a.i]+2?1.025:1);
-  for(const o of autos){if(o===a)continue;const dx=o.p.x-a.p.x,dz=o.p.z-a.p.z,ade=dx*Math.sin(a.h)+dz*Math.cos(a.h),costado=Math.abs(dx*Math.cos(a.h)-dz*Math.sin(a.h));if(ade>0&&ade<(grupo?8+a.v*.3:6+a.v*.18)&&costado<3.2)lim=Math.min(lim,o.v+Math.max(0,ade-(grupo?6:5))*.8)}
+  if(!a.humano&&S.bots)lim*=S.bots.ritmo;
+  for(const o of autos){if(o===a||S.sinChoques)continue;const dx=o.p.x-a.p.x,dz=o.p.z-a.p.z,ade=dx*Math.sin(a.h)+dz*Math.cos(a.h),costado=Math.abs(dx*Math.cos(a.h)-dz*Math.sin(a.h));if(ade>0&&ade<(grupo?8+a.v*.3:6+a.v*.18)&&costado<3.2)lim=Math.min(lim,o.v+Math.max(0,ade-(grupo?6:5))*.8)}
   const recto=lim>a.v+15;
-  if(recto&&dir(a.i).angleTo(dir((a.i+25)%N))<.12)a.recta=true;
-  // cuánta batería deja sin usar cada quien antes de dar el boost
-  const reserva=es==='bateria'?(ultima?5:65):es==='rebufo'&&autos.some(o=>{const g=(o.i-a.i+N)%N;return o!==a&&!o.ausente&&g>0&&g*paso<40})?12:30;
-  return{s,a:a.v<lim?1:0,f:a.v>lim+2?Math.min(1,(a.v-lim)/10):0,b:recto&&a.bat>reserva,o:recto};
+  if(recto&&dir(a.i).angleTo(dir((a.i+25)%N))<.12&&(a.humano||!S.bots||S.bots.drs||azar()<.0007))a.recta=true;
+  return{s,a:a.v<lim?1:0,f:a.v>lim+2?Math.min(1,(a.v-lim)/10):0};
 }
 g.ia=ia;
 // la especialidad de cada lugar (el 0 es del primer jugador); no se muestra en pantalla

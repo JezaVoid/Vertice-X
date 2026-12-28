@@ -57,21 +57,29 @@ window.construirAuto=function(modelo,color,num=7,est){
   if(aleron&&F&&a.alaT.position.y>.8)a.alaT.visible=false; // la defensa baja del kart se queda // el alerón nuevo reemplaza al original, no se encima
   if(aleron===1){const y=F?1.64:cy+.68,w=F?1.9:2.0;l.pon(z(w,.05,.3),P,0,y,cola+.1,.16);l.pon(z(w,.04,.16),mCarbono,0,y-.15,cola,.2);
     for(const s of[-1,1]){l.pon(z(.05,.34,.36),P,s*w/2,y-.08,cola+.08);poste(s*.55,cola+.12,y,F?.8:cy,.05,.1)}}
-  if(aleron===2){const zz=F?-1.15:tm-.35,largo=F?1.0:.85,arriba=F?1.58:ty+.29;
+  if(aleron===2){const zz=F?-1.15:tomas===1?tm-.72:tm-.35,largo=F?1.0:.85,arriba=F?1.58:ty+.29;
     const bajo=Math.min(...[-.4,0,.4].map(k=>tope(0,zz+k*largo,F?.8:ty)))-.05;
     l.pon(z(F?.045:.06,arriba-bajo,largo),P,0,(arriba+bajo)/2,zz);
     if(F)l.pon(z(.05,.06,.5),mCarbono,0,arriba,zz-.25)}
-  if(nariz===1){const c=new THREE.ConeGeometry(F?.11:.3,F?.6:.55,8);l.pon(c,P,0,F?.4:.46,morro+(F?.25:.2),Math.PI/2,0,0,F?1:2.4,1,.55)}
-  if(nariz===2)for(const s of[-1,1])for(const h of[0,.16]){const zz=F?2.55-h:morro-.35-h,ancho=F?.5:.36,y=F?tope(0,zz,.5)-.05-h*.6:.42+h,x=Math.min(F?.34:1.06,lado(y,zz,F?.1:.9)+ancho/2-.06);l.pon(z(ancho,.035,.24),mCarbono,s*x,y,zz,0,0,s*(-.22))}
+  // en los cerrados la punta queda por debajo de los faros
+  if(nariz===1){const c=new THREE.ConeGeometry(F?.11:.3,F?.6:.55,8);l.pon(c,P,0,F?.4:d.faros==='escamoteables'?.46:Math.min(.46,d.base[d.base.length-1][3]-.36),morro+(F?.25:.2),Math.PI/2,0,0,F?1:2.4,1,.55)}
+  if(nariz===2)for(const s of[-1,1])for(const h of[0,.16]){const zz=F?2.55-h:morro-.35-h,ancho=F?.5:.36,y=F?tope(0,zz,.5)-.05-h*.6:.42+h,x=Math.min(F?.34:zz<2.45?.7:1.06,lado(y,zz,F?.1:.9)+ancho/2-.06);l.pon(z(ancho,.035,.24),mCarbono,s*x,y,zz,0,0,s*(-.22))}
   if(tomas===1){const zz=F?-.28:tm+.1,y=(F?Math.min(1.5,tope(0,zz,.9)+.14):ty+.16);l.pon(z(.3,.16,.55),P,0,y,zz,.06);l.pon(z(.24,.1,.02),mNegro,0,y+.01,zz+.285);l.pon(z(.1,.14,.3),P,0,y-.12,zz-.06)}
   if(tomas===2)for(const s of[-1,1]){const zz=F?.15:-.42;let y=.74,w=lado(y,zz,null);if(w===null){y=.46;w=lado(y,zz,.5)}const x=s*Math.min(F?.74:1.12,w+.08);l.pon(z(.2,.17,.62),P,x,y,zz,0,s*.1,0);l.pon(z(.15,.11,.02),mNegro,x+s*.03,y,zz+.32)}
   if(aleron===3){const zz=cola+.14,base=Math.max(tope(0,zz,0),tope(.45,zz,0))||(F?.6:cy);l.pon(z(F?1.3:1.7,.12,.42),P,0,base+.05,zz,.42);for(const s of[-1,1])poste(s*.35,zz,base+.05,base,.08,.12)}
   if(aleron===4){const y=F?1.75:ty+.3;l.pon(z(2.5,.06,.55),P,0,y,cola+.12,.14);for(const s of[-1,1]){l.pon(z(.06,.3,.62),mCarbono,s*1.26,y-.06,cola+.12);poste(s*.6,cola+.16,y,F?.8:cy,.07,.14)}}
   l.crea(a.c);
   if(cal===4){const t=String(num);
-    if(F)for(const s of[-1,1])rotulo(t,.8,.34,'#f4f4f4','#111318',a.c,s*Math.min(.945,Math.max(...[-.8,-.45,-.1].map(k=>lado(.47,k,0)))+.015||.945),.47,-.45,0,s*Math.PI/2);
-    else{let w=0;for(const i of[-.55,-.27,0,.27,.55])for(const k of[.45,.66,.88])w=Math.max(w,lado(k,.15+i,0));const x=Math.min(1.095,(w||1.08)+.022);for(const s of[-1,1])rotulo(t,1.15,.52,null,tinta,a.c,s*x,.66,.15,0,s*Math.PI/2)}}
-  // luz de freno (se enciende al frenar) y llama del Boost
+    if(F)for(const s of[-1,1])rotulo(t,.8,.34,'#f4f4f4','#111318',a.c,s*Math.min(.945,Math.max(...[-.8,-.45,-.1].map(k=>lado(.47,k,0)))+.015||.945),.47,tomas===2?-.58:-.45,0,s*Math.PI/2);
+    else{let w=0,piso=0;
+      // el número grande reemplaza al chico que traía el auto
+      for(const o of[...a.c.children])if(o.material&&o.material.map&&Math.abs(o.position.x)>.8&&Math.abs(o.position.y-.62)<.01&&Math.abs(o.position.z-.1)<.01){piso=Math.max(piso,Math.abs(o.position.x)+.026);a.c.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
+      const lat=tomas===2,zn=lat?.42:.15; // con tomas laterales el número se achica y avanza
+      for(const i of[-.55,-.27,0,.27,.55])for(const k of[.45,.66,.88])w=Math.max(w,lado(k,zn+i*(lat?.75:1),0));let x=Math.max(piso,Math.min(1.095,(w||1.08)+.022));
+      // con fondo, va por encima de franjas y zócalos para que nada lo tape
+      if(piso)for(const i of[-.28,-.1,.1,.28])for(const k of[.47,.55,.62,.66,.7,.78]){const p=toca(a.g,[3,k,(lat?.24:zn)+i],[-1,0,0]);if(p&&p.x<1.36)x=Math.max(x,p.x+.008)}
+      for(const s of[-1,1])rotulo(t,piso?(lat?.6:.8):lat?.85:1.15,lat?.42:.52,piso?'#f4f4f4':null,piso?'#111318':tinta,a.c,s*x,piso?.62:.66,piso&&lat?.24:zn,0,s*Math.PI/2)}}
+  // luz de freno (se enciende al frenar) y llama del escape
   a.stop=new THREE.Mesh(z(F?.34:1.5,F?.09:.07,.05),new THREE.MeshBasicMaterial({color:'#4a0d0a'}));a.stop.position.set(0,F?.62:cy-.02,cola-(F?.14:.06));a.c.add(a.stop);
   const llama=new THREE.Mesh(new THREE.ConeGeometry(.16,.85,8),new THREE.MeshBasicMaterial({color:FUEGO[est[26]][0],transparent:true,opacity:.9,depthWrite:false}));
   llama.rotation.x=-Math.PI/2;llama.position.set(0,F?.62:.42,cola-.55);llama.add(new THREE.Mesh(new THREE.ConeGeometry(.08,.55,8),new THREE.MeshBasicMaterial({color:FUEGO[est[26]][1]})));llama.children[0].position.y=-.12;llama.visible=false;a.c.add(llama);a.llama=llama;
@@ -100,11 +108,69 @@ function juntaLetreros(c){
   c.add(new THREE.Mesh(g,unido));
 }
 
+// Imagen compartida por todas las llantas: banda con ranuras, costados con letras, un punto blanco y la marca del disco.
+// Filas 0-224 la llanta (según su perfil), 224-256 los dos rellenos.
+const lienzo=()=>{const c=document.createElement('canvas');c.width=512;c.height=256;return c};
+const hojaRueda=lienzo(),brilloRueda=lienzo(),mapaRueda=new THREE.CanvasTexture(hojaRueda),mapaBrillo=new THREE.CanvasTexture(brilloRueda);
+mapaRueda.anisotropy=8;
+window.rodada=lluvia=>{
+  if(hojaRueda.lluvia===lluvia)return;hojaRueda.lluvia=lluvia;
+  const k=hojaRueda.getContext('2d');
+  k.fillStyle='#161719';k.fillRect(0,0,512,224);
+  k.fillStyle='#1d1e21';k.fillRect(0,32,512,160); // banda de rodadura
+  const surco=(pts,w)=>{for(const[tinta,d,g]of[['#3d4046',2,w],['#000000',0,w]]){k.strokeStyle=tinta;k.lineWidth=g;k.beginPath();pts.forEach((p,i)=>k[i?'lineTo':'moveTo'](p[0]+d,p[1]+d));k.stroke()}};
+  if(lluvia){surco([[0,112],[512,112]],7);for(let x=-64;x<520;x+=32){surco([[x,36],[x+46,104]],6);surco([[x,188],[x+46,120]],6)}}
+  else{for(const y of[64,96,128,160])surco([[0,y],[512,y]],6);for(let x=8;x<512;x+=32){surco([[x,34],[x+10,54]],4);surco([[x,190],[x+10,170]],4)}}
+  // costados: un lado va girado para que se lea desde fuera en los dos flancos
+  for(const[y,giro]of[[0,Math.PI],[192,0]]){
+    k.fillStyle='#26282c';k.fillRect(0,y+3,512,2);k.fillRect(0,y+27,512,2);
+    k.save();k.translate(256,y+16);k.rotate(giro);k.fillStyle='#c9ccd2';k.font='bold 17px sans-serif';k.textAlign='center';k.textBaseline='middle';
+    for(const x of[-128,128])k.fillText(x<0?'VÉRTICE':'AGARRE X',x,0);
+    for(let x=-256;x<256;x+=8)if(Math.abs(Math.abs(x)-128)>60){k.fillStyle='#3a3d43';k.fillRect(x,-7,3,14)}
+    k.restore();
+  }
+  k.fillStyle='#ffffff';k.fillRect(0,224,256,32);k.fillStyle='#4a4d52';k.fillRect(256,224,256,32);
+  mapaRueda.needsUpdate=true;
+};
+{const k=brilloRueda.getContext('2d');k.fillStyle='#000';k.fillRect(0,0,512,256);k.fillStyle='#fff';k.fillRect(256,224,256,32)}
+window.rodada(false);
+// cada rueda queda en una sola pieza: llanta, rin, adornos, franja y disco de freno
+function juntaRuedas(a){
+  const m=new THREE.MeshPhongMaterial({map:mapaRueda,emissiveMap:mapaBrillo,vertexColors:true,shininess:22,side:THREE.DoubleSide});
+  const blanco=new THREE.Color('#ffffff');
+  for(const{r}of a.ruedas){
+    const lista=r.children.filter(o=>o.isMesh&&!o.material.map&&!o.material.transparent&&o.visible);
+    const pos=[],nor=[],uv=[],col=[];
+    for(const o of lista){
+      o.updateMatrix();
+      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);
+      const llanta=o.material===a.goma,disco=o.material===a.disco,c=llanta||disco?blanco:o.material.color,t=g.attributes.uv;
+      pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);
+      for(let i=0;i<g.attributes.position.count;i++){
+        col.push(c.r,c.g,c.b);
+        if(llanta)uv.push(t.getX(i),.125+t.getY(i)*.875);else uv.push(disco?.75:.25,.0625);
+      }
+      g.dispose();r.remove(o);
+    }
+    const g=new THREE.BufferGeometry();
+    for(const[k,v,n]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,n));
+    const u=new THREE.Mesh(g,m);u.castShadow=lista.some(o=>o.castShadow);u.receiveShadow=lista.some(o=>o.receiveShadow);r.add(u);
+  }
+  a.goma=a.disco=m; // el disco se enciende al frenar por el mapa de brillo
+}
+
 // Une las piezas fijas de cada parte del auto para que se dibujen de una sola vez.
 // Los colores lisos pasan a los vértices, así piezas de distinto color comparten material.
 const lisos=new Map();
+// libera lo propio de un auto que se quita; los materiales y formas que usan todos se quedan
+const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRin,gFranja,gDisco];
+window.liberaAuto=g=>{
+  const propios=new Set(),todos=new Set([...DE_TODOS,...lisos.values()]);
+  g.traverse(o=>{if(o.geometry)propios.add(o.geometry);for(const m of [].concat(o.material||[])){propios.add(m);if(m.map)propios.add(m.map)}});
+  for(const x of propios)if(!todos.has(x))x.dispose();
+};
 function compacta(a){
-  const fijas=new Set([a.stop,a.llama,...a.alas]),vivos=new Set([a.goma,a.disco]); // estos dos cambian de color al correr
+  const fijas=new Set([a.stop,a.llama,...a.alas]),vivos=new Set([a.goma,a.disco]); // el disco cambia de color al frenar
   const enRueda=new Set();for(const r of a.ruedas)r.r.traverse(o=>enRueda.add(o));
   const liso=m=>(m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial)&&!vivos.has(m)&&!m.map&&!m.transparent&&m.visible&&!m.polygonOffset&&m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;
   const comun=m=>{
@@ -113,9 +179,8 @@ function compacta(a){
     if(!c){c=m.clone();c.color.set('#ffffff');c.vertexColors=true;lisos.set(k,c)}
     return c;
   };
-  // la franja de la llanta pasa a ser una pieza más del rin
-  const franja=new THREE.MeshPhongMaterial({color:a.franjas.color,shininess:25,emissive:'#000000',side:THREE.DoubleSide});
-  for(const o of enRueda)if(o.isMesh&&o.material===a.franjas){o.visible=a.franjas.visible;o.material=franja}
+  for(const{r}of a.ruedas)for(const o of r.children)if(o.material===a.franjas){o.visible=a.franjas.visible}
+  juntaRuedas(a);
   juntaLetreros(a.c);
   const padres=[];a.g.traverse(o=>{if(o.children.length)padres.push(o)});
   for(const padre of padres){

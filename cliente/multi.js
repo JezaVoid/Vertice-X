@@ -86,17 +86,18 @@ window.copiaNitida=(lienzo,w,h)=>{const k=Math.min(2,window.devicePixelRatio||1)
   const x=lienzo.getContext('2d');x.clearRect(0,0,lienzo.width,lienzo.height);x.drawImage(mini.r.domElement,0,0,lienzo.width,lienzo.height)};
 try{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(240,130);const e=new THREE.Scene(),c=new THREE.PerspectiveCamera(32,240/130,.1,60);
   e.add(new THREE.HemisphereLight('#e8f0ff','#556',1));const sol=new THREE.DirectionalLight('#fff',.7);sol.position.set(4,6,3);e.add(sol);const atras=new THREE.DirectionalLight('#ffffff',.3);atras.position.set(-3,3,-4);e.add(atras);mini={r,e,c}}catch(e){}
-function previa(lienzo,[mo,co],giro,est){
+function previa(lienzo,[mo,co],giro,est,w=240,h=130,d=9.6){
   if(!mini||!lienzo)return;
   const k=mo+'/'+co+'/'+(est||[]).join(),m=modelos[k]||(modelos[k]=construirAuto(mo,PINTURAS[co],1,est).g);
-  mini.e.add(m);mini.c.position.set(Math.sin(giro)*9.6,3,Math.cos(giro)*9.6+.4);mini.c.lookAt(0,.55,.4);mini.r.render(mini.e,mini.c);mini.e.remove(m);
-  copiaNitida(lienzo,240,130);
+  const otro=w!==240||h!==130,mide=(a,b)=>{mini.r.setSize(a,b,false);mini.c.aspect=a/b;mini.c.updateProjectionMatrix()};if(otro)mide(w,h);
+  mini.e.add(m);mini.c.position.set(Math.sin(giro)*d,d*.31,Math.cos(giro)*d+.4);mini.c.lookAt(0,.55,.4);mini.r.render(mini.e,mini.c);mini.e.remove(m);
+  copiaNitida(lienzo,w,h);if(otro)mide(240,130);
 }
 window.previaAuto=previa; // también la usan las tarjetas en línea
 setInterval(()=>{
-  if(fase!=='menu'||$('menu').style.display==='none'||$(nJug===1?'miAuto':'sala').offsetParent===null)return;
+  if(fase!=='menu'||$('menu').style.display==='none'||!$(nJug===1?'miAuto':'sala').getClientRects().length)return; // la tarjeta fija no tiene offsetParent
   const giro=Date.now()*.0009+.7;
-  if(nJug===1)previa($('miVista'),mio,giro,miEstilo);
+  if(nJug===1)previa($('miVista'),mio,giro,miEstilo,520,270,8.2);
   else J.slice(0,nJug).forEach(p=>previa(salaEl.children[p.i].querySelector('canvas.previa'),elegidos[p.i],giro,estilos[p.i]));
 },80);
 

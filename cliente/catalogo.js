@@ -18,7 +18,9 @@ const MODELOS=[
   {cat:3,nombre:'Titán'},{cat:3,nombre:'Halcón'},{cat:2,nombre:'Bisonte'},{cat:3,nombre:'Escorpión'},
   {cat:1,nombre:'Cometa'},{cat:4,nombre:'Lince'},
   {cat:3,nombre:'Furia'},{cat:6,nombre:'Tiburón Baja'},
-  {cat:1,nombre:'Kitsune'},{cat:1,nombre:'Shogun'},{cat:1,nombre:'Rotor'},{cat:3,nombre:'Ocaso 80'},{cat:2,nombre:'Mantarraya'},{cat:5,nombre:'Duna'}];
+  {cat:1,nombre:'Kitsune'},{cat:1,nombre:'Shogun'},{cat:1,nombre:'Rotor'},{cat:3,nombre:'Ocaso 80'},{cat:2,nombre:'Mantarraya'},{cat:5,nombre:'Duna'},
+  {cat:3,nombre:'Iguana'},{cat:3,nombre:'Sombra'},{cat:3,nombre:'Orca'},{cat:3,nombre:'Avispa'},{cat:4,nombre:'Granate'},
+  {cat:4,nombre:'Chispa'},{cat:4,nombre:'Cajón'},{cat:5,nombre:'Burbuja'},{cat:3,nombre:'Trébol'},{cat:3,nombre:'Trueno'},{cat:3,nombre:'Ventisca'}];
 // autos sin techo: se ve el casco del piloto
 const ABIERTOS=new Set([0,1,15,18]);
 const COMP=['#ff2b2b','#ffd60a','#f5f5f5'];
@@ -64,7 +66,7 @@ function rotulo(texto,w,h,fondo,tinta,padre,x,y,z,rx,ry,rz=0){
   p.position.set(x,y,z);p.rotation.order='YXZ';p.rotation.set(rx,ry,rz);padre.add(p);
 }
 const gLlanta=new THREE.LatheGeometry([[.29,-.29],[.42,-.29],[.47,-.23],[.485,-.12],[.485,.12],[.47,.23],[.42,.29],[.29,.29]].map(p=>new THREE.Vector2(p[0],p[1])),22);
-const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.TorusGeometry(.375,.028,6,24),gDisco=new THREE.TorusGeometry(.19,.055,6,18);
+const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.TorusGeometry(.412,.012,3,22),gDisco=new THREE.TorusGeometry(.19,.055,6,18);
 function monoplaza(color,dos,num){
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
   const P=phong(color,90),Q=phong(dos,90),l=lote();
@@ -133,7 +135,8 @@ function ponerRuedas(g,P,aro){
   for(const x of [-1.15,1.15])for(const z of [-1.3,1.8]){
     const eje=new THREE.Group(),r=new THREE.Group();eje.position.set(x,.485,z);eje.add(r);g.add(eje);
     const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95;
-    w.pon(gLlanta,goma,0,0,0,0,0,Math.PI/2,1,ancho,1);w.pon(gRin,aro,0,0,0,0,0,Math.PI/2);
+    const t=pieza(gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
+    w.pon(new THREE.TorusGeometry(.298,.016,3,18),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(gRin,aro,0,0,0,0,0,Math.PI/2);
     w.pon(new THREE.CircleGeometry(.3,18),mCarbono,s*.2,0,0,0,s*Math.PI/2);
     for(let k=0;k<6;k++){const a=k*Math.PI/3;w.pon(cubito(.03,.29,.055),aro,s*.25,Math.cos(a)*.15,Math.sin(a)*.15,a)}
     w.pon(new THREE.CylinderGeometry(.07,.07,.1,8),P,s*.27,0,0,0,0,Math.PI/2);
@@ -204,15 +207,23 @@ function cerrado(id,color,dos,num){
   const altoEn=z=>{for(let i=1;i<B.length;i++)if(z<=B[i][0]){const a=B[i-1],b=B[i];const y=a[3]+(b[3]-a[3])*(z-a[0])/(b[0]-a[0]);return d.nuevo?Math.max(y,cofreMin(z)):y}return morro[3]};
   const cuerpo=d.nuevo?carroNuevo(B,d.todoterreno?.575:.485,d.todoterreno?.65:PASO_R):{alto:casco(B)};
   l.pon(cuerpo.alto,P);if(cuerpo.bajo){l.pon(cuerpo.bajo,d.bicolor===2?Q:d.bicolor?mCarbono:P);l.pon(cubito(1.45,.34,3.5),mNegro,0,.56,.2)} // el fondo no se ve a través
-  l.pon(casco(d.cab),mCristal);
+  if(!d.sinTecho)l.pon(casco(d.cab),mCristal);
+  else{const[,,v,base]=d.cab,[h0,h1,hy,hw]=d.techo,hz=(h0+h1)/2,piso=altoEn(-.2)+.03;
+    for(const s of [-1,1]){barra(l,mRin,[s*.82,altoEn(base[0]),base[0]],[s*.72,v[3],v[0]],.035);barra(l,mCarbono,[s*hw,altoEn(hz)-.05,hz],[s*hw,hy,hz],.055);
+      l.pon(cubito(.46,.06,.7),mNegro,s*.38,piso,-.2);l.pon(cubito(.4,.42,.12),mNegro,s*.38,piso+.2,-.58,-.2)}
+    barra(l,mRin,[-.72,v[3],v[0]],[.72,v[3],v[0]],.035);barra(l,mCarbono,[-hw,hy,hz],[hw,hy,hz],.06);
+    l.pon(cubito(1.42,v[3]-altoEn(base[0])-.04,.02),mCristal,0,(v[3]+altoEn(base[0]))/2,(v[0]+base[0])/2,-Math.atan2(base[0]-v[0],v[3]-altoEn(base[0])));
+    l.pon(cubito(.34,.3,.22),mCarbono,.38,piso+.17,-.36); // torso
+    l.pon(new THREE.SphereGeometry(.21,14,10),Q,.38,piso+.46,-.34);l.pon(cubito(.3,.09,.04),mNegro,.38,piso+.47,-.14)} // piloto
   const chapa=new THREE.Group();chapa.add(new THREE.Mesh(cuerpo.alto,P),new THREE.Mesh(casco(d.cab),P));
   if(cuerpo.bajo)chapa.add(new THREE.Mesh(cuerpo.bajo,P));
   // en carrocerías angostas lo lateral se acerca hasta tocar la chapa; en las anchas queda igual
   const pegado=(y,z,x,m=.012,alto=0,largo=0)=>{let w=0;for(const i of [-1,-.5,0,.5,1])for(const k of [-1,0,1])w=Math.max(w,ladoDe(chapa,1,y+k*alto,z+i*largo,0));return w?Math.min(d.nuevo?9:x,w+m):x}; // las nuevas son más anchas que los topes de siempre
-  const[t0,t1,ty,tw]=d.techo;if(d.nuevo)l.pon(casco([[t0,tw+.03,ty-.07,ty+.01,.82],[(t0+t1)/2,tw+.04,ty-.05,ty+.04,.82],[t1,tw,ty-.08,ty+.005,.82]]),P);
+  const[t0,t1,ty,tw]=d.techo;if(d.sinTecho);else if(d.nuevo)l.pon(casco([[t0,tw+.03,ty-.07,ty+.01,.82],[(t0+t1)/2,tw+.04,ty-.05,ty+.04,.82],[t1,tw,ty-.08,ty+.005,.82]]),P);
   else l.pon(cubito(tw*2,.07,t1-t0),d.dos_tonos?mCarbono:P,0,ty,(t0+t1)/2);
-  for(const s of [-1,1]){l.pon(cubito(.07,.5,.09),d.dos_tonos?mCarbono:P,s*(tw+.05),ty-.22,(t0+t1)/2-.1);
+  for(const s of [-1,1]){if(!d.sinTecho)l.pon(cubito(.07,.5,.09),d.dos_tonos?mCarbono:P,s*(tw+.05),ty-.22,(t0+t1)/2-.1);
     l.pon(cubito(.24,.13,.16),P,s*(d.nuevo?1.2:1.02),d.nuevo?1.08:1.0,d.cab[3][0]-.25);
+    l.pon(cubito(.19,.085,.012),mVisor,s*(d.nuevo?1.2:1.02),d.nuevo?1.08:1.0,d.cab[3][0]-.336); // espejo
     if(d.nuevo){const zm=d.cab[3][0]-.25;let y=1.0,w=0;for(;y>.55&&!(w=ladoDe(chapa,1,y,zm,0));y-=.08);barra(l,mNegro,[s*Math.min(.9,Math.max(0,w-.05)),y,zm],[s*1.14,1.07,zm],.03)}else
     {const zm=d.cab[3][0]-.25,w=ladoDe(chapa,1,.8,zm,1);if(w<.94)barra(l,mCarbono,[s*(w-.05),.82,zm],[s*.98,.99,zm],.03)} // brazo del espejo
     if(!d.nuevo)for(const z of [-1.3,1.8]){const w=ladoDe(chapa,1,.5,z,1.1);if(w<.98){const y=altoEn(z)-.1;barra(l,mCarbono,[s*(w-.08),y,z],[s*.8,1.08,z],.03);barra(l,mCarbono,[s*.8,1.08,z],[s*1.22,1.12,z],.03)}} // sostén de la salpicadera
@@ -224,7 +235,14 @@ function cerrado(id,color,dos,num){
     l.pon(cubito(.1,.14,d.todoterreno?1.6:1.9),d.zocalo?Q:mCarbono,s*pegado(.4,.25,1.06,.03,.05,.95),.36,.25);
     l.pon(cubito(.34,.13,.05),mLuz,s*.62,cola[3]-.14,cola[0]-.02);
     l.pon(new THREE.CylinderGeometry(.1,.1,.22,10),mRin,s*.5,.42,cola[0],Math.PI/2);
+    l.pon(new THREE.CylinderGeometry(.068,.068,.012,10),mNegro,s*.5,.42,cola[0]-.114,Math.PI/2); // boca del escape
+    l.pon(cubito(.3,.022,.02),mRin,s*.62,cola[3]-.232,cola[0]-.02);
     const zf=morro[0]+.015,yf=morro[3]-.09;
+    // marco oscuro detrás de cada faro
+    if(d.faros==='redondos')l.pon(new THREE.CylinderGeometry(.17,.17,.03,12),mCarbono,s*.6,yf,zf-.008,Math.PI/2);
+    else if(d.faros==='dobles'){for(const x of [.45,.68])l.pon(new THREE.CylinderGeometry(.112,.112,.03,10),mCarbono,s*x,yf,zf-.008,Math.PI/2)}
+    else if(d.faros==='cuadrados')l.pon(cubito(.27,.25,.03),mCarbono,s*.62,yf-.02,zf-.008);
+    else if(!d.faros)l.pon(cubito(.47,.13,.03),mCarbono,s*.6,yf,zf-.008);
     if(d.faros==='redondos')l.pon(new THREE.CylinderGeometry(.14,.14,.05,12),mFaro,s*.6,yf,zf,Math.PI/2);
     else if(d.faros==='dobles'){for(const x of [.45,.68])l.pon(new THREE.CylinderGeometry(.09,.09,.05,10),mFaro,s*x,yf,zf,Math.PI/2)}
     else if(d.faros==='escamoteables'){l.pon(cubito(.36,.14,.3),P,s*.62,altoEn(2.75)+.05,2.75,-.2);l.pon(cubito(.3,.09,.02),mFaro,s*.62,altoEn(2.75)+.08,2.92)}
@@ -237,8 +255,9 @@ function cerrado(id,color,dos,num){
   if(d.todoterreno)for(const s of [-1,1])barra(l,mCarbono,[s*.5,.3,cola[0]+.05],[s*.5,cola[2]+.06,cola[0]+.12],.05);
   if(d.parrilla){l.pon(cubito(.8,.2,.05),mNegro,0,morro[3]-.12,morro[0]+.02);l.pon(cubito(.84,.04,.06),mRin,0,morro[3]-.12,morro[0]+.03)}
   const incl=z=>-Math.atan((altoEn(z+.15)-altoEn(z-.15))/.3); // las franjas siguen la pendiente del cofre
-  if(d.franjas)for(const x of [-.28,.28]){for(let z=1.15;z<3;z+=.34)l.pon(cubito(.24,.02,.38),Q,x,altoEn(z)+.036,z,incl(z));l.pon(cubito(.24,.02,t1-t0),Q,x,ty+.062,(t0+t1)/2);l.pon(cubito(.24,.02,.6),Q,x,altoEn(-1.75)+.036,-1.75)}
+  if(d.franjas)for(const x of [-.28,.28]){for(let z=1.15;z<3;z+=.34)l.pon(cubito(.24,.02,.38),Q,x,altoEn(z)+.036,z,incl(z));if(!d.sinTecho)l.pon(cubito(.24,.02,t1-t0),Q,x,ty+.062,(t0+t1)/2);l.pon(cubito(.24,.02,.6),Q,x,altoEn(-1.75)+.036,-1.75)}
   if(d.franja){for(let z=1.15;z<3;z+=.34)l.pon(cubito(.5,.02,.38),Q,0,altoEn(z)+.036,z,incl(z));l.pon(cubito(.5,.02,t1-t0),Q,0,ty+.045,(t0+t1)/2)}
+  if(d.capo)for(let z=1.2;z<3;z+=.3)l.pon(cubito(1.2,.02,.34),mCarbono,0,altoEn(z)+.034,z,incl(z)); // cofre negro
   if(d.lateral)for(const s of [-1,1])l.pon(cubito(.03,.12,d.nuevo?1.7:3.2),Q,s*pegado(.66,.2,1.06,.012,.06,.85),.66,.2);
   if(d.toma){l.pon(cubito(.6,.16,.8),P,0,altoEn(1.6)+.07,1.6);l.pon(cubito(.5,.1,.02),mNegro,0,altoEn(2.0)+.09,2.01)}
   if(d.tomas)for(const s of [-1,1]){l.pon(cubito(.05,.3,.7),mNegro,s*1.03,.6,-.45);l.pon(cubito(.5,.02,.5),mCarbono,s*.3,altoEn(-1.6)+.02,-1.6)}
@@ -247,7 +266,7 @@ function cerrado(id,color,dos,num){
   if(d.focosTecho){l.pon(cubito(1.25,.05,.05),mCarbono,0,ty+.1,t1-.05);for(const x of [-.5,.5])l.pon(cubito(.06,.12,.06),mCarbono,x,ty+.06,t1-.05);for(const x of [-.48,-.16,.16,.48]){l.pon(new THREE.CylinderGeometry(.14,.14,.12,12),mCarbono,x,ty+.22,t1-.03,Math.PI/2);l.pon(new THREE.CylinderGeometry(.11,.11,.02,12),mFaro,x,ty+.22,t1+.04,Math.PI/2)}}
   if(d.barro)for(const s of [-1,1])for(const z of d.nuevo?[-1.95]:[-1.98,1.12]){l.pon(cubito(.42,.46,.04),Q,s*1.2,.42,z);barra(l,mCarbono,[s*.25,.55,Math.max(z,cola[0]+.08)],[s*1.1,.6,z],.03)}
   if(d.nuevo){
-    { // marco de las ventanas
+    if(!d.sinTecho){ // marco de las ventanas
       const[a,b,f,e]=d.cab;for(const s of [-1,1]){const p=(q,y=q[3])=>[s*q[1]*q[4],y+.01,q[0]];
         barra(l,P,p(a),p(b),.04);barra(l,P,p(f),p(e),.045);barra(l,mNegro,[s*b[1]*.93,b[2]+.04,b[0]],[s*f[1]*.93,f[2]+.04,f[0]],.022)}}
     if(d.branquias)for(const s of [-1,1])for(let k=0;k<4;k++)l.pon(cubito(.03,.035,.8-k*.08),mNegro,s*pegado(.52+k*.08,-.3,1.14,.012,.02,.35),.52+k*.08,-.3);
@@ -311,7 +330,7 @@ function cerrado(id,color,dos,num){
   la.crea(alaT);
   // número en las puertas y en el techo
   for(const s of [-1,1])rotulo(String(num),.5,.36,'#f4f4f4','#111318',c,s*(pegado(.62,.1,1.045,.012,.18,.25)+.032),.62,.1,0,s*Math.PI/2);
-  rotulo(String(num),.5,.4,'#f4f4f4','#111318',c,0,ty+.042,(t0+t1)/2,-Math.PI/2,Math.PI);
+  if(!d.sinTecho)rotulo(String(num),.5,.4,'#f4f4f4','#111318',c,0,ty+.042,(t0+t1)/2,-Math.PI/2,Math.PI);
   if(d.rotulo)for(const s of [-1,1])rotulo(d.rotulo,.8,.17,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,s*(pegado(.72,-1.15,1.1,.03,.08,.4)),d.banda?.88:.8,.95,0,s*Math.PI/2);
   rotulo('VÉRTICE',1.2,.18,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,0,cola[3]-.34,cola[0]-.035,0,Math.PI);
   const volante=new THREE.Group(),yelmo=new THREE.Group();c.add(volante,yelmo);
@@ -406,6 +425,31 @@ Object.assign(CARROCERIAS,{
   32:nueva([[-2.1,1.0,.34,.94],[-1.3,1.18,.3,1.1],[-.4,.88,.3,.86],[1.8,1.16,.3,1.02],[3.55,.62,.32,.5]],[[-1.6,.7,.96,1.0],[-1.3,.76,.94,1.36],[-.6,.78,.9,1.36],[.2,.74,.88,.94]],[-1.28,-.62,1.38,.56],{faros:'redondos',aleron:'labio',branquias:true,escapes:true,parrilla:true}),
   // Duna: cuña corta de rally con parabrisas envolvente
   33:nueva([[-1.5,1.14,.42,1.12],[-.9,1.18,.38,1.1],[.6,.98,.36,.86],[1.8,1.1,.36,.82],[2.8,.86,.4,.52]],[[-.95,.96,1.08,1.14],[-.55,1.02,1.0,1.52],[.25,1.02,.9,1.52],[1.2,.78,.82,.88]],[-.53,.23,1.54,.72],{faros:'escamoteables',aleron:'labio',barro:true,niebla:true,banda:true,oro:true,rotulo:'AEROLUZ'})
+});
+Object.assign(CARROCERIAS,{
+  // Iguana: motor central, nariz corta, cabina adelantada y lomo alto atrás
+  34:nueva([[-2.05,1.08,.34,1.12],[-1.2,1.18,.3,1.18],[.3,.94,.3,.86],[1.9,1.1,.3,.82],[2.85,.78,.32,.6]],[[-1.0,.66,1.14,1.18],[-.2,.8,.94,1.46],[.6,.8,.9,1.42],[1.65,.74,.8,.86]],[-.17,.57,1.47,.52],{faros:'finos',aleron:'',splitter:true,tomas:true,zocalo:true}),
+  // Sombra: cuña larga y ancha, alerón grande y branquias
+  35:nueva([[-2.1,1.14,.3,1.02],[-1.2,1.18,.28,1.06],[.4,1.02,.28,.84],[2.0,1.14,.28,.82],[3.4,.96,.28,.46]],[[-1.55,.72,1.0,1.06],[-.7,.82,.94,1.34],[.1,.82,.9,1.34],[1.4,.78,.82,.88]],[-.67,.07,1.36,.56],{faros:'barra',aleron:'gt',splitter:true,branquias:true,toma_techo:true}),
+  // Orca: auto de pista, frente ancho, cofre negro y alerón elevado
+  36:nueva([[-2.3,1.18,.32,.9],[-1.3,1.2,.3,1.02],[.3,.94,.3,.82],[1.8,1.2,.3,.96],[3.1,1.18,.28,.62]],[[-1.3,.6,.96,1.02],[-.55,.72,.92,1.46],[.3,.72,.9,1.46],[1.2,.7,.84,.9]],[-.52,.27,1.48,.46],{faros:'cuadrados',aleron:'cisne',splitter:true,capo:true,tomas:true}),
+  // Avispa: corto y redondo, tipo targa
+  37:nueva([[-1.8,.9,.36,.96],[-1.2,1.06,.3,1.06],[.4,.96,.3,.92],[1.8,1.06,.3,.92],[2.7,.78,.36,.72]],[[-1.1,.74,1.02,1.08],[-.65,.82,.98,1.54],[.2,.82,.96,1.54],[.95,.76,.9,.98]],[-.6,.14,1.56,.56],{faros:'redondos',aleron:'',dos_tonos:true}),
+  // Granate: cupé de calle, alto, con cajuela y frente vertical
+  38:nueva([[-2.45,1.0,.36,1.12],[-1.2,1.08,.32,1.14],[.6,1.04,.32,1.04],[1.9,1.08,.32,1.0],[3.15,1.04,.34,.9]],[[-1.35,.86,1.1,1.16],[-1.0,.9,1.06,1.68],[.35,.9,1.04,1.68],[1.0,.88,.98,1.04]],[-.98,.33,1.7,.7],{faros:'dobles',aleron:'labio',parrilla:true,zocalo:true})
+  ,
+  // Chispa: compacto corto y alto con alerón
+  39:nueva([[-1.75,1.02,.36,1.12],[-1.1,1.1,.32,1.12],[.6,1.02,.3,1.0],[1.9,1.08,.3,.94],[2.55,.84,.36,.72]],[[-1.65,.84,1.08,1.14],[-1.4,.9,1.04,1.74],[.1,.9,1.0,1.72],[1.05,.86,.94,1.02]],[-1.38,.08,1.76,.62],{faros:'redondos',aleron:'gt',splitter:true,parrilla:true}),
+  // Cajón: sedán de líneas rectas
+  40:nueva([[-2.3,1.1,.34,1.06],[-1.2,1.1,.3,1.06],[.6,1.1,.3,1.04],[2.0,1.1,.3,1.02],[3.05,1.1,.32,.98]],[[-1.25,.94,1.06,1.1],[-1.15,.96,1.04,1.6],[.35,.96,1.04,1.6],[.65,.94,1.02,1.08]],[-1.13,.33,1.62,.8],{faros:'dobles',aleron:'labio',parrilla:true,splitter:true}),
+  // Burbuja: hatch alto de techo en otro color
+  41:nueva([[-1.9,1.04,.36,1.18],[-1.2,1.16,.32,1.16],[.5,1.0,.32,1.0],[1.9,1.14,.32,.94],[2.85,.86,.38,.62]],[[-1.85,.86,1.12,1.2],[-1.55,.9,1.06,1.82],[-.2,.9,.98,1.76],[1.4,.84,.9,.98]],[-1.52,-.22,1.84,.62],{faros:'rectos',aleron:'labio',dos_tonos:true,splitter:true}),
+  // Trébol: descapotable clásico de nariz larga y redonda
+  42:nueva([[-2.15,.76,.42,.8],[-1.3,1.04,.32,1.04],[-.3,.82,.3,.84],[1.8,1.02,.32,1.0],[3.15,.56,.4,.68]],[[-.9,.7,.86,.9],[-.5,.74,.82,1.3],[.35,.74,.82,1.34],[.75,.72,.82,.9]],[-.82,-.68,1.36,.5],{faros:'redondos',aleron:'',parrilla:true,sinTecho:true}),
+  // Trueno: cupé clásico curvo con dos franjas
+  43:nueva([[-2.0,.84,.4,.92],[-1.3,1.12,.32,1.12],[-.2,.86,.3,.9],[1.8,1.04,.32,.92],[3.35,.56,.38,.54]],[[-1.75,.62,.98,1.02],[-.85,.74,.92,1.46],[-.15,.74,.86,1.44],[.65,.7,.84,.92]],[-.82,-.17,1.48,.5],{faros:'redondos',aleron:'',franjas:true}),
+  // Ventisca: sin techo, cuña baja con arco antivuelco
+  44:nueva([[-2.05,1.12,.32,1.02],[-1.2,1.18,.28,1.06],[.4,.94,.28,.72],[1.8,1.14,.28,.82],[3.2,.88,.3,.46]],[[-1.0,.8,.86,.94],[-.6,.84,.82,1.2],[.55,.82,.74,1.1],[1.15,.8,.72,.8]],[-.95,-.8,1.34,.66],{faros:'barra',aleron:'',splitter:true,tomas:true,sinTecho:true})
 });
 // todos comparten el acabado nuevo, menos Reliquia, que lleva las ruedas al aire
 for(const k in CARROCERIAS)if(k!=='12')CARROCERIAS[k].nuevo=true;

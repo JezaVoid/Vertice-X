@@ -29,7 +29,7 @@ window.comenta=(clave,j)=>{
   if(window.speechSynthesis){
     const u=new SpeechSynthesisUtterance(texto),voces=speechSynthesis.getVoices();
     u.voice=voces.find(v=>/^es[-_](MX|US)/i.test(v.lang))||voces.find(v=>/^es/i.test(v.lang))||null;
-    u.lang=u.voice?u.voice.lang:'es-MX';u.rate=1.15;u.pitch=1.05;u.volume=Math.min(1,voz.value*$('volumen').value);
+    u.lang=u.voice?u.voice.lang:'es-MX';u.rate=1.15;u.pitch=1.05;u.volume=Math.min(.7,voz.value*$('volumen').value*.8);
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }
   if(son)son.agacha(true);clearTimeout(reloj);reloj=setTimeout(()=>{if(son)son.agacha(false)},dura);

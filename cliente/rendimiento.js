@@ -100,16 +100,18 @@ S.onBeforeRender=function(r,escena,cam,...resto){
 const material=new THREE.MeshPhongMaterial({vertexColors:true,shininess:70,side:THREE.DoubleSide}),simples=new Map();
 function simple(a){
   let s=simples.get(a);if(s&&s.de===a.g)return s;
-  if(s){S.remove(s.m);s.m.geometry.dispose();for(const o of s.m.children)if(o.material===s.goma)o.geometry.dispose()}
+  if(s){S.remove(s.m);s.m.geometry.dispose();}
   const pos=[],nor=[],col=[],enRueda=new Set();for(const r of a.ruedas)r.eje.traverse(o=>enRueda.add(o));
-  a.g.updateWorldMatrix(true,true);const inversa=new THREE.Matrix4().copy(a.g.matrixWorld).invert(),mm=new THREE.Matrix4(),esc=new THREE.Vector3(),manchas=[],gp=[],gn=[];
+  a.g.updateWorldMatrix(true,true);const inversa=new THREE.Matrix4().copy(a.g.matrixWorld).invert(),mm=new THREE.Matrix4(),esc=new THREE.Vector3(),manchas=[];
   (function ver(o){
     if(o===a.fino||o===a.llama||(o!==a.g&&!o.visible&&!sombras.includes(o)))return;
     if(sombras.includes(o)){manchas.push(o);return}
     const m=o.material;
-    if(o.isMesh&&m===a.goma){ // la llanta cambia de color al correr: se queda con su propio material
-      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(mm.multiplyMatrices(inversa,o.matrixWorld));
-      gp.push(...g.attributes.position.array);gn.push(...g.attributes.normal.array);g.dispose();
+    if(o.isMesh&&!o.isInstancedMesh&&m===a.goma){ // rueda unida: sus colores van en los vértices; la goma, en negro
+      const g=o.geometry.clone().applyMatrix4(mm.multiplyMatrices(inversa,o.matrixWorld)),p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,t=g.attributes.uv;
+      for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));
+        if(t.getY(i)>.1)col.push(.09,.095,.1);else col.push(c.getX(i),c.getY(i),c.getZ(i))}
+      g.dispose();
     }else if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(m)&&!m.map&&!m.transparent&&m.color){
       o.geometry.computeBoundingSphere();mm.multiplyMatrices(inversa,o.matrixWorld);esc.setFromMatrixScale(mm);
       if(o.geometry.boundingSphere.radius*Math.max(esc.x,esc.y,esc.z)>(enRueda.has(o)?.2:.3)){
@@ -124,9 +126,8 @@ function simple(a){
   })(a.g);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeBoundingSphere();
   const m=new THREE.Mesh(g,material);m.castShadow=true;m.visible=false;
-  if(gp.length){const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3));gg.computeBoundingSphere();const ll=new THREE.Mesh(gg,a.goma);ll.castShadow=true;m.add(ll)}
   const copias=manchas.map(o=>{const c=o.clone();m.add(c);return[c,o]});
-  S.add(m);s={de:a.g,goma:a.goma,m,copias,lejos:[false,false,false,false]};simples.set(a,s);return s;
+  S.add(m);s={de:a.g,m,copias,lejos:[false,false,false,false]};simples.set(a,s);return s;
 }
 window.preparaAutoLejano=simple;
 window.cintasPista=cintas;
@@ -136,7 +137,7 @@ window.dibuja=(p,dt,orden,rect)=>{
   recorta(c);
   // partículas sin usar esperan bajo el suelo: no se mandan a dibujar
   for(const o of parts)o.m.visible=o.m.position.y>-5;
-  for(const a of autos){const d=c.distanceTo(a.p),ver=a===p.a||d<corte;for(const o of chicas(a))o.visible=ver&&!(nJug>2&&o.material===a.disco&&!(a.freno>.05));a.g.visible=a===p.a||d<(nJug>2?300:420);if(a.fino)a.fino.visible=ver} // con 3 o 4 pantallas, el disco solo al frenar
+  for(const a of autos){const d=c.distanceTo(a.p),ver=a===p.a||d<corte;for(const o of chicas(a))o.visible=ver;a.g.visible=a===p.a||d<(nJug>2?300:420);if(a.fino)a.fino.visible=ver} // con 3 o 4 pantallas, el disco solo al frenar
   const cambiados=[];
   if(fase==='carrera'||fase==='luces')for(const a of autos){
     if(a===p.a||!a.g.visible)continue;
@@ -211,7 +212,7 @@ function mide(t){
   n++;suma+=d;if(suma<1000)return;
   const f=Math.round(1000*n/suma);n=suma=0;
   const ms=window.pingLinea&&window.pingLinea();
-  cont.textContent=f+' FPS'+(ms!==null&&ms!==undefined?' · ping '+ms+' ms':'')+(nivel?' · ahorro '+nivel:'');
+  cont.textContent=f+' FPS'+(ms!==null&&ms!==undefined?' · ping '+ms+' ms':'')+(window.rutaControl?' · control: '+window.rutaControl:'')+(nivel?' · ahorro '+nivel:'');
   if(!auto.checked)return;
   // prueba corta al abrir el juego, antes de la primera carrera
   if(!probado&&fase==='menu'){enMenu.push(f);if(enMenu.length===4){probado=true;const m=(enMenu[1]+enMenu[2]+enMenu[3])/3;if(m<35){nivel=m<22?2:1;aplica();avisa('Gráficos ajustados a esta computadora')}}return}
@@ -228,14 +229,14 @@ requestAnimationFrame(mide);
 
 // ----- 4. elegir piloto y auto solo desde el celular; aquí queda la vista previa -----
 const miAuto=$('miAuto'),selectores=miAuto.querySelector('div');selectores.style.display='none';
-const figura=document.createElement('canvas');figura.width=240;figura.height=190;figura.id='miPiloto';miAuto.prepend(figura);
+const figura=document.createElement('canvas');figura.width=130;figura.height=250;figura.id='miPiloto';miAuto.prepend(figura);
 const texto=document.createElement('div');texto.id='miTexto';miAuto.append(texto);
 const css=document.createElement('style');css.textContent='#miAuto{flex-wrap:wrap}#miAuto canvas{width:calc(50% - 5px);max-width:none;height:140px;object-fit:contain;background:#222831;border-radius:8px}#miTexto{width:100%;line-height:1.5}';document.head.append(css);
 setInterval(()=>{
-  if(miAuto.offsetParent===null)return;
+  if(!miAuto.getClientRects().length)return;
   const p=pilotoDe(0),k=p.join();
-  if(figura.dataset.k!==k&&mini){figura.dataset.k=k;const m=construirPiloto(p);mini.r.setSize(240,190);mini.c.aspect=240/190;mini.c.updateProjectionMatrix();mini.e.add(m);mini.c.position.set(.7,1.35,4);mini.c.lookAt(.06,.92,0);mini.r.render(mini.e,mini.c);mini.e.remove(m);liberaPiloto(m);
-    copiaNitida(figura,240,190);mini.r.setSize(240,130);mini.c.aspect=240/130;mini.c.updateProjectionMatrix()}
+  if(figura.dataset.k!==k&&mini){figura.dataset.k=k;const m=construirPiloto(p);mini.r.setSize(130,250,false);mini.c.aspect=130/250;mini.c.updateProjectionMatrix();mini.e.add(m);mini.c.position.set(.7,1.35,4);mini.c.lookAt(.06,.92,0);mini.r.render(mini.e,mini.c);mini.e.remove(m);liberaPiloto(m);
+    copiaNitida(figura,130,250);mini.r.setSize(240,130,false);mini.c.aspect=240/130;mini.c.updateProjectionMatrix()}
   const html='<b>'+PILOTOS[p[0]].n+' · '+MODELOS[mio[0]].nombre+'</b><br>Cambia tu piloto y tu auto desde el celular.';
   if(texto.dataset.h!==html){texto.dataset.h=html;texto.innerHTML=html}
 },200);

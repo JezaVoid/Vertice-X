@@ -54,6 +54,18 @@ function enlaceCelular(codigo){
   return yo;
 }
 
+// por dónde llega el control (celular → computadora) y cuánto tarda ida y vuelta
+function rutaDe(informes){
+  const r=new Map([...informes.values()].map(x=>[x.id,x])),todos=[...r.values()];
+  const t=todos.find(x=>x.type==='transport'&&x.selectedCandidatePairId);
+  const par=t?r.get(t.selectedCandidatePairId):todos.find(x=>x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded');
+  if(!par)return'';
+  const a=(r.get(par.localCandidateId)||{}).candidateType,b=(r.get(par.remoteCandidateId)||{}).candidateType;
+  const via=a==='relay'||b==='relay'?'por servidor':a==='host'&&(b==='host'||b==='prflx')?'red local':'por internet';
+  const ms=par.currentRoundTripTime;
+  return via+(ms===undefined?'':' '+Math.round(ms*1000)+' ms');
+}
+
 function enlaceComputadora(){
   const actual=[null,null,null,null],visto=[0,0,0,0];let intentos=0;
   const vivo=n=>actual[n]&&actual[n].open;
@@ -98,6 +110,8 @@ function enlaceComputadora(){
   }
   setInterval(()=>{
     yo.send(JSON.stringify({hb:1}));
+    Promise.all(actual.map((c,n)=>vivo(n)&&c.peerConnection?c.peerConnection.getStats().then(rutaDe,()=>''):''))
+      .then(l=>window.rutaControl=l.filter(Boolean).join(', '));
     if(visto.some(v=>v)&&visto.every(v=>Date.now()-v>3000)){visto.fill(0);estado('Celular sin conectar')}
   },1000);
   respaldo().then(abrir);
@@ -116,7 +130,7 @@ if(ctl){
   for(const k of ['man','zur','rev']){try{const x=localStorage.getItem(k);if(x!==null){if(k==='zur'||k==='rev')$(k).checked=!!x;else $(k).value=x}}catch(e){}$(k).oninput=$(k).onchange=()=>{guardar(k);zurdo()}}
   zurdo();
   const pedales={f:{dedo:null,meta:0,v:0},a:{dedo:null,meta:0,v:0}};
-  const soltar=()=>{for(const p of Object.values(pedales)){p.dedo=null;p.meta=p.v=0}inp.a=inp.f=inp.b=inp.o=inp.q=inp.r=0};
+  const soltar=()=>{for(const p of Object.values(pedales)){p.dedo=null;p.meta=p.v=0}inp.a=inp.f=inp.r=0};
   const vertical=matchMedia('(orientation:portrait)');
   vertical.addEventListener('change',soltar);
   for(const [k,p] of Object.entries(pedales)){
@@ -133,6 +147,11 @@ if(ctl){
   const despierta=async()=>{try{pantalla=await navigator.wakeLock.request('screen')}catch(e){}};
   addEventListener('visibilitychange',()=>{soltar();if(document.visibilityState==='visible'&&pantalla)despierta()});
   addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(g&&g.x!=null)raw=Math.atan2(g.y,g.x)});
+  const listo=()=>{$('goTxt').textContent='Centrar volante';$('punto').style.display='block'};
+  // datos que manda la computadora: puesto, de cuántos, km/h y estado del DRS
+  const LETRERO=[['','DRS solo en recta'],['listo','DRS listo · 2 toques'],['activo','DRS activado']];
+  const tablero=([pos,de,kmh,drs])=>{$('cPos').textContent=pos+'º';$('cPos').title='de '+de;$('cVel').textContent=kmh;
+    const[c,t]=LETRERO[drs]||LETRERO[0];if($('drs').textContent!==t){$('drs').textContent=t;$('drs').className=c}};
   window.fijaHorizontal=()=>{const raiz=document.documentElement;
     if(raiz.requestFullscreen)raiz.requestFullscreen().then(()=>screen.orientation.lock($('rev').checked?'landscape-secondary':'landscape-primary')).catch(()=>{})};
   $('go').onclick=async()=>{
@@ -140,11 +159,11 @@ if(ctl){
     fijaHorizontal();
     if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission();
     despierta();
-    setTimeout(()=>{centro=raw;dir=0;$('go').textContent='Volante listo (tocar para centrar)'},250);
+    setTimeout(()=>{centro=raw;dir=0;listo()},250);
   };
-  window.centrarVolante=ms=>{despierta();setTimeout(()=>{centro=raw;dir=0;$('go').textContent='Volante listo (tocar para centrar)'},ms)};
-  for(const k of ['b','o','q','r']){const b=$(k);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);inp[k]=1;b.style.filter='brightness(1.5)'};b.onpointerup=b.onpointercancel=()=>{inp[k]=0;b.style.filter=''}}
-  if(ws)ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.ocupado){$('go').textContent='Otro celular ya controla el juego';return}if(d.vib&&navigator.vibrate)navigator.vibrate(d.vib);if(d.estado&&window.pantallaSala)pantallaSala(d)};
+  window.centrarVolante=ms=>{despierta();setTimeout(()=>{centro=raw;dir=0;listo()},ms)};
+  for(const k of ['r']){const b=$(k);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);inp[k]=1;b.style.filter='brightness(1.5)'};b.onpointerup=b.onpointercancel=()=>{inp[k]=0;b.style.filter=''}}
+  if(ws)ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.ocupado){$('goTxt').textContent='Otro celular ya controla el juego';return}if(d.hud)return tablero(d.hud);if(d.vib&&navigator.vibrate)navigator.vibrate(d.vib);if(d.estado&&window.pantallaSala)pantallaSala(d)};
   for(const f of ['catalogo','pilotos','estilo','modelos','piloto-hd','tienda','cuenta','mando','identidad']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}
   // aviso de conexión, visible en los menús y en la carrera
   if(sala){
@@ -161,7 +180,7 @@ if(ctl){
     },500);
   }
   let serie=0,pesado='',repite=0,ultimoTodo=0;
-  const DE_ELECCION=['sn','mo','co','k','bt','ay','ce','li','al','pil','est'];
+  const DE_ELECCION=['sn','mo','co','k','bt','ay','ce','li','al','tk','pil','est'];
   function envia(){
     // si la red va atrasada no se amontona: se salta este envío y sale el siguiente
     if(ws.atascado?ws.atascado():ws.bufferedAmount>2000)return;
@@ -180,11 +199,12 @@ if(ctl){
       const x=p.v,el=$(k);inp[k]=x;
       el.querySelector('i').style.height=Math.round(p.v*100)+'%';el.querySelector('b').textContent=Math.round(x*100)+'%';
     }
-    inp.m=+$('man').value;inp.s=inp.dv=dir;$('vol').value=dir+1;
+    inp.m=+$('man').value;inp.s=inp.dv=dir;$('punto').style.left=50+dir*45+'%';
+    const t=centro===null?'':dir>.04?'gira a la izquierda':dir<-.04?'gira a la derecha':'centrado';if($('giro').textContent!==t)$('giro').textContent=t;
     // en los menús el celular no manda nada de conducción
-    if(window.enMenu)inp.a=inp.f=inp.b=inp.o=inp.q=inp.r=inp.s=0;
+    if(window.enMenu)inp.a=inp.f=inp.r=inp.s=0;
     if(ws&&ws.readyState===1)envia();
   },33);
 }else
   // la computadora carga el resto del juego, en este orden
-  for(const f of ['mundo','catalogo','pilotos','estilo','modelos','ambiente','autos','menus','escenario','decoracion','sonido','multi','piloto-hd','vistas','circuitos-menu','globo','juego','cielo','clima','interfaz','anfitrion','inicio','personalizar','rendimiento','identidad','bienvenida','conexion','progreso','tienda','fiesta','podio','final','premios','calibra','efectos','portal','sonido-extra','comentarista','enlinea']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}
+  for(const f of ['mundo','catalogo','pilotos','estilo','modelos','ambiente','autos','menus','escenario','decoracion','sonido','multi','piloto-hd','vistas','circuitos-menu','tierras','globo','juego','cielo','clima','interfaz','anfitrion','inicio','personalizar','rendimiento','identidad','bienvenida','conexion','progreso','tienda','fiesta','podio','final','premios','calibra','efectos','portal','sonido-extra','comentarista','amigos','enlinea']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}

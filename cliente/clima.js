@@ -25,10 +25,13 @@ function aplica(){
   // en línea manda el servidor; el reto del día siempre es igual para todos y en seco
   const t=window.tiempoFijo||(S3.sinImpulso?{clima:'soleado',hora:'circuito'}:
     {clima:sel.value==='azar'?sorteado.clima:sel.value,hora:$('hora').value==='azar'?sorteado.hora:$('hora').value});
+  const r=window.reglasLocales?.();if(r&&!window.tiempoFijo){if(r.lluvia)t.clima='lluvia';if(r.noche)t.hora='noche'}
   const llueve=mojado(t.clima),clave=t.clima+t.hora+$('graf').value;
   S3.lluvia=llueve;if(clave===puesto)return;puesto=clave;window.tiempo=t;gotas.visible=llueve;
   S.fog.near=nieblaCerca;window.topeNiebla=Infinity;asfaltoM.color.copy(seca);
   aplicaHora(t.hora); // parte de la luz de esa hora y encima pone el clima
+  window.cieloTapado?.(t.clima!=='soleado');
+  window.rodada?.(llueve); // llantas con dibujo de lluvia
   if(t.clima!=='soleado'){
     const[luz,cuanto,nube,sol_,asfalto]={nublado:[1,.55,.34,.65,.95],lluvia:[.82,.8,.3,.45,.62],tormenta:[.6,.85,.22,.3,.55],niebla:[1,.9,.4,.55,.9]}[t.clima];
     for(const c of [u.bajo.value,u.alto.value,u.nubeC.value,S.fog.color])gris(c,luz,cuanto);

@@ -7,7 +7,10 @@ function portada(){menu();mostrar('portada')}
 function semaforo(){mostrar('');fase='luces';T=0;S3.largar(total,nivel)}
 function avanzar(){if(fase==='intro'){if(T>.4)saltaIntro()}else if(fase==='menu'&&$('portada').style.display==='flex')mostrar('menu');else if(fase==='menu'||fase==='fin')empezar()}
 function parrilla(){prepararJugadores();S3.alinear();for(const a of autos){a.calor=a.freno=0;colocar(a)}}
-function empezar(){if(entregado){seguirCamp();return}if(!todosListos())return;carreras++;window.sorteaCarrera?.();parrilla();total=vueltasDe();
+function empezar(){if(entregado){seguirCamp();return}if(!todosListos())return;carreras++;
+  // nombres nuevos en cada carrera; en campeonato y torneo se conservan
+  if(enCamp()){if(!camp.nombres){camp.nombres=nombresNuevos();guardarCamp()}ponNombres(camp.nombres)}else ponNombres(window.nombresTorneo?.()||nombresNuevos());
+  window.sorteaCarrera?.();parrilla();window.reglasParrilla?.();total=vueltasDe();
   // en campeonato la dificultad queda fija desde la primera carrera
   if(enCamp()){if(camp.r===0||camp.dif===undefined){camp.dif=+$('dif').value;guardarCamp()}$('dif').value=camp.dif}
   nivel=+$('dif').value;ajustaRivales();mostrar('intro');fase='intro';$('intro').style.display='block';pintaSala();avisaEstado();const aviso_=window.textoTiempo?.()||'';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+total+' vueltas, '+N_AUTOS+' pilotos'+(nJug>1?', '+nJug+' jugadores':'')+'. Enter para saltar.';T=0;if(aviso_)$('intro').innerHTML+='<br><b>'+aviso_+'</b>'}
@@ -55,6 +58,9 @@ $('como').onclick=()=>{$('ayudaPanel').style.display=$('ayudaPanel').style.displ
 $('torneo').onclick=()=>{try{sessionStorage.removeItem('jugadores')}catch(e){}camp=nuevo();guardarCamp();irA(RONDAS[0])};
 const NOMBRES=['Tú','Bruno','Kira','Leo','Nadia','Omar','Sofía','Dante','Iris','Mateo'],RONDAS=[2,3,4],PUNTOS=[25,18,15,12,10,8,6,4,2,1];
 let camp=null,entregado=false,campRoto=false;
+// los competidores del juego llevan nombres inventados (el lugar 0 es tuyo)
+const ponNombres=l=>NOMBRES.splice(1,NOMBRES.length-1,...l.slice(0,NOMBRES.length-1));
+const nombresNuevos=()=>nombresAlAzar(NOMBRES.length-1,typeof remotos==='undefined'?[]:remotos.map(r=>r.al||''));
 // un guardado dañado o de otra versión se avisa y se descarta, sin romper el juego
 const campValido=c=>!!c&&(c.v===undefined||c.v===2)&&Number.isInteger(c.r)&&c.r>=0&&c.r<=3&&[c.pts,c.pos,c.ult].every(x=>Array.isArray(x)&&(x.length===6||x.length===N_AUTOS))&&c.pos.every(Array.isArray);
 try{const x=localStorage.getItem('camp');if(x){camp=JSON.parse(x);if(camp!==null&&!campValido(camp)){camp=null;campRoto=true}}}catch(e){camp=null;campRoto=true}
@@ -66,6 +72,7 @@ const guardarCamp=()=>{try{localStorage.setItem('camp',JSON.stringify(camp))}cat
 const irA=p=>{try{localStorage.setItem('pista',p)}catch(e){}location.reload()};
 const nuevo=()=>({v:2,activo:true,r:0,pts:NOMBRES.map(()=>0),pos:NOMBRES.map(()=>NOMBRES.map(()=>0)),ult:NOMBRES.map((n,k)=>k)});
 const enCamp=()=>camp&&camp.activo;
+ponNombres(camp&&camp.nombres||nombresNuevos());
 function tabla(){
   const o=NOMBRES.map((n,k)=>k).sort((a,b)=>{let d=camp.pts[b]-camp.pts[a];for(let k=0;!d&&k<N_AUTOS;k++)d=camp.pos[b][k]-camp.pos[a][k];return d||camp.ult[a]-camp.ult[b]});
   return'<h3>'+(camp.r>=3?'Campeón: '+NOMBRES[o[0]]:'Campeonato, carreras: '+camp.r+' de 3')+'</h3>'+o.map((n,k)=>'<div>'+(k+1)+'. '+NOMBRES[n]+' '+camp.pts[n]+' pts</div>').join('');

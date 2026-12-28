@@ -65,7 +65,7 @@ function mandoDe(p,dt){
   const pisa=gas>.1,ahora=performance.now();let doble=false;
   if(pisa&&!p.antG){doble=ahora-p.toque<400;p.toque=doble?0:ahora}
   p.antG=pisa;
-  const m={a:manual?gas:f>.05?0:1,f,s:solo?teclaS:0,b:(solo&&keys[' '])||(cel&&r.b),o:(solo&&keys.e)||(cel&&r.o),manual,
+  const m={a:manual?gas:f>.05?0:1,f,s:solo?teclaS:0,manual,
     modoRecta:(q&&!p.antQ)||(solo&&pideRecta)||(doble&&!p.a.recta),volver:(v&&!p.antR)||(solo&&pideVolver),
     // con el celular, la altura del dedo fija qué tan rápido va el auto
     porAltura:cel&&manual&&!gasTecla};
@@ -241,27 +241,22 @@ const VEL_SVG='<svg viewBox="0 0 200 140"><rect class="fondo" x="2" y="2" width=
   +'<text class="kmh" x="82" y="86">0</text><text class="uni" x="82" y="103">km/h</text>'
   +'<g class="marcha"><rect x="143" y="40" width="40" height="46" rx="8"/><text x="163" y="75">N</text></g>'
   +'<g class="drs"><rect x="143" y="91" width="40" height="13" rx="4"/><text x="163" y="101">DRS</text></g>'
-  +'<g class="ot"><rect x="143" y="107" width="40" height="13" rx="4"/><rect class="queda" x="143" y="117" height="3" width="0"/><text x="163" y="116">OT</text></g>'
-  +'<rect class="pista2" x="14" y="126" width="172" height="6" rx="3"/><rect class="bat" x="14" y="126" width="0" height="6" rx="3"/></svg>';
+  +'</svg>';
 function velocimetro(el,p){
   const yo=p.a,c=p.c||{},q=s=>el.querySelector(s);
   if(!el.firstElementChild||el.firstElementChild.tagName.toLowerCase()!=='svg'){el.innerHTML=VEL_SVG;el.v_={}}
   const kmh=Math.round(yo.v*3.6),m=marchaDe(yo.v),g=yo.v<1?'N':m.g,gas=c.a>0;
   const d={kmh,g,arco:Math.round((rpm(yo.v)-4000)/80),luces:yo.v<1?0:Math.round(m.dentro*8),cambio:m.g<8&&m.dentro>.9,
-    bat:Math.round(yo.bat),boost:!!(c.b&&gas&&yo.bat>0),rapido:kmh>=250,
-    drs:yo.recta?'activo':yo.v>20&&dir(yo.i).angleTo(dir((yo.i+45)%N))<.12?'listo':'',
-    ot:yo.extra>0?(c.o&&gas?'activo':'listo'):'',queda:Math.round(Math.min(1,yo.extra/40)*40)};
+    rapido:kmh>=250,
+    drs:yo.recta?'activo':yo.v>20&&yo.ult.zona&&!S3.sinDRS?'listo':''};
   const v=el.v_,cambia=k=>v[k]!==d[k];
   if(cambia('kmh'))q('.kmh').textContent=d.kmh;
   if(cambia('g')){q('.marcha text').textContent=d.g;const x=q('.marcha');x.classList.remove('salta');if(v.g!==undefined){void x.getBoundingClientRect();x.classList.add('salta')}}
   if(cambia('arco'))q('.arco').style.strokeDasharray=d.arco+' 100';
   if(cambia('luces'))el.querySelectorAll('.luces circle').forEach((o,i)=>o.classList.toggle('on',i<d.luces));
   if(cambia('cambio'))q('.luces').classList.toggle('parpadea',d.cambio);
-  if(cambia('bat')){q('.bat').setAttribute('width',1.72*d.bat);q('.bat').classList.toggle('baja',d.bat<20)}
-  if(cambia('boost'))q('svg').classList.toggle('boost',d.boost);
   if(cambia('rapido'))q('.kmh').classList.toggle('rapido',d.rapido);
-  for(const k of ['drs','ot'])if(cambia(k))q('.'+k).setAttribute('class',k+' '+d[k]);
-  if(cambia('queda'))q('.queda').setAttribute('width',d.queda);
+  if(cambia('drs'))q('.drs').setAttribute('class','drs '+d.drs);
   el.v_=d;
 }
 // semáforo: rojas una por una; al salir se queda un momento en verde y sube. Sigue solo a fase y T, así vale igual en línea.
@@ -295,7 +290,10 @@ function dibuja(p,dt,orden,[x,y,w,h]){
 // revoluciones aproximadas según la marcha
 // en primera las revoluciones suben desde el ralentí; al cambiar caen solo un poco
 const rpm=v=>{if(v<1)return 4000;const{g,dentro}=marchaDe(v);return Math.round((g===1?4000+dentro*8000:8800+dentro*3200)/100)*100};
-let lento=0;
+let lento=0,tCel=0;
+// [puesto, de cuántos, km/h, DRS: 2 activado, 1 listo, 0 solo en recta]
+const datosCelular=(a,orden)=>{const van=orden.filter(x=>!x.ausente);return[van.indexOf(a)+1,van.length,Math.round(a.v*3.6),a.recta?2:a.v>20&&a.ult.zona&&!S3.sinDRS?1:0]};
+{const yo={v:50,recta:false,ult:{zona:true}},d=datosCelular(yo,[{},yo,{ausente:true}]);console.assert(d.join()==='2,2,180,1','datos del celular',d)}
 (function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.max(0,Math.min((now-antes)/1000||0,.25));antes=now;
@@ -305,11 +303,15 @@ let lento=0;
   for(const p of J.slice(0,nJug)){const e=p.a.ult;
     if((e.derrapa||e.piano)&&p.a.v>10&&now-(p.vib||0)>200){p.vib=now;avisaCelular(p,{vib:e.piano?30:80})}}
   for(const p of J.slice(0,nJug))avisaRebases(p);
-  for(const p of J.slice(0,nJug)){const x=p.a.extra;
-    if(x>(p.extra_||0)&&fase==='carrera'){p.msg='¡OVERTAKE LISTO!';p.msgT=2.5;avisaCelular(p,{vib:[90,60,90]});if(son)son.overtake()}
-    p.extra_=x}
+  for(const p of J.slice(0,nJug)){const a=p.a,corre=fase==='carrera';
+    // rebufo y DRS se sienten en el celular al empezar, no mientras duran
+    if(corre&&a.reb>.5&&!p.rebufando){p.rebufando=true;avisaCelular(p,{vib:[25,30,25]});if(son)son.impulso()}else if(!(a.reb>.2))p.rebufando=false;
+    if(corre&&a.recta&&!p.drs_){avisaCelular(p,{vib:40});if(son&&nJug===1)son.toca('efectos',990,.05,.1)}
+    p.drs_=a.recta}
   audio(dt);
   const orden=[...autos].sort((a,b)=>(a.fin!==null&&b.fin!==null)?a.fin-b.fin:a.fin!==null?-1:b.fin!==null?1:prog(b)-prog(a));
+  // posición, velocidad y DRS para la pantalla del celular
+  if(now-tCel>=150){tCel=now;for(const p of J.slice(0,nJug))avisaCelular(p,{hud:datosCelular(p.a,orden)})}
   mapa();
   pintaSemaforo();
   if(fase==='fin'&&(pint-=dt)<0){pint=.5;resultados()}

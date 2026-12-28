@@ -88,6 +88,7 @@ setInterval(async()=>{
 
 window.CUENTA={
   alias:()=>yo().alias||'',
+  sesion:()=>sesion&&sesion.token||'',
   compras:()=>yo().compras||[],
   nivel:()=>TIENDA.nivel(yo().xp),
   tiene:id=>(yo().compras||[]).includes(id),

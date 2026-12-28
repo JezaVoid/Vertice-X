@@ -30,7 +30,7 @@ if(tintas){
   // en el mismo sitio que cada auto al salir
   for(let n=0;n<6;n++){const i=N-6-n*4;placa(i-2.2,n%2?3:-3,1.7,2.6,[n/8,.5,(n+1)/8,1])}
   placa(12,0,13,4.5,[0,0,1,.5],4);
-  c.crea(new THREE.MeshLambertMaterial({map:tintas,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+  c.crea(window.tintaPiso=new THREE.MeshLambertMaterial({map:tintas,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
 }
 // ----- zonas de color por fuera de las curvas medias (las lentas ya tienen grava) -----
 if(!(AMBIENTES[nombre]||{}).escapes){
@@ -98,20 +98,20 @@ const hoja=lienzo(hojaM,hojaM,k=>{
     const varios=(n,f)=>{for(let i=0;i<n;i++)f(16+rnd()*160,14+rnd()*68,i)};
     const hojas=cols=>varios(16,(x,y,i)=>{k.fillStyle=cols[i%cols.length];k.beginPath();k.ellipse(x,y,13,6,rnd()*3,0,7);k.fill()});
     const estrella=(x,y,r,col)=>forma(col,[...Array(10)].map((_,i)=>[x+Math.sin(i*Math.PI/5)*(i%2?r*.45:r),y-Math.cos(i*Math.PI/5)*(i%2?r*.45:r)]));
-    ({'Jardín del Ocho':()=>varios(28,(x,y,i)=>{k.fillStyle=['#ffb7d0','#ff86b2','#ffd9e6'][i%3];k.beginPath();k.ellipse(x,y,8,5,rnd()*3,0,7);k.fill()}),
-      'Cumbre Blanca':()=>varios(46,(x,y)=>disco(x,y,4+rnd()*9,'#f4f9ffd0')),
+    ({'Ocho de Mie':()=>varios(28,(x,y,i)=>{k.fillStyle=['#ffb7d0','#ff86b2','#ffd9e6'][i%3];k.beginPath();k.ellipse(x,y,8,5,rnd()*3,0,7);k.fill()}),
+      'Faldas del Fuji':()=>varios(46,(x,y)=>disco(x,y,4+rnd()*9,'#f4f9ffd0')),
       'Bosque Umbrío':()=>hojas(['#4f8a35','#8a6a2a','#b5782a']),
-      'Selva de Hierro':()=>hojas(['#2f6b30','#4f8a35','#1f5b2c']),
-      'Autódromo del Roble':()=>hojas(['#c9711f','#8a4a1f','#d9a441']),
+      'Montes de Eifel':()=>hojas(['#2f6b30','#4f8a35','#1f5b2c']),
+      'Parque de Lombardía':()=>hojas(['#c9711f','#8a4a1f','#d9a441']),
       'Santuario del Viento':()=>varios(4,(x,y)=>{k.strokeStyle='#bfe9ffcc';k.lineWidth=5;k.beginPath();for(let a=0;a<9;a+=.3)k.lineTo(x+Math.cos(a)*a*3,y+Math.sin(a)*a*2);k.stroke()}),
       'Aeródromo Viejo':()=>{for(let x=14;x<180;x+=56)linea('#ffd60acc',14,[[x,20],[x+28,48],[x,76]])},
       'Gran Ciudad':()=>{k.fillStyle='#eef0f2cc';for(let x=10;x<190;x+=34)k.fillRect(x,6,18,84)},
-      'Colinas del Sol':()=>varios(3,(x,y)=>{disco(x,y,14,'#ffc400');for(let a=0;a<6.2;a+=.78)linea('#ffc400',4,[[x+Math.cos(a)*18,y+Math.sin(a)*18],[x+Math.cos(a)*27,y+Math.sin(a)*27]])}),
-      'Llanura de Plata':()=>varios(9,(x,y)=>estrella(x,y,7+rnd()*9,'#dfe6ee')),
-      'Valle del Zorro':()=>{for(let i=0;i<4;i++){const x=24+i*46,y=30+(i%2)*34;disco(x,y+6,10,'#e8752a');for(const[a,b]of[[-11,-7],[-4,-13],[5,-13],[12,-7]])disco(x+a,y+b,4.5,'#e8752a')}},
-      'Anillo del Martillo':()=>{for(const x of [50,140]){linea('#c9ced6',12,[[x-20,82],[x+8,34]]);linea('#c9ced6',26,[[x-8,22],[x+26,42]])}},
-      'Gran Resistencia':()=>{varios(8,(x,y)=>estrella(x,y,6+rnd()*7,'#ffe27a'));disco(96,48,26,'#ffe27a');k.globalCompositeOperation='destination-out';disco(108,40,23,'#000000');k.globalCompositeOperation='source-over'},
-      'Costa Azafrán':()=>varios(9,(x,y)=>{for(let a=0;a<6.2;a+=1.26){k.fillStyle='#b06ad9';k.beginPath();k.ellipse(x+Math.cos(a)*8,y+Math.sin(a)*8,9,5,a,0,7);k.fill()}disco(x,y,4,'#ffb000')})
+      'Colinas de Emilia':()=>varios(3,(x,y)=>{disco(x,y,14,'#ffc400');for(let a=0;a<6.2;a+=.78)linea('#ffc400',4,[[x+Math.cos(a)*18,y+Math.sin(a)*18],[x+Math.cos(a)*27,y+Math.sin(a)*27]])}),
+      'Llanos de Northampton':()=>varios(9,(x,y)=>estrella(x,y,7+rnd()*9,'#dfe6ee')),
+      'Colinas de Kent':()=>{for(let i=0;i<4;i++){const x=24+i*46,y=30+(i%2)*34;disco(x,y+6,10,'#e8752a');for(const[a,b]of[[-11,-7],[-4,-13],[5,-13],[12,-7]])disco(x+a,y+b,4.5,'#e8752a')}},
+      'Bosque de Baden':()=>{for(const x of [50,140]){linea('#c9ced6',12,[[x-20,82],[x+8,34]]);linea('#c9ced6',26,[[x-8,22],[x+26,42]])}},
+      'Llanuras del Sarthe':()=>{varios(8,(x,y)=>estrella(x,y,6+rnd()*7,'#ffe27a'));disco(96,48,26,'#ffe27a');k.globalCompositeOperation='destination-out';disco(108,40,23,'#000000');k.globalCompositeOperation='source-over'},
+      'Costa de Provenza':()=>varios(9,(x,y)=>{for(let a=0;a<6.2;a+=1.26){k.fillStyle='#b06ad9';k.beginPath();k.ellipse(x+Math.cos(a)*8,y+Math.sin(a)*8,9,5,a,0,7);k.fill()}disco(x,y,4,'#ffb000')})
     }[nombre]||(()=>varios(7,(x,y,i)=>forma(['#ff8a00','#ffd60a'][i%2],[[x,y-14],[x+11,y+10],[x-11,y+10]]))))();
   });
 },1,1,2);
@@ -145,7 +145,7 @@ if(hoja){
   for(const o of [-3,3])pinta('frena1',-m(30),o,2.2,24);
   curvas.filter(c=>vc[c.i]<62).slice(0,3).forEach(c=>pinta('trompo',c.i+m(22),(rnd()<.5?-1:1)*3.2,6,6));
   // juntas y tapas en los circuitos de calle
-  if(pista===4||nombre==='Costa Azafrán')for(let f=m(30);f<N-m(30);f+=m(55)){pinta('junta',f,0,14,.5);pinta('tapa',f+m(17),(rnd()-.5)*10,1.3,1.3)}
+  if(pista===4||nombre==='Costa de Provenza')for(let f=m(30);f<N-m(30);f+=m(55)){pinta('junta',f,0,14,.5);pinta('tapa',f+m(17),(rnd()-.5)*10,1.3,1.3)}
   // meta, bandera y logos en las rectas
   pinta('meta',-m(2.1),0,14.8,.9);pinta('meta',m(1.2),0,14.8,.9);pinta('bandera',-m(6),0,3.2,3);
   const logos=[];for(let i=Math.round(m(70));i<N-m(90)&&logos.length<5;i+=4){let recta=true;for(let k=-m(15);k<m(30);k+=3)if(vc[(i+Math.round(k)+N)%N]<80)recta=false;
@@ -191,7 +191,22 @@ if(silueta){
   anillo.position.y=76;anillo.userData.sinSombra=true;sierra.add(anillo);
   sierra.count=0; // los conos de antes ya no se dibujan
   const monte=new THREE.Color(TEMA.monte).multiplyScalar(.85);
-  window.tinteHorizonte=()=>material.color.copy(S.fog.color).lerp(monte,S.fog.color.getHSL({h:0,s:0,l:0}).l<.25?.25:.7);
+  window.tinteHorizonte=()=>{
+    const oscuro=S.fog.color.getHSL({h:0,s:0,l:0}).l<.25;
+    material.color.copy(S.fog.color).lerp(monte,oscuro?.25:.7);
+    window.tintaPiso?.color.set(oscuro?'#6f7890':'#ffffff');
+    // montaña, nieve y mar no reciben luz: de noche toman el color del cielo, con un lado en sombra y la base en la niebla
+    for(const o of sierra.children){const m=o.material;if(o===anillo||!m||m.fog!==false)continue;
+      const g=o.geometry,p=g.attributes.position,dia=o.userData.dia||(o.userData.dia=m.color.clone());
+      if(oscuro){
+        g.computeBoundingBox();const{min,max}=g.boundingBox,nieve=dia.r+dia.g+dia.b>2.4,col=new Float32Array(p.count*3),c=new THREE.Color();
+        for(let i=0;i<p.count;i++){const k=(p.getY(i)-min.y)/(max.y-min.y||1),lado=.72+.28*(p.getX(i)/(max.x||1)*.5+.5);
+          c.copy(S.fog.color).lerp(dia,(nieve?.34:.04+.2*k)*lado).toArray(col,i*3)}
+        g.setAttribute('color',new THREE.BufferAttribute(col,3));
+      }
+      m.color.copy(oscuro?new THREE.Color(1,1,1):dia);if(m.vertexColors!==oscuro){m.vertexColors=oscuro;m.needsUpdate=true}
+    }
+  };
   tinteHorizonte();
 }
 })();

@@ -1,7 +1,7 @@
 // Selector de circuitos: tarjetas con vista previa, minimapa y filtro por país.
 (function(){
 const ACTUALES=[
- {nombre:'Práctica',pais:'Vértice',dificultad:1,estilo:'Curvas amplias',texto:'Óvalo irregular y ancho para aprender a manejar.'},
+ {nombre:'Circuito de práctica',pais:'Vértice',dificultad:1,estilo:'Curvas amplias',texto:'Óvalo irregular y ancho para aprender a manejar.'},
  {nombre:'Santuario del Viento',pais:'Vértice',dificultad:2,estilo:'Alta velocidad',texto:'Rectas largas y chicanas.'},
  {nombre:'Bosque Umbrío',pais:'Vértice',dificultad:3,estilo:'Rápido entre bosque',texto:'Vuelta larga con curvas rápidas.'},
  {nombre:'Aeródromo Viejo',pais:'Vértice',dificultad:3,estilo:'Fluido',texto:'Curvas encadenadas en campo abierto.'},
@@ -52,13 +52,20 @@ window.SELECTOR.abre=alUsar=>{paraLinea=alUsar;abrir()};
 // votación en línea: el mismo menú, con contador y votos en cada tarjeta
 const titulo=caja.querySelector('h2'),bUsa=caja.querySelector('#usaPista'),bCierra=caja.querySelector('#cierraPista');
 const modo=v=>{voto=v;bCierra.disabled=v;bCierra.style.display=v?'none':'';bUsa.disabled=false;bUsa.textContent=v?'Votar por este':'Correr aquí';if(!v)titulo.textContent='Elige el circuito'};
+// los segundos que quedan van sobre el mundo, arriba a la derecha
+const reloj=document.createElement('div');reloj.setAttribute('role','timer');reloj.hidden=true;
+reloj.style.cssText='position:absolute;right:12px;top:12px;z-index:2;background:#0b1224e0;color:#fff;border:2px solid #ffd60a;border-radius:10px;padding:4px 14px;font:700 15px system-ui';
+reloj.innerHTML='<b style="font:italic 800 28px \'Exo 2\',system-ui;color:#ffd60a;margin-right:6px"></b>s para votar';
 const sellos=tarjetas.map(t=>{const e=document.createElement('span');e.className='votos';e.style.cssText='position:absolute;left:6px;top:6px;z-index:1;background:#ffd60a;color:#15181c;border-radius:6px;padding:2px 8px;font-weight:800;font-size:13px';e.hidden=true;t.querySelector('.foto').append(e);return e});
 Object.assign(window.SELECTOR,{
   votar(alVotar){paraLinea=alVotar;modo(true);abrir()},
-  votos(lista,mio,segundos){titulo.textContent='Voten el circuito · '+segundos+' s'+(mio!==null?' · tu voto: '+TODAS[mio].nombre:'');
+  votos(lista,mio,segundos){
+    const mundo=caja.querySelector('#mundoZona .lienzo'),sobre=!!mundo&&mundo.style.display!=='none'; // sin mundo 3D, siguen en el título
+    if(sobre){if(reloj.parentElement!==mundo)mundo.append(reloj);reloj.hidden=false;reloj.firstChild.textContent=segundos}
+    titulo.textContent='Voten el circuito'+(sobre?'':' · '+segundos+' s')+(mio!==null?' · tu voto: '+TODAS[mio].nombre:'');
     sellos.forEach((e,i)=>{const n=lista.filter(v=>v===i).length;e.hidden=!n;e.textContent=n+(n===1?' voto':' votos')+(mio===i?' ✓':'')})},
-  ganador(i){marcar(i);titulo.textContent='Ganó: '+TODAS[i].nombre;bUsa.disabled=true},
-  finVoto(){modo(false);sellos.forEach(e=>e.hidden=true);cerrar()}});
+  ganador(i){reloj.hidden=true;marcar(i);titulo.textContent='Ganó: '+TODAS[i].nombre;bUsa.disabled=true},
+  finVoto(){reloj.hidden=true;modo(false);sellos.forEach(e=>e.hidden=true);cerrar()}});
 caja.querySelector('#cierraPista').onclick=cerrar;caja.querySelector('#usaPista').onclick=usar;
 boton.disabled=!!enCamp();
 // con el selector abierto, las teclas no arrancan la carrera

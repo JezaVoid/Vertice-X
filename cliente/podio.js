@@ -75,6 +75,8 @@ window.podioEnResultados=()=>{
   for(const n of[1,0,2]){const d=document.createElement('div');d.style.cssText='flex:1;max-width:170px';d.textContent=(n+1)+'º '+pelado(orden[n]);if(window.chipDe)d.insertAdjacentHTML('beforeend',chipDe(orden[n]));pie.append(d)}
   bloques.replaceWith(lienzo,pie);
 };
+// en línea se arma al llegar el resultado, antes de salir de la pista
+window.podioLinea=orden=>{window.resT0=performance.now();muestra(orden);lienzo.style.flex='';lienzo.style.maxHeight='34vh';return lienzo};
 // podio final del torneo: ordenado por puntos
 window.podioTorneo=(orden,cajas)=>{window.resT0=performance.now();muestra(orden);lienzo.style.flex='none';lienzo.style.maxHeight='46vh';cajas.before(lienzo)};
 })();

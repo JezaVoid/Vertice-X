@@ -69,7 +69,7 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 
 #vel:empty{display:none}
 #vel svg,.vista .pv svg{display:block;width:100%;overflow:visible;font-family:${T};font-weight:900;font-style:italic;text-anchor:middle;fill:#fff}
-.pv .fondo,#vel .fondo{fill:#17171Acc;stroke:#ffffff22;stroke-width:2}.pv svg.boost .fondo,#vel svg.boost .fondo{stroke:#38bdf8;stroke-width:4;filter:drop-shadow(0 0 7px #38bdf8)}
+.pv .fondo,#vel .fondo{fill:#17171Acc;stroke:#ffffff22;stroke-width:2}
 .pv .franja,#vel .franja{stroke:${R};stroke-width:6;fill:none}
 .pv .pista,#vel .pista,.pv .arco,#vel .arco{fill:none;stroke:#ffffff22;stroke-width:10;stroke-linecap:round}.pv .arco,#vel .arco{stroke:${R};stroke-dasharray:0 100}
 .pv .kmh,#vel .kmh{font-size:40px}.pv .kmh.rapido,#vel .kmh.rapido{fill:#ffd60a}.pv .uni,#vel .uni{font-size:13px;fill:#b9bdc7}
@@ -79,13 +79,10 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 .pv .luces circle,#vel .luces circle{fill:#ffffff22}.pv .luces circle.on,#vel .luces circle.on{fill:var(--c)}
 .pv .luces.parpadea circle.on,#vel .luces.parpadea circle.on{animation:parpadea .18s steps(2,start) infinite}
 @keyframes parpadea{to{opacity:.2}}
-.pv .drs,#vel .drs,.pv .ot,#vel .ot{opacity:.25;font-size:11px}.pv .drs rect,#vel .drs rect,.pv .ot rect,#vel .ot rect{fill:none;stroke:#fff}
+.pv .drs,#vel .drs{opacity:.25;font-size:11px}.pv .drs rect,#vel .drs rect{fill:none;stroke:#fff}
 .pv .listo,#vel .listo,.pv .activo,#vel .activo{opacity:1}
 .pv .drs.listo rect,#vel .drs.listo rect{stroke:#4ade80}.pv .drs.activo rect,#vel .drs.activo rect{fill:#2563eb;stroke:#60a5fa}
-.pv .ot.activo rect,#vel .ot.activo rect{fill:#7b2cbf;stroke:#c084fc}
-.pv .ot rect.queda,#vel .ot rect.queda{fill:#c084fc;stroke:none}
-.pv .pista2,#vel .pista2{fill:#ffffff22}.pv .bat,#vel .bat{fill:#4ade80}.pv .bat.baja,#vel .bat.baja{fill:#ffd60a}
-.pv .luces,.pv .drs,.pv .ot{display:none}
+.pv .luces,.pv .drs{display:none}
 .vista .pa,#aviso{font-family:${T};text-shadow:0 2px 6px #000,0 0 2px #000}
 #info{background:#fffffff0;color:${K};padding:4px 10px;${CORTE}}#info:empty{display:none}
 #intro{background:#fffffff0;color:${K};border-left-color:${R}}#intro b{font-family:${T};font-weight:900;font-size:clamp(34px,7vh,52px)}
@@ -97,8 +94,15 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 #mando header b,#mTitulo,#mEntrada h2{font-family:${T};font-weight:900}
 #mando header b{font-size:18px}
 #mando button,#mando #mCruz button{font-family:${X};background:${N};color:${K};border-color:${L}}
-#mando #mPestanas button.si,#mando #mOk{background:${R};color:${B};border-color:${R}}
-#mando #mAtras{background:${K};color:${B};border-color:${K}}
+#mando #mPestanas button{border-width:2px}
+#mando #mPestanas button.si{background:${R};color:${B};border-color:${R}}
+#mando #mCruz button{background:#f4f4f6;border:3px solid ${K}}
+#mando #mCruz #mOk{background:${R};color:${B}}
+#mando #mCruz #mAtras{background:${K};color:${B}}
+#mando #mListo{background:${R};color:${B};border:4px solid ${K};border-radius:14px;font-weight:900}
+#mando #mListo.si{background:#15803d}
+#mando::before{content:'';position:absolute;left:36%;width:24%;top:0;height:7px;background:repeating-conic-gradient(${K} 0 25%,${B} 0 50%) 0 0/8px 8px}
+#mando #mCuerpo{background:#f4f4f6;border-bottom:5px solid ${R};border-radius:12px}
 #mando button:active{filter:brightness(.82)}
 #mPantalla,#mVista,.mFila{background:${N}}
 .mFila.si{border-color:${R}}.mFila u{background:${K};color:${B}}
@@ -110,18 +114,44 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 #mEntrada form .vx{height:44px;align-self:flex-start}
 #mToast{background:${R}!important;color:${B}!important}
 
-/* celular: control de carrera (mismas posiciones y tamaños) */
-#pad{background:${B};color:${K}}
-#pad .pedal{font-family:${T};font-weight:900}
-#pad .pedal em{font-family:${X}}
-#f{background:${R};color:${B}}
-#a{background:${N};color:${K};box-shadow:inset 0 0 0 4px ${K}}
-#a i{background:${R}}
-#centro{color:${K}}
+/* celular: control de carrera, blanco y rojo con pedales */
+#pad{background:${B};color:${K};grid-template-columns:2.9fr minmax(130px,1.35fr) 3.9fr!important}
+#pad.zurdo{grid-template-columns:3.9fr minmax(130px,1.35fr) 2.9fr!important}
+#pad .pedal{display:block;background:#f4f4f6;font-family:${T};font-weight:900;overflow:hidden}
+.forma,.cara{position:absolute;pointer-events:none;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+#f .forma{left:9%;right:9%;top:16%;bottom:6%;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M13 0H87Q93 0 93.500 6L100 92Q100 100 92 100H8Q0 100 0 92L6.500 6Q7 0 13 0Z'/%3E%3C/svg%3E")}
+#a .forma{left:6%;right:6%;top:13%;bottom:3%;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M22 0H78Q84 0 85 6L100 92Q101 100 92 100H8Q-1 100 0 92L15 6Q16 0 22 0Z'/%3E%3C/svg%3E")}
+.forma{background:${K}}.cara{inset:5px;background:${B}}
+#f .cara{background:${R}}
+#pad .pedal i{opacity:1;background:#f3bcc1}#pad #f i{background:#8f0712}
+.cara::before,.cara::after{content:'';position:absolute;left:30%;right:30%;height:8px;border-radius:4px;background:currentColor;opacity:.18;z-index:1}
+.cara::before{top:7%}.cara::after{bottom:7%}
+.letras{position:absolute;inset:16% 0 3%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#f .letras{color:${B}}#a .letras{color:${K}}#f .cara{color:${B}}#a .cara{color:${K}}
+.letras span{font-size:clamp(18px,6vmin,28px)}#pad .letras b{font-size:clamp(38px,15vmin,72px);line-height:1.05}#pad #f .letras b{font-size:clamp(32px,12vmin,52px)}
+#pad .letras em{font:700 13px ${X};font-style:normal;padding:0}
+#drs{position:absolute;left:8%;right:8%;top:2%;height:9%;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#d5d5da;color:#55565f;font:800 clamp(13px,4.4vmin,18px) ${X};pointer-events:none}
+#drs.listo{background:${K};color:${B};border-bottom:5px solid ${R}}#drs.activo{background:#0a9d45;color:#fff}
+#centro{color:${K};position:relative;text-align:center}
+#centro::before{content:'';height:8px;flex:none;background:repeating-conic-gradient(${K} 0 25%,${B} 0 50%) 0 0/8px 8px}
+#cstat{line-height:1.15}#cstat:empty{display:none}
 #pad #centro button{font-family:${X};background:${K};color:${B}}
-#pad #centro #o{background:${RO}!important}#pad #centro #b{background:${R}!important}
-#pad #centro #q{background:#3A3A40}#pad #centro #r{background:${K}!important}
+#pad #centro #go{background:#f4f4f6;color:${K};border-bottom:5px solid ${R};padding:6px 8px;font-size:13px}
+.barra{display:block;position:relative;height:18px;margin:12px 4px 10px;border-radius:9px;background:#d9d9de}
+.barra::before{content:'';position:absolute;left:50%;top:-9px;width:3px;margin-left:-1.5px;height:36px;background:${K}}
+#punto{position:absolute;left:50%;top:-1px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${R};border:3px solid ${B};box-shadow:0 1px 4px #0006;display:none}
+#giro{display:block;font-size:12px;color:${R};min-height:15px}
+#datos{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f4f4f6;border-bottom:5px solid ${R};border-radius:12px;font-family:${T};font-weight:900;line-height:1}
+#datos small{font:700 11px ${X};color:#6b6c75}#datos strong{font-size:clamp(28px,12vmin,54px)}#datos #cVel{color:${R};font-size:clamp(28px,11vmin,42px);border-top:2px solid ${R};margin-top:4px;padding-top:4px;min-width:60%}
+#pad #centro select{width:100%;font-size:14px;padding:4px}
+#centro summary{font-size:12px}
+#centro details[open]{position:absolute;left:0;right:0;bottom:64px;max-height:75%;overflow:auto;background:${B};border:2px solid ${K};border-radius:12px;padding:8px;z-index:5}
+#pad #centro #r{background:${K}!important;padding:10px 6px;font-size:14px}
 #pad #centro button.on,#pad #centro button.si{outline:3px solid ${R}}
+
+/* calibración: mismos colores que el resto */
+#calibra,#mCal{background:${B};color:${K}}#mando #mCal #mCentrar{background:${R};color:${B}}
+#calibra .riel{background:#d9d9de}#calibra .ok{color:#146C3A}#calibra button{background:${N};color:${K};border:2px solid ${L}}#calibra button.sig{background:${R};border-color:${R};color:${B}}
 
 #carga{display:none}
 @keyframes vxEntra{from{opacity:0;clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:translateX(-14px)}to{clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}}

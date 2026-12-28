@@ -44,3 +44,22 @@ for(const id in ICONOS){const b=$(id);if(!b)continue;b.insertAdjacentHTML('after
   b.addEventListener('pointerenter',()=>{if(son)son.tic()});
   console.assert(b.classList.contains('op'),'menú: '+id+' sin estilo')}
 })();
+
+// sin desplazamiento: columnas y tarjetas cuando la ventana da; si es muy chica se puede desplazar
+{const c=document.createElement('style');c.textContent=`
+html body #p-rapida label{margin:0;min-height:0;padding:4px 0}html body #p-rapida select{padding:5px 10px}html body #p-rapida h2{margin:0 0 6px}html body #p-rapida .pie{margin-top:8px}
+@media (min-width:1100px) and (min-height:560px){
+html body #p-rapida #miAuto{position:fixed;right:24px;top:24px;width:min(720px,calc(92vw - 560px));display:grid!important;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;align-items:center;background:#fffffff0;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0004}
+html body #p-rapida #miAuto>:not(canvas){grid-column:1/-1}
+html body #p-rapida #miPiloto{grid-area:1/1;width:104px;height:200px}
+html body #p-rapida #miVista{grid-area:1/2;width:100%;height:auto;aspect-ratio:520/270}}
+@media (min-width:900px){
+html body #p-ajustes.activa{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;width:min(940px,100%);align-content:start;background:#fffffff2;border-radius:14px;padding:14px 20px}
+html body #p-ajustes>:not(label),html body #mezcla>div:last-child{grid-column:1/-1}
+html body #mezcla{grid-template-columns:1fr 1fr;column-gap:32px}}
+html body #p-ajustes:has(#mezcla:not([hidden]))>label{display:none}
+@media (min-width:1100px){
+html body #perso{grid-template-columns:minmax(0,1fr) minmax(0,720px)}
+html body #perso .filas{grid-template-columns:1fr 1fr}
+html body #perso .f{grid-template-columns:minmax(0,104px) 32px minmax(0,1fr) 32px}}`;
+document.head.append(c)}

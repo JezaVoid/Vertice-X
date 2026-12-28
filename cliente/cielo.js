@@ -32,7 +32,7 @@ nubes.frustumCulled=false;S.add(nubes);
 
 // ----- noche: estrellas, luna, postes y faros, sin luces reales -----
 const noche=new THREE.Group();noche.name='noche';S.add(noche);
-const cielito=new THREE.Group();noche.add(cielito);
+const cielito=new THREE.Group();noche.add(cielito);window.cieloTapado=s=>{cielito.visible=!s};
 const p=[];for(let n=0;n<600;n++){const a=azar()*Math.PI*2,y=.08+azar()*.9,r=Math.sqrt(1-y*y);p.push(Math.cos(a)*r*700,y*700,Math.sin(a)*r*700)}
 const gE=new THREE.BufferGeometry();gE.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
 const estrellas=new THREE.Points(gE,new THREE.PointsMaterial({color:'#ffffff',size:1.6,sizeAttenuation:false,fog:false}));estrellas.frustumCulled=false;cielito.add(estrellas);
@@ -41,13 +41,41 @@ const postes=[],focos2=[],charcos=[],paso2=Math.max(4,Math.round(34/paso));
 for(let i=0;i<N;i+=paso2){const lado2=(i/paso2)%2?1:-1,x=pts[i].x+lat[i].x*lado2*14,z=pts[i].z+lat[i].z*lado2*14;
   if(separacion(x,z)>12){postes.push({x,y:4.5,z,i});focos2.push({x:x-lat[i].x*lado2*.8,y:9,z:z-lat[i].z*lado2*.8,i})}
   charcos.push({x:pts[i].x+lat[i].x*lado2*3,y:altura(pts[i].x,pts[i].z,i)-relieve(pts[i].x+lat[i].x*lado2*3,pts[i].z+lat[i].z*lado2*3)+.09,z:pts[i].z+lat[i].z*lado2*3})}
-const brillo=(c,op)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false});
-const lamparas=[...sembrar(new THREE.BoxGeometry(.25,9,.25),mat('#3a4150'),postes),...sembrar(new THREE.SphereGeometry(.85,8,6),new THREE.MeshBasicMaterial({color:'#fff1b8'}),focos2),
-  ...sembrar(new THREE.CircleGeometry(8,14).rotateX(-Math.PI/2),brillo('#ffdc8a',.2),charcos)];
+// halos y manchas de luz: texturas difuminadas, sin luces reales
+const textura=(w,h,alfa)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const k=c.getContext('2d'),d=k.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=(y*w+x)*4;d.data[n]=d.data[n+1]=d.data[n+2]=255;d.data[n+3]=255*Math.max(0,Math.min(1,alfa((x+.5)/w,(y+.5)/h)))}
+  k.putImageData(d,0,0);return new THREE.CanvasTexture(c)};
+const redondo=textura(64,64,(u,v)=>{const r=Math.hypot(u-.5,v-.5)*2,a=Math.max(0,1-r);return a*a*.85+(r<.22?.6*(1-r/.22):0)});
+const brillo=(c,op,map=redondo)=>new THREE.MeshBasicMaterial({color:c,map,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false});
+const punto=(c,op,tam)=>{const m=new THREE.PointsMaterial({color:c,map:redondo,size:tam,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false});m.userData.tam=tam;return m};
+const puntos=(lista,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lista.flat(),3));return new THREE.Points(g,m)};
+const mCharco=brillo('#ffcf7a',.3);
+const lamparas=[...sembrar(new THREE.BoxGeometry(.25,9,.25),mat('#3a4150'),postes),...sembrar(new THREE.BoxGeometry(1.1,.3,1.1),mat('#2b303b'),focos2.map(f=>({...f,y:9.4}))),
+  ...sembrar(new THREE.SphereGeometry(.42,8,6),new THREE.MeshBasicMaterial({color:'#fff6d0'}),focos2),...sembrar(new THREE.PlaneGeometry(18,18).rotateX(-Math.PI/2),mCharco,charcos)];
 for(const m of lamparas){noche.add(m);m.castShadow=m.receiveShadow=false}
-const gHaz=new THREE.BufferGeometry();gHaz.setAttribute('position',new THREE.Float32BufferAttribute([-.8,.08,3.2,.8,.08,3.2,3,.08,15,-.8,.08,3.2,3,.08,15,-3,.08,15],3));
-const mHaz=brillo('#fff3c4',.16);mHaz.side=THREE.DoubleSide;
-function faros(si){for(const a of autos){let h=a.g.userData.haz;if(!h){h=a.g.userData.haz=new THREE.Mesh(gHaz,mHaz);a.g.add(h)}h.visible=si}}
+const mFarol=punto('#ffd68a',.75,7),halos=puntos(focos2.map(f=>[f.x,f.y,f.z]),mFarol);halos.frustumCulled=false;noche.add(halos);
+
+// haz sobre la pista: se abre y se desvanece, con los bordes suaves
+const gHaz=new THREE.PlaneGeometry(8,13).rotateX(-Math.PI/2).translate(0,.08,9.4);
+const mHaz=brillo('#fff0c0',.45,textura(64,128,(u,v)=>{const t=v,a=Math.max(0,1-Math.abs(u-.5)/(.13+.37*t));return a*a*(3-2*a)*Math.pow(1-t,1.3)*Math.min(1,t*7)}));
+const mFrente=punto('#fff4d6',.9,1.3),mCola=punto('#ff2a1f',.9,1.35),mFrena=punto('#ff3b25',1,2.3),mRojo=brillo('#ff2a1f',.32),mBlanco=brillo('#fff0c0',.18);
+const gReflejo=new THREE.PlaneGeometry(1.8,6).rotateX(-Math.PI/2);
+function luces(a){
+  const c=a.c,abierto=Math.abs(a.stop.position.y-.62)<.01;let zf=2;
+  for(const m of c.children)if(m.isMesh&&m!==a.llama){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();zf=Math.max(zf,m.geometry.boundingBox.max.z+m.position.z)}
+  const z=a.stop.position.z-.3,y=a.stop.position.y,x=abierto?.3:.62,g=new THREE.Group();
+  const frente=puntos([[-x,.55,zf+.1],[x,.55,zf+.1]],mFrente),cola=puntos(abierto?[[0,y,z]]:[[-x,y,z],[x,y,z]],mCola);
+  g.add(frente,cola);g.userData.cola=cola;g.userData.z=z;c.add(g);return g;
+}
+function faros(si){const agua=si&&!!S3.lluvia;
+  for(const a of autos){
+    let h=a.g.userData.haz;if(!h){h=a.g.userData.haz=new THREE.Mesh(gHaz,mHaz);a.g.add(h)}h.visible=si;
+    let l=a.c.userData.luces;if(!l){if(!si)continue;l=a.c.userData.luces=luces(a)}l.visible=si;
+    l.userData.cola.material=a.stop.material.color.r>.5?mFrena:mCola;
+    let r=a.g.userData.reflejo;if(!r){if(!agua)continue;r=a.g.userData.reflejo=new THREE.Group();
+      const atras=new THREE.Mesh(gReflejo,mRojo),delante=new THREE.Mesh(gReflejo,mBlanco);atras.position.set(0,.07,l.userData.z-2.6);delante.position.set(0,.07,5.4);r.add(atras,delante);a.g.add(r)}
+    r.visible=agua;
+  }}
 
 // la llama clima.js, que decide qué hora toca
 function aplica(hora){
@@ -67,6 +95,8 @@ window.aplicaHora=aplica;window.tinteNubes=()=>nubeM.color.copy(u.nubeC.value);
 const dibujaAntes=dibuja;
 window.dibuja=(p2,dt,orden,rect)=>{
   faros(noche.visible);
+  if(noche.visible){const v=rect?rect[3]:1; // en pantalla dividida los halos se achican con la vista
+    for(const m of [mFarol,mFrente,mCola,mFrena])m.size=m.userData.tam*v;mCharco.opacity=S3.lluvia?.45:.3}
   cielito.position.copy(p2.cam.position);nubes.position.set(p2.cam.position.x,0,p2.cam.position.z);nubes.rotation.y+=dt*.004;
   dibujaAntes(p2,dt,orden,rect);
 };

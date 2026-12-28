@@ -99,10 +99,10 @@ function dibuja3d(){
   const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo():(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
   if(clave!==puesto){puesto=clave;
-    if(obj){escena.remove(obj);if(obj.userData.deAuto)obj.traverse(o=>{if(o.geometry)o.geometry.dispose()});else liberaPiloto(obj)}
+    if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
     obj=esAuto?construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()).g:tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
-  if(w&&h){r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
+  if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
   if(esAuto){if(performance.now()>quieto)giro+=.008;const lejos=Math.max(1,1.25/camara.aspect);
     camara.position.set(Math.sin(giro)*9.4*lejos*zoom,3*zoom,Math.cos(giro)*9.4*lejos*zoom);camara.lookAt(0,.55,0)}
   else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);camara.position.z*=zoom}

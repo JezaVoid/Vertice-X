@@ -134,13 +134,16 @@ const pausaEl=nuevoEl('div',{id:'pausa'},nuevoEl('section',{className:'pant'},nu
 const bPausa=boton('Pausa (Esc)','',()=>pausar(true),'bPausa');
 document.body.append(bPausa,pausaEl);
 function pausar(si){
-  pausado=si;pausaEl.style.display=si?'flex':'none';$('pSala').style.display=nJug>1?'':'none';
+  const antes=pausado;pausado=si;pausaEl.style.display=si?'flex':'none';$('pSala').style.display=nJug>1?'':'none';
   if(au){si?au.suspend():au.resume()}
   if(si){for(const k in keys)keys[k]=0;for(const a of autos)if(a.ult)a.ult.derrapa=a.ult.piano=false}
+  window.alPausar?.(si,antes); // en línea se avisa al servidor
 }
+window.pausar=pausar;
 function salirA(n){pausar(false);pant=n;guarda('pantalla',n);menu();pintaSala();avisaEstado()}
 const simularBase=simular;
-window.simular=dt=>{if(!pausado)simularBase(dt)};
+// en línea la pausa solo tapa mi pantalla: la carrera sigue
+window.simular=dt=>{if(!pausado||window.enLineaCarrera?.())simularBase(dt)};
 
 // ----- teclado -----
 const enCarrera=()=>fase==='intro'||fase==='luces'||fase==='carrera';

@@ -57,20 +57,16 @@ function cierra(){
   const premios=[];
   const conVuelta=orden.filter(a=>a.mejor);
   if(conVuelta.length){const a=conVuelta.reduce((x,y)=>y.mejor<x.mejor?y:x);premios.push(['Vuelta perfecta',a,fmt(a.mejor)])}
-  const sube=orden.map((a,pos)=>({a,g:salida[idx(a)]-(pos+1)})).reduce((x,y)=>y.g>x.g?y:x);
-  if(sube.g>0)premios.push(['Mejor remontada',sube.a,'+'+sube.g+(sube.g===1?' puesto':' puestos')]);
+  for(const[t,i,d]of S3.premios(orden.map(idx)))premios.push([t,autos[i],d]);
+  pon(sessionStorage,'ultimoOrden',orden.map(idx)); // para la parrilla invertida
   const limpio=orden.filter(a=>a.fin!==null).sort((a,b)=>a.sanciones.length-b.sanciones.length||golpes[idx(a)]-golpes[idx(b)])[0];
   if(limpio)premios.push(['Piloto más limpio',limpio,golpes[idx(limpio)]+' golpes, '+limpio.sanciones.length+(limpio.sanciones.length===1?' sanción':' sanciones')]);
-  // tu rival: el piloto del juego que más tiempo anduvo cerca de ti
-  const rivales=[],duelos=lee(localStorage,'duelos')||{};
+  // tu rival: quien más tiempo anduvo cerca de ti en esta carrera
+  const rivales=[];
   for(let i=0;i<nJug;i++){
     let k=-1;for(let r=nJug;r<autos.length;r++)if(cerca[i][r]>(k<0?0:cerca[i][k]))k=r;
-    if(k<0||nJug>1){rivales[i]=null;continue} // con amigos manda el marcador entre ustedes
-    const de=quien(i).toLowerCase(),d=duelos[de]||(duelos[de]={}),m=d[NOMBRES[k]]||(d[NOMBRES[k]]=[0,0]);
-    m[orden.indexOf(J[i].a)<orden.indexOf(autos[k])?0:1]++;
-    rivales[i]='Tu rival: '+NOMBRES[k]+'. Van '+m[0]+' a '+m[1];
+    rivales[i]=k<0||nJug>1?null:'Tu rival: '+NOMBRES[k]+'. '+(orden.indexOf(J[i].a)<orden.indexOf(autos[k])?'Le ganaste':'Te ganó'); // con amigos manda el marcador entre ustedes
   }
-  pon(localStorage,'duelos',duelos);
   if(window.anotaRitmo)anotaRitmo(orden);
   hecho={premios:premios.map(([t,a,d])=>[t,n(a),d,a]),rivales};
   if(torneo&&torneo.activo&&torneo.suma<=torneo.r){
@@ -104,6 +100,9 @@ function arranca(elegidas){
   pon(sessionStorage,'torneo',torneo);
   $('vueltas').value='2';viaja(torneo.pistas[0],'resumen');
 }
+// el torneo conserva los mismos competidores en sus 3 carreras
+window.nombresTorneo=()=>{if(!torneo)return null;if(!torneo.nombres){torneo.nombres=nombresNuevos();pon(sessionStorage,'torneo',torneo)}return torneo.nombres};
+if(torneo&&torneo.nombres)ponNombres(torneo.nombres);
 const quiereTorneo=()=>nJug>1&&$('modoFiesta').value==='1'&&!torneo;
 const valido_=g=>!!g&&g.v===1&&g.nJug>1&&g.nJug<=4&&g.torneo&&g.torneo.r<3&&Array.isArray(g.torneo.pts)&&Array.isArray(g.torneo.pistas)&&g.torneo.pistas.length===3&&Array.isArray(g.autos)&&Array.isArray(g.estilos);
 const guardado=()=>{const g=lee(localStorage,'torneoGuardado');return valido_(g)?(completa(g.torneo),g):null};
@@ -150,6 +149,22 @@ window.premiosEnResultados=()=>{
   if(reto)extra.append(nuevo('div',{textContent:textoReto()}));
   $('res').append(extra);
 };
+
+// ----- reglas de sala (modo local) -----
+const REGLAS=[['inv','Parrilla invertida'],['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
+const elegidas=lee(localStorage,'reglas')||{};
+const cajaReglas=nuevo('div',{id:'reglasLocal'});cajaReglas.style.cssText='display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;font-size:14px;background:#fff;color:#17171A;border-radius:10px;padding:8px 12px;margin:6px 0';
+cajaReglas.append(nuevo('b',{textContent:'Reglas:'}),...REGLAS.map(([id,texto])=>{const c=nuevo('input',{type:'checkbox',id:'regla_'+id,checked:!!elegidas[id]});
+  c.onchange=()=>{elegidas[id]=c.checked;pon(localStorage,'reglas',elegidas)};return nuevo('label',{},texto+' ',c)}));
+antes($('p-resumen'),cajaReglas);
+// no valen en línea, en el campeonato ni en el reto del día
+window.reglasLocales=()=>S3.sinImpulso||enCamp()?null:elegidas;
+window.reglasParrilla=()=>{
+  const r=window.reglasLocales();S3.sinDRS=!!(r&&r.sinDrs);
+  const o=r&&r.inv&&lee(sessionStorage,'ultimoOrden');
+  if(o&&o.length===autos.length){PARRILLA.splice(0,PARRILLA.length,...[...o].reverse());S3.alinear();for(const a of autos)colocar(a)}
+};
+setInterval(()=>cajaReglas.style.display=enCamp()||S3.sinImpulso?'none':'flex',500);
 
 // ----- 4. reto del día -----
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
