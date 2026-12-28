@@ -46,7 +46,8 @@ function recorta(p){
   // la niebla llega justo hasta donde se dibuja: lo lejano aparece poco a poco, no de golpe
   const lejos=Math.min(nieblaLejos,window.topeNiebla||Infinity,[400,520,700][q]*ligero);S.fog.far=lejos;
   for(const e of lejanos){const d=p.distanceTo(e.c)-e.r,v=e.o.userData.lejos;const h=e.o.userData.hasta; // brazos y banderas del público: solo de cerca y nunca con 3 o 4 pantallas
-    e.o.visible=d<lejos&&(!e.menor||q>0&&d<adorno)&&(!h||q>0&&nJug<3&&d<h);if(v)e.o.geometry=v[nivelLejos(e.o.userData.corte?.[nJug>2?1:0]??70,d)]}
+    e.o.visible=d<lejos&&(!e.menor||q>0&&d<adorno)&&(!h||q>0&&nJug<3&&d<h);if(v){const L=nivelLejos(e.o.userData.corte?.[nJug>2?1:0]??70,d),mt=e.o.userData.materiales;e.o.geometry=nJug>1&&e.o.userData.dividida||v[L];if(mt)e.o.material=mt[L]}
+    if(e.o.userData.n)e.o.count=nJug>1?Math.round(e.o.userData.n*e.o.userData.queda):e.o.userData.n}
 }
 // autos lejanos: sin las piezas pequeñas
 const piezasAuto=new Map();
@@ -131,12 +132,26 @@ function simple(a){
 }
 window.preparaAutoLejano=simple;
 window.cintasPista=cintas;
+// humo y chispas: un dibujo por color y forma en vez de uno por cubito (se ve igual)
+const lotes=new Map();
+function juntaParticulas(){
+  for(const l of lotes.values())l.count=0;
+  for(const {m} of parts){
+    const viva=m.position.y>-5;m.visible=false; // las que están sin usar esperan bajo el suelo
+    if(!viva)continue;
+    const k=m.geometry.uuid+m.material.uuid;let l=lotes.get(k);
+    if(!l){l=new THREE.InstancedMesh(m.geometry,m.material.clone(),parts.length);l.count=0;l.frustumCulled=false;S.add(l);lotes.set(k,l)}
+    m.updateMatrix();l.setMatrixAt(l.count++,m.matrix);
+  }
+  for(const l of lotes.values()){l.visible=l.count>0;l.instanceMatrix.needsUpdate=true}
+}
+// fuera del dibujo del juego (fotos, precarga) quedan como antes
+function sueltaParticulas(){for(const l of lotes.values())l.visible=false;for(const {m} of parts)m.visible=m.position.y>-5}
 const dibujaBase=dibuja;
 window.dibuja=(p,dt,orden,rect)=>{
   const c=p.cam.position,corte=nJug>2||nivel>1?50:85;
   recorta(c);
-  // partículas sin usar esperan bajo el suelo: no se mandan a dibujar
-  for(const o of parts)o.m.visible=o.m.position.y>-5;
+  juntaParticulas();
   for(const a of autos){const d=c.distanceTo(a.p),ver=a===p.a||d<corte;for(const o of chicas(a))o.visible=ver;a.g.visible=a===p.a||d<(nJug>2?300:420);if(a.fino)a.fino.visible=ver} // con 3 o 4 pantallas, el disco solo al frenar
   const cambiados=[];
   if(fase==='carrera'||fase==='luces')for(const a of autos){
@@ -152,6 +167,7 @@ window.dibuja=(p,dt,orden,rect)=>{
     a.g.visible=false;cambiados.push([a,s]);
   }
   dibujaBase(p,dt,orden,rect);
+  sueltaParticulas();
   for(const [a,s] of cambiados){a.g.visible=true;s.m.visible=false}
 };
 // el minimapa no necesita redibujarse en cada cuadro
@@ -195,6 +211,18 @@ window.dibuja=(p,dt,orden,rect)=>{
   if(pendiente!==null){const antesR=R.getPixelRatio();R.setPixelRatio(antesR*pendiente/puesta);escala=puesta=pendiente;pendiente=null;onresize()}
   dibujaQuieta(p,dt,orden,rect);
 };
+// ----- nivel de Gráficos recomendado (solo se sugiere; no cambia lo que la persona eligió) -----
+// 0 Bajos, 1 Medios, 2 Altos. Primero por el equipo; después de correr mandan los FPS reales.
+function recomiendaGraf(gpu,nucleos,memoria,fps,q){
+  const base=/swiftshader|llvmpipe|basic render/i.test(gpu)||nucleos<=2||memoria<=2?0:/intel(?!.*\barc\b)|mali|adreno|powervr/i.test(gpu)||nucleos<=4||memoria<=4?1:2;
+  return!fps?base:fps<45?Math.max(0,q-1):fps>=57?Math.max(base,q):q;
+}
+let equipo=1;
+try{const gl=R.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');
+  equipo=recomiendaGraf(String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)),navigator.hardwareConcurrency||4,navigator.deviceMemory||8)}catch(e){}
+function marcaGraf(q){for(const o of $('graf').options){o.dataset.n=o.dataset.n||o.textContent;o.textContent=o.dataset.n+(+o.value===q?' (recomendado para tu equipo)':'')}}
+// shortcut: se guarda solo la última carrera (con 1 a 4 pantallas), guardar una por número de jugadores si la sugerencia salta mucho
+try{const v=localStorage.getItem('recGraf');marcaGraf(v===null?equipo:+v)}catch(e){marcaGraf(equipo)}
 let antes=0,n=0,suma=0,enCarrera=[],enMenu=[],muyLento=0,probado=false,faseAntes=fase;
 function mide(t){
   requestAnimationFrame(mide);
@@ -206,6 +234,9 @@ function mide(t){
     if(corria&&(fase==='fin'||fase==='menu')&&enCarrera.length>5){
       const media=enCarrera.reduce((x,y)=>x+y,0)/enCarrera.length,nuevo=media<45?Math.min(3,nivel+1):media>57?Math.max(0,nivel-1):nivel;
       enCarrera=[];
+      const rec=recomiendaGraf('',8,8,nivel?Math.min(media,44):media,+$('graf').value||0);
+      // con FPS de sobra no se baja de lo que sugiere el equipo
+      const fin=media>=57&&!nivel?Math.max(rec,equipo):rec;marcaGraf(fin);try{localStorage.setItem('recGraf',fin)}catch(e){}
       if(auto.checked&&(nuevo!==nivel||escala<1)){const sube=nuevo<nivel;nivel=nuevo;escala=1;aplica();avisa(sube?'Gráficos mejorados para la siguiente carrera':'Gráficos ajustados para la siguiente carrera')}
     }
   }
@@ -213,11 +244,12 @@ function mide(t){
   const f=Math.round(1000*n/suma);n=suma=0;
   const ms=window.pingLinea&&window.pingLinea();
   cont.textContent=f+' FPS'+(ms!==null&&ms!==undefined?' · ping '+ms+' ms':'')+(window.rutaControl?' · control: '+window.rutaControl:'')+(nivel?' · ahorro '+nivel:'');
+  if(fase==='carrera')enCarrera.push(f);
   if(!auto.checked)return;
   // prueba corta al abrir el juego, antes de la primera carrera
-  if(!probado&&fase==='menu'){enMenu.push(f);if(enMenu.length===4){probado=true;const m=(enMenu[1]+enMenu[2]+enMenu[3])/3;if(m<35){nivel=m<22?2:1;aplica();avisa('Gráficos ajustados a esta computadora')}}return}
+  if(!probado&&fase==='menu'){enMenu.push(f);if(enMenu.length===4){probado=true;const m=(enMenu[1]+enMenu[2]+enMenu[3])/3;if(m<35){marcaGraf(0);nivel=m<22?2:1;aplica();avisa('Gráficos ajustados a esta computadora')}}return}
   if(fase!=='carrera'){muyLento=0;return}
-  probado=true;enCarrera.push(f);
+  probado=true;
   detalle=Math.max(.7,Math.min(1,detalle+(f<45?-.02:f>57?.01:0)));
   // la resolución es lo último que baja, poco a poco. En Automática nunca por debajo de la
   // normal de la pantalla; en Rendimiento, solo en caso extremo

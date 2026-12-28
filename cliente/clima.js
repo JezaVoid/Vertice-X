@@ -38,13 +38,14 @@ function aplica(){
     if(t.clima==='niebla'){u.alto.value.lerp(u.bajo.value,.75);S.fog.near=12;window.topeNiebla=210}
     if(S.background&&S.background.isColor)S.background.copy(S.fog.color);
     u.nube.value=nube;sol.intensity*=sol_;asfaltoM.color.multiplyScalar(asfalto);
-    tinteNubes();window.tinteHorizonte&&tinteHorizonte();
+    u.cubre.value=t.clima==='niebla'?0:1;if(t.clima==='niebla')u.velo.value*=.35; // nublado y lluvia: las dos capas
+    window.tinteHorizonte&&tinteHorizonte(t.clima);
   }
   hemiBase=hemi.intensity;
 }
 window.aplicaTiempo=aplica;
 window.textoTiempo=()=>CLIMAS[tiempo.clima]+(HORAS_TXT[tiempo.hora]?', '+HORAS_TXT[tiempo.hora]:'');
-window.sorteaCarrera=()=>{sorteado=sorteaTiempo();aplica()};
+window.sorteaCarrera=()=>{sorteado=sorteaTiempo();sorteaCielo();aplica()};
 const antes=dibuja;
 window.dibuja=(v,dt,orden,rect)=>{
   if(fase==='menu')aplica();

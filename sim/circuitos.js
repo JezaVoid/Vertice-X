@@ -22,6 +22,14 @@ const CIRCUITOS=[
 {nombre:'Ocho de Mie',pais:'Japón',dificultad:5,estilo:'Curvas en S y cruce',texto:'Trazado en ocho: eses encadenadas y un puente que cruza sobre la pista.',escala:1.5,relieve:5,puente:[-355,-72],
  puntos:P('0,0 180,0 262,-22 282,-82 240,-118 190,-102 140,-62 90,-82 50,-132 0,-125 -42,-168 -82,-232 -150,-262 -228,-245 -282,-192 -330,-130 -365,-55 -418,-2 -468,40 -520,25 -600,-20 -690,-35 -725,-95 -668,-135 -560,-115 -420,-85 -300,-58 -215,-28 -150,10 -100,32 -72,4 -40,0')},
 {nombre:'Faldas del Fuji',pais:'Japón',dificultad:3,estilo:'Recta larga y técnico',texto:'Una recta larguísima y un final revirado con una montaña nevada al fondo.',escala:1.4,relieve:8,
- puntos:P('0,0 300,0 620,0 682,-20 688,-72 640,-88 560,-80 500,-120 510,-190 562,-240 562,-312 490,-352 400,-332 350,-270 290,-258 258,-300 200,-292 188,-232 120,-200 40,-240 -40,-252 -72,-212 -48,-170 -100,-148 -170,-172 -222,-120 -202,-42 -130,0')}];
+ puntos:P('0,0 300,0 620,0 682,-20 688,-72 640,-88 560,-80 500,-120 510,-190 562,-240 562,-312 490,-352 400,-332 350,-270 290,-258 258,-300 200,-292 188,-232 120,-200 40,-240 -40,-252 -72,-212 -48,-170 -100,-148 -170,-172 -222,-120 -202,-42 -130,0')},
+{nombre:'Desierto de Sonora',pais:'México',dificultad:2,estilo:'Alta velocidad',texto:'Rectas largas entre sahuaros y cerros rojos, al atardecer.',escala:1.35,relieve:3,
+ puntos:P('0,0 220,0 450,0 590,15 665,80 660,175 585,230 490,228 420,205 360,225 300,265 160,320 20,372 -110,395 -230,372 -268,315 -235,268 -150,258 -95,222 -105,170 -175,150 -290,155 -370,115 -372,45 -310,5 -180,0')},
+{nombre:'Barrancas del Cobre',pais:'México',dificultad:4,estilo:'Horquillas y desniveles',texto:'Cuestas y horquillas entre cañones y pinos de la sierra.',escala:1.45,relieve:15,
+ puntos:P('0,0 150,0 270,0 318,-28 308,-72 250,-85 140,-80 85,-105 85,-145 140,-168 270,-165 325,-188 332,-232 290,-258 180,-255 80,-240 10,-275 -40,-335 -125,-360 -190,-320 -180,-255 -115,-225 -105,-180 -150,-145 -235,-140 -270,-95 -250,-30 -180,0 -100,0')},
+{nombre:'Bahía de Río',pais:'Brasil',dificultad:2,estilo:'Fluido junto al mar',texto:'Curvas suaves entre cerros, playa y palmeras.',escala:1.45,relieve:9,
+ puntos:P('0,0 160,5 290,35 380,100 450,190 535,225 610,190 625,110 575,45 590,-30 650,-90 640,-175 560,-215 460,-190 380,-135 300,-120 220,-160 150,-225 50,-245 -40,-210 -75,-140 -150,-120 -220,-140 -285,-110 -295,-45 -240,-5 -120,-5')},
+{nombre:'Cumbres Alpinas',pais:'Austria',dificultad:3,estilo:'Montaña',texto:'Curvas enlazadas entre picos nevados y casas de madera.',escala:1.45,relieve:14,
+ puntos:P('0,0 170,0 260,25 300,95 270,165 200,190 165,245 195,310 280,335 345,385 330,460 250,485 160,450 90,385 10,365 -60,400 -140,405 -195,355 -175,285 -105,250 -95,185 -150,135 -230,115 -260,55 -215,5 -100,0')}];
 g.CIRCUITOS=CIRCUITOS;
 })(typeof module!=='undefined'?module.exports:window);

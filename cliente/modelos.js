@@ -221,4 +221,40 @@ const torno=(p,pts,m,sz=.72)=>{const o=pieza(new THREE.LatheGeometry(pts.map(q=>
 window.trofeo=()=>{const g=new THREE.Group(),oro=new THREE.MeshPhongMaterial({color:'#e8b422',shininess:120,specular:'#ffffff'});
   torno(g,[[0,0],[.13,0],[.11,.05],[.035,.08],[.03,.18],[.07,.2],[.14,.28],[.16,.42],[.14,.42],[0,.3]],oro,1);
   for(const s of[-1,1]){pieza(new THREE.TorusGeometry(.07,.018,6,14),oro,s*.17,.33,0,g)}return g};
+
+// ----- barniz: un solo reflejo falso, compartido por todos los autos -----
+(function(){
+const c=document.createElement('canvas');c.width=512;c.height=256;const k=c.getContext('2d');
+if(k){const g=k.createLinearGradient(0,0,0,256);[[0,'#000000'],[.34,'#05080e'],[.46,'#3d4c60'],[.485,'#ffffff'],[.5,'#000000'],[1,'#000000']].forEach(p=>g.addColorStop(...p));
+  k.fillStyle=g;k.fillRect(0,0,512,256);k.fillStyle='#ffffffb0';for(const[x,w]of[[20,30],[115,11],[210,45],[345,15],[435,35]])k.fillRect(x,30,w,60)}
+const env=new THREE.CanvasTexture(c);env.mapping=THREE.EquirectangularReflectionMapping;
+const todos=new Set();
+const bajos=()=>$('graf').value==='0'; // en gráficos bajos se apaga
+// en carrera: solo el punto de luz, sin reflejo (cuesta lo mismo que antes)
+function pon(m){
+  const d=m.userData.barniz,si=!bajos();
+  m.shininess=si?55:d.brillo;if(si)m.specular.set('#bbbbbb');else m.specular.copy(d.esp);
+}
+// al personalizar: copia con reflejo, para no tocar los materiales de la carrera
+window.barnizReflejo=g=>{
+  if(bajos())return g;
+  const copia=new Map(),ajenos=new Set([...DE_TODOS,...lisos.values()]);
+  g.traverse(o=>{if(!o.isMesh)return;const con=m=>{const d=m.userData.barniz;if(!d)return m;let n=copia.get(m);
+    if(!n){n=m.clone();n.userData={};n.color.copy(d.color).multiplyScalar(.84);n.shininess=170;n.specular.copy(d.esp);if(d.esp.getHexString()==='777777')n.specular.set('#999999');
+      n.envMap=env;n.combine=THREE.AddOperation;n.reflectivity=.24;copia.set(m,n)}
+    return n};
+    o.material=Array.isArray(o.material)?o.material.map(con):con(o.material)});
+  for(const m of copia.keys())if(!ajenos.has(m))m.dispose();
+  return g;
+};
+function barniza(m){
+  // solo pintura lisa y brillante: ni piezas compartidas (llantas, carbono, cristal), ni calcomanías, ni mate
+  if(todos.has(m)||!m.isMeshPhongMaterial||m.map||m.vertexColors||m.transparent||m.shininess<60||m.specular.getHexString()==='111111'||DE_TODOS.includes(m))return;
+  m.userData.barniz={color:m.color.clone(),brillo:m.shininess,esp:m.specular.clone()};todos.add(m);m.addEventListener('dispose',()=>todos.delete(m));pon(m);
+}
+const antes=window.construirAuto;
+window.construirAuto=function(){const a=antes.apply(this,arguments);a.g.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(barniza)});return a};
+window.barnizCalidad=()=>todos.forEach(pon);
+window.barnizTotal=()=>todos.size;
+})();
 })();

@@ -7,7 +7,7 @@ const nueva=(pista,humano)=>crearCarrera({THREE,pista,azar:azar(),parrilla:[1,2,
 const DT=1/60;
 
 // carreras completas entre los pilotos del juego
-for(let pista=0;pista<15;pista++){
+for(let pista=0;pista<19;pista++){
   const S=nueva(pista,false);S.largar(3,1);let golpes=0,pases=0,orden=null,nan=false;
   for(let n=1;n<=60*420&&!S.autos.every(a=>a.fin!==null);n++){
     S.avanza(DT);
@@ -22,11 +22,11 @@ for(let pista=0;pista<15;pista++){
 
 // parrilla completa de 10: sin autos encimados y todos llegan en las 15 pistas
 {const{N_AUTOS,ESTILOS}=require('./sim/reglas.js'),mal=[];
-  for(let p=0;p<15;p++){const S=crearCarrera({THREE,pista:p,azar:azar(),pilotos:Array.from({length:N_AUTOS},(x,i)=>({estilo:ESTILOS[i],carril:i%2?3:-3}))});
+  for(let p=0;p<19;p++){const S=crearCarrera({THREE,pista:p,azar:azar(),pilotos:Array.from({length:N_AUTOS},(x,i)=>({estilo:ESTILOS[i],carril:i%2?3:-3}))});
     const juntos=S.autos.some(a=>S.autos.some(b=>a!==b&&a.p.distanceTo(b.p)<5));S.largar(1,1);
     for(let n=0;n<60*300&&!S.autos.every(a=>a.fin!==null);n++){S.avanza(DT);S.eventos.length=0}
     if(N_AUTOS!==10||juntos||!S.autos.every(a=>a.fin!==null))mal.push(p)}
-  comprueba(!mal.length,'10 autos salen sin encimarse y todos llegan ('+(mal.join()||'15 pistas')+')')}
+  comprueba(!mal.length,'10 autos salen sin encimarse y todos llegan ('+(mal.join()||'19 pistas')+')')}
 
 // rivales que se adaptan: ajuste pequeño, con tope y sin historial no cambia nada
 {const{factorRitmo}=require('./sim/ia.js');
@@ -131,7 +131,7 @@ console.log('reglas');
   comprueba(gana([2,5,5],()=>0)===5,'gana el más votado');
   comprueba(gana([3,7],n=>n-1)===7&&gana([3,7],()=>0)===3,'el empate se sortea');
   comprueba(gana([4,null,null],n=>n-1)===4,'quien no vota se suma a lo ya votado');
-  comprueba(gana([null,null],n=>n-1)===14,'sin votos sale cualquiera');
+  comprueba(gana([null,null],n=>n-1)===18,'sin votos sale cualquiera');
   const nuevo=()=>{const m=[];const c=R.conecta(o=>m.push(o));return{c,ultimo:q=>[...m].reverse().find(o=>o.t===q)}};
   const a=nuevo(),b=nuevo();a.c.recibe({t:'crear',pista:0,perfil:{}});const code=a.ultimo('sala').code;b.c.recibe({t:'unir',code,perfil:{}});
   a.c.recibe({t:'estado',listo:true,cargado:0});R.tic();comprueba(!a.ultimo('sala').voto,'no se vota hasta que todos estén listos');
@@ -327,7 +327,7 @@ console.log('reglas');
 
   // la pista calculada una sola vez no cambia al correr
   const THREE=require('three'),{crearPista}=require('./sim/pistas.js'),{crearCarrera,ESTILOS}=require('./sim/reglas.js');
-  let iguales=true;for(let n=0;n<15;n++){const d=crearPista(THREE,n),foto=()=>JSON.stringify([d.pts,d.lin,d.off,d.lat,d.vc,d.META,d.N,d.paso,d.cruce]),antesDe=foto();
+  let iguales=true;for(let n=0;n<19;n++){const d=crearPista(THREE,n),foto=()=>JSON.stringify([d.pts,d.lin,d.off,d.lat,d.vc,d.META,d.N,d.paso,d.cruce]),antesDe=foto();
     const S=crearCarrera({THREE,pista:n,datos:d,pilotos:ESTILOS.map((estilo,i)=>({estilo,carril:i%2?3:-3}))});S.largar(1,2);for(let i=0;i<60*40;i++)S.avanza(1/60);iguales=iguales&&foto()===antesDe}
   comprueba(iguales,'correr no modifica los datos guardados de ninguna de las 15 pistas');
 }
@@ -349,3 +349,9 @@ console.log(fallos?`${fallos} pruebas fallaron`:'todas las pruebas pasaron');pro
  for(const[g,tabla]of Object.entries(M.PROB_TIEMPO)){assert.strictEqual(Object.values(tabla).reduce((a,b)=>a+b),100);
    for(const[k,p]of Object.entries(tabla))assert(Math.abs((cuenta[g][k]||0)*100/N-p)<3,g+' '+k);
    console.log('ok '+g+': '+Object.entries(tabla).map(([k,p])=>k+' '+((cuenta[g][k]||0)*100/N).toFixed(1)+'% (pedido '+p+')').join(', '))}}
+
+// nivel de Gráficos recomendado: se prueba la función tal como está en el cliente
+{const s=require('fs').readFileSync(__dirname+'/cliente/rendimiento.js','utf8'),i=s.indexOf('function recomiendaGraf'),r=eval('('+s.slice(i,s.indexOf('\n}',i)+2)+')');
+const casos=[[r('SwiftShader',8,8),0],[r('NVIDIA GeForce RTX 3060',12,8),2],[r('Intel(R) UHD Graphics 620',8,8),1],[r('Intel(R) Arc A750',12,8),2],[r('NVIDIA',2,8),0],
+  [r('',8,8,30,1),0],[r('',8,8,30,0),0],[r('',8,8,50,1),1],[r('',8,8,60,1),2]];
+if(casos.some(([a,b])=>a!==b)){console.error('recomiendaGraf falla',casos);process.exit(1)}console.log('  bien  gráficos recomendados según equipo y FPS')}

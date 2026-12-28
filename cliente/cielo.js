@@ -1,8 +1,8 @@
 // Hora del día y nubes. Todo usa mallas instanciadas o puntos: casi no suma llamadas de dibujo ni luces.
 (function(){
 const hemi=S.children.find(o=>o.isHemisphereLight),u=cielo.material.uniforms;
-u.solC={value:new THREE.Color(1,.85,.55)};u.nubeC={value:new THREE.Color(1,1,1)};
-cielo.material.fragmentShader='uniform vec3 solC;uniform vec3 nubeC;\n'+cielo.material.fragmentShader.replace('vec3(1.),smoothstep','nubeC,smoothstep').replace('vec3(1.,.85,.55)','solC');
+u.solC={value:new THREE.Color(1,.85,.55)};
+cielo.material.fragmentShader='uniform vec3 solC;\n'+cielo.material.fragmentShader.replace('vec3(1.,.85,.55)','solC');
 cielo.material.needsUpdate=true;
 // lo que trae el circuito, para poder volver a ello
 const base={bajo:u.bajo.value.clone(),alto:u.alto.value.clone(),nube:u.nube.value,luz:sol.color.clone(),fuerza:sol.intensity,sol:SOL.clone(),hemi:hemi.intensity,hc:hemi.color.clone(),hs:hemi.groundColor.clone()};
@@ -19,16 +19,26 @@ sel.innerHTML=[['azar','Al azar'],['circuito','Según el circuito'],['amanecer',
 const rot=document.createElement('label');rot.append(document.createTextNode('Hora del día '),sel);$('menu').append(rot);
 try{const x=localStorage.getItem('hora');if(x&&(HORAS[x]||x==='circuito'))sel.value=x}catch(e){}
 
-// ----- nubes con formas distintas: un solo dibujo -----
+// ----- nubes pintadas: dos estilos, en cada carrera sale uno al 50 % -----
 let s=7;const azar=()=>(s=(s*16807)%2147483647)/2147483647;
-const bolas=[];
-for(let n=0;n<22;n++){const a=n/22*Math.PI*2+azar()*.3,r=300+azar()*350,h=130+azar()*90,forma=n%3,largo=forma===0?7:forma===1?4:3,t=14+azar()*12;
-  for(let k=0;k<largo;k++){const d=(k-(largo-1)/2)*t*(forma===1?.75:1.1);
-    bolas.push({x:Math.cos(a)*r-Math.sin(a)*d,y:h+(forma===1?(k%2)*t*.7:azar()*4),z:Math.sin(a)*r+Math.cos(a)*d,sx:t*(forma===2?2:1.1),sy:t*(forma===0?.35:forma===1?.75:.22),sz:t*(forma===2?2:1.1)})}}
-const nubeM=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,fog:false,depthWrite:false});
-const nubes=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),nubeM,bolas.length),o=new THREE.Object3D();
-bolas.forEach((b,n)=>{o.position.set(b.x,b.y,b.z);o.scale.set(b.sx,b.sy,b.sz);o.updateMatrix();nubes.setMatrixAt(n,o.matrix)});
-nubes.frustumCulled=false;S.add(nubes);
+function pintaNubes(estilo){
+  const W=2048,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
+  const fila=g=>H-g/45*H; // grados sobre el horizonte
+  const nube=(x,base,an,al)=>{const t=document.createElement('canvas');t.width=an*2+al*2|0;t.height=al*2.4|0;const q=t.getContext('2d'),b=t.height-4;
+    q.fillStyle='#fff';q.beginPath();
+    for(let i=0;i<7;i++){const f=i/6,r=al*(.28+.55*Math.sin(Math.PI*(f*.8+.1)))*(.8+azar()*.35),cx=t.width/2+(f-.5)*an*.95;q.moveTo(cx+r,b-r*.75);q.arc(cx,b-r*.75,r,0,7)}
+    q.rect(t.width/2-an*.5,b-al*.45,an,al*.45);q.fill();
+    q.globalCompositeOperation='source-atop';const g=q.createLinearGradient(0,b-al*1.2,0,b);g.addColorStop(.45,'rgba(150,170,210,0)');g.addColorStop(1,'rgba(150,170,210,.75)');q.fillStyle=g;q.fillRect(0,0,t.width,t.height);
+    for(const dx of[-W,0,W])k.drawImage(t,x+dx-t.width/2,base-t.height)}; // dobla la orilla: sin costura al girar
+  if(estilo===0)for(let i=0;i<16;i++)nube((i+azar()*.6)*W/16,fila(5+azar()*15),60+azar()*75,24+azar()*22);
+  else{for(let i=0;i<30;i++)nube((i+azar()*.5)*W/30,fila(1+azar()*2),80+azar()*70,26+azar()*40);for(let i=0;i<9;i++)nube((i+azar())*W/9,fila(13+azar()*9),34+azar()*34,12+azar()*9)}
+  const tx=new THREE.CanvasTexture(c);tx.wrapS=THREE.RepeatWrapping;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter; // con mipmaps se ve una raya donde da la vuelta
+  return tx;
+}
+const CIELOS=[pintaNubes(0),pintaNubes(1)];
+// par: en línea, un número que todos comparten para que vean el mismo cielo
+window.sorteaCielo=par=>{const n=par===undefined?(Math.random()<.5?0:1):par%2;u.capa.value=CIELOS[n];u.otra.value=CIELOS[1-n]};
+sorteaCielo();
 
 // ----- noche: estrellas, luna, postes y faros, sin luces reales -----
 const noche=new THREE.Group();noche.name='noche';S.add(noche);
@@ -82,22 +92,22 @@ function aplica(hora){
   const h=HORAS[hora],q=+$('graf').value||0,es=hora==='noche';
   u.bajo.value.set(h?h.bajo:base.bajo);u.alto.value.set(h?h.alto:base.alto);if(q===0)u.alto.value.copy(u.bajo.value).lerp(new THREE.Color(h?h.alto:base.alto),.25);
   u.nube.value=h?h.nube:base.nube;
-  u.solC.value.setRGB(...(h?h.solC:[1,.85,.55]));u.nubeC.value.set(h?h.nubeC:'#ffffff');nubeM.color.copy(u.nubeC.value);nubeM.opacity=es?.45:.85;
+  u.solC.value.setRGB(...(h?h.solC:[1,.85,.55]));u.nubeC.value.set(h?h.nubeC:'#ffffff');u.velo.value=es?.45:1;u.cubre.value=0;
   S.background.copy(u.bajo.value);S.fog.color.copy(u.bajo.value);
   sol.color.set(h?h.luz:base.luz);sol.intensity=h?h.fuerza:base.fuerza;
   if(h)SOL.set(...h.sol).normalize();else SOL.copy(base.sol);
   hemi.intensity=h?h.hemi:base.hemi;hemi.color.set(h?h.hc:base.hc);hemi.groundColor.set(h?h.hs:base.hs);
-  nubes.visible=q>0;noche.visible=es;estrellas.visible=q>0;
+  noche.visible=es;estrellas.visible=q>0;
   window.tinteHorizonte&&tinteHorizonte();
 }
 sel.onchange=()=>{try{localStorage.setItem('hora',sel.value)}catch(e){}};
-window.aplicaHora=aplica;window.tinteNubes=()=>nubeM.color.copy(u.nubeC.value);
+window.aplicaHora=aplica;
 const dibujaAntes=dibuja;
 window.dibuja=(p2,dt,orden,rect)=>{
   faros(noche.visible);
   if(noche.visible){const v=rect?rect[3]:1; // en pantalla dividida los halos se achican con la vista
     for(const m of [mFarol,mFrente,mCola,mFrena])m.size=m.userData.tam*v;mCharco.opacity=S3.lluvia?.45:.3}
-  cielito.position.copy(p2.cam.position);nubes.position.set(p2.cam.position.x,0,p2.cam.position.z);nubes.rotation.y+=dt*.004;
+  cielito.position.copy(p2.cam.position);
   dibujaAntes(p2,dt,orden,rect);
 };
 })();

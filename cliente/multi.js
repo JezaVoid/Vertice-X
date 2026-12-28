@@ -88,7 +88,7 @@ try{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio
   e.add(new THREE.HemisphereLight('#e8f0ff','#556',1));const sol=new THREE.DirectionalLight('#fff',.7);sol.position.set(4,6,3);e.add(sol);const atras=new THREE.DirectionalLight('#ffffff',.3);atras.position.set(-3,3,-4);e.add(atras);mini={r,e,c}}catch(e){}
 function previa(lienzo,[mo,co],giro,est,w=240,h=130,d=9.6){
   if(!mini||!lienzo)return;
-  const k=mo+'/'+co+'/'+(est||[]).join(),m=modelos[k]||(modelos[k]=construirAuto(mo,PINTURAS[co],1,est).g);
+  const k=mo+'/'+co+'/'+(est||[]).join(),m=modelos[k]||(modelos[k]=ligero(()=>construirAuto(mo,PINTURAS[co],1,est).g));
   const otro=w!==240||h!==130,mide=(a,b)=>{mini.r.setSize(a,b,false);mini.c.aspect=a/b;mini.c.updateProjectionMatrix()};if(otro)mide(w,h);
   mini.e.add(m);mini.c.position.set(Math.sin(giro)*d,d*.31,Math.cos(giro)*d+.4);mini.c.lookAt(0,.55,.4);mini.r.render(mini.e,mini.c);mini.e.remove(m);
   copiaNitida(lienzo,w,h);if(otro)mide(240,130);

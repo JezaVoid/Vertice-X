@@ -161,7 +161,7 @@ function arranca(d){
   if(carrera)termina();
   quitaFlechas();
   resultado=null;S3.sinImpulso=true;S3.apaga=d.apaga;S3.solo=S3.sinChoques=!!d.clasif;S3.sinDRS=!!d.sinDrs;
-  window.tiempoFijo=d.tiempo||{clima:'soleado',hora:'circuito'};aplicaTiempo(); // el mismo sorteo para todos
+  window.tiempoFijo=d.tiempo||{clima:'soleado',hora:'circuito'};aplicaTiempo();sorteaCielo(Math.floor(d.apaga/1000)); // el mismo sorteo para todos
   nivel=d.dif;total=d.vueltas;parrilla();
   // nombres y autos van por puesto en el servidor, para que todos vean lo mismo
   const variado=sala.jugadores.some(j=>j&&MODELOS[j.auto[0]]&&MODELOS[j.auto[0]].cat!==0);

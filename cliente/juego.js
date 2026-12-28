@@ -24,6 +24,7 @@ function resolucion(q){
 try{$('nitidez').value=localStorage.getItem('nitidez')||'auto'}catch(e){}
 function calidad(){
   let q=+$('graf').value||0;try{localStorage.setItem('graf',q)}catch(e){}
+  window.barnizCalidad&&barnizCalidad();
   for(const o of detalles)o.visible=q>0; // brazos y banderas del público: los decide la distancia (rendimiento.js)
   if(!R.shadowMap)return;
   // con pantalla dividida se ahorra trabajo (salvo en calidad alta)
@@ -40,12 +41,6 @@ menu();
 const fmt=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');
 if(!directo)mostrar('portada');
 const DT=1/60;let acumulado=0,c={a:0,f:0,s:0};
-function frenoAyuda(a,f){
-  // Experto nunca la lleva, Fácil siempre; Normal sigue el ajuste de la computadora
-  if(a.ay===2||(a.ay!==0&&!$('ayuda').checked))return f;
-  let need=999;for(let k=0;k<30;k+=3){const j=(a.i+k)%N;need=Math.min(need,Math.sqrt((vc[j]*(S3.lluvia?.85:1))**2+(S3.lluvia?30:44)*k*paso))}
-  return a.v>need+3?Math.max(f,Math.min(.7,(a.v-need)/15)):f;
-}
 function mandoDe(p,dt){
   const r=remotos[p.i],solo=nJug===1,hueco=Date.now()-r.t,cel=hueco<900;
   let tk=0,freno=0,gasTecla=false;
@@ -58,7 +53,7 @@ function mandoDe(p,dt){
     // celular desconectado: el auto no acelera, frena y sigue su carril
     return{a:0,f:p.a.v>1?.5:0,s:ia(S3,p.a).s,manual:true};
   }
-  const f=frenoAyuda(p.a,freno||(cel?r.f:0)),manual=cel?!!r.m:!(solo&&$('auto').checked);
+  const f=freno||(cel?r.f:0),manual=cel?!!r.m:!(solo&&$('auto').checked);
   const gas=gasTecla?1:cel?r.a||0:0;
   const q=cel?r.q:0,v=cel?r.r:0;
   // dos toques rápidos al acelerador (menos de 0,4 s) abren el modo recta; la física lo cierra fuera de la recta o al frenar

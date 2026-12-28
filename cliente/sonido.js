@@ -10,6 +10,8 @@ function crearSonido(ctx){
   const bus={};for(const n of ['motores','efectos','ambiente','musica']){bus[n]=ctx.createGain();bus[n].connect(maestro)}
   // los motores bajan un poco mientras habla el comentarista, sin tocar el ajuste de mezcla
   const agachado=ctx.createGain();bus.motores.disconnect();bus.motores.connect(agachado).connect(ronco);
+  // público y música también le dejan sitio
+  const fondo=['ambiente','musica'].map(n=>{const g=ctx.createGain();bus[n].disconnect();bus[n].connect(g).connect(maestro);return g});
   let destino=bus.motores;
   const ganancia=(v=0,a=destino)=>{const g=ctx.createGain();g.gain.value=v;g.connect(a);return g};
   const filtro=(type,f,Q,a)=>{const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=Q;n.connect(a);return n};
@@ -70,7 +72,7 @@ function crearSonido(ctx){
     maestro,
     // tope .5 (antes 1.1); la primera vez sube poco a poco
     volumen(v){ir(maestro.gain,v*v*.5,entrando?.6:.05);entrando=false},
-    agacha(si){ir(agachado.gain,si?.5:1,.12)},
+    agacha(si){ir(agachado.gain,si?.18:1,.12);for(const g of fondo)ir(g.gain,si?.18:1,.12)},
     mezcla(n,v){if(bus[n])ir(bus[n].gain,v*v*1.55)}, // .8 es el volumen normal
     // nota suelta para música y avisos
     toca(grupo,f,v,dur,tipo='sine',cuando=0){en(grupo,()=>nota(f,v,dur,tipo,cuando))},
@@ -79,6 +81,9 @@ function crearSonido(ctx){
     record(){[784,988,1175,1568].forEach((f,k)=>nota(f,.14,.2,'triangle',k*.09))},
     sancion(){nota(220,.22,.35,'square');nota(165,.22,.5,'square',.18)},
     posicion(sube){nota(sube?600:520,.09,.1,'triangle');nota(sube?900:350,.09,.14,'triangle',.09)},
+    // entrada de altavoz de pista: clic de micrófono, pitido y, en lo importante, rugido del público
+    altavoz(fuerte){en('efectos',()=>{rafaga(2500,.16,.04,'highpass');nota(1250,.11,.16,'square',.05);nota(1250,.03,.14,'square',.2);
+      if(fuerte){rafaga(700,.22,1.8,'bandpass',.1,1500);rafaga(1800,.09,1.5,'bandpass',.25,2600)}})},
     ultimaVuelta(){for(let k=0;k<3;k++)nota(1320,.14,.12,'square',k*.16)},
     podio(){[523,659,784,1047,784,1047].forEach((f,k)=>en('musica',()=>nota(f,.2,k>4?.9:.22,'square',k*.17)));this.ovacion(1.5)},
     semaforo(){nota(520,.18,.22,'square');nota(130,.2,.2)},

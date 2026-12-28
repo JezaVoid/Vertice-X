@@ -9,7 +9,7 @@ const AMBIENTES={
  'Colinas de Kent':{icono:'bus',pasto:['#4c8a35','#44802f'],arboles:[.25,.75,0],cuantos:2600,monte:'#5f8a63',cielo:['#d9e2e6','#6b93bd',.38],bandera:['#012169','#ffffff','#c8102e'],
    cosas:[['bus',3],['cabina',8],['carpa',5],['seto',30]]},
  'Montes de Eifel':{icono:'castillo',pasto:['#3f7a3a','#386f34'],arboles:[.92,.08,0],cuantos:2600,monte:'#46705c',cielo:['#c4cfd6','#56789c',.36],bandera:['#111111','#dd0000','#ffce00'],
-   cosas:[['castillo',2],['roca',14]],niebla:[90,520]},
+   cosas:[['roca',14]],niebla:[90,520]},
  'Bosque de Baden':{icono:'torre',pasto:['#5f9c42','#568f3b'],arboles:[.7,.3,0],cuantos:2000,monte:'#6b8a86',cielo:['#d5e6f5','#3f7fc4',.48],bandera:['#111111','#dd0000','#ffce00'],
    cosas:[['estadio',10],['torre',3]]},
  'Llanuras del Sarthe':{icono:'noria',pasto:['#739a3f','#688c38'],arboles:[.25,.7,.05],cuantos:1500,monte:'#8d7f8f',cielo:['#ffc98a','#3b4f8f',.5],bandera:['#0055a4','#ffffff','#ef4135'],luz:['#ffd09a',.75],
@@ -19,7 +19,15 @@ const AMBIENTES={
  'Ocho de Mie':{icono:'noria',pasto:['#5b9b46','#518d3e'],arboles:[.3,.7,0],cuantos:1500,monte:'#6f8f9c',cielo:['#e4eefa','#4b86d4',.5],bandera:['#ffffff','#bc002d','#ffffff'],
    verdes:[['#1f5b3c','#276845','#2f7450'],['#f4a9c4','#ee8fb3','#5da03c'],['#2d6b3a','#3d7d3f','#57883b']],cosas:[['noria',3],['torii',4],['pagoda',3]]},
  'Faldas del Fuji':{icono:'pagoda',pasto:['#639945','#598c3d'],arboles:[.6,.4,0],cuantos:1400,monte:'#7188a0',cielo:['#dcebfa','#3a78cc',.6],bandera:['#ffffff','#bc002d','#ffffff'],
-   verdes:[['#1f5b3c','#276845','#2f7450'],['#f4a9c4','#5da03c','#77ad3f'],['#2d6b3a','#3d7d3f','#57883b']],cosas:[['torii',3],['pagoda',2],['torre',2]],nevado:true}};
+   verdes:[['#1f5b3c','#276845','#2f7450'],['#f4a9c4','#5da03c','#77ad3f'],['#2d6b3a','#3d7d3f','#57883b']],cosas:[['torii',3],['pagoda',2],['torre',2]],nevado:true},
+ 'Desierto de Sonora':{icono:'meseta',pasto:['#d6ac72','#cda268'],arboles:[0,.3,.7],cuantos:1600,monte:'#b0664a',cielo:['#ffa75c','#5b5a9e',.25],bandera:['#006847','#ffffff','#ce1126'],luz:['#ffbe85',.8],especie:'sahuaro',
+   cosas:[['meseta',5],['roca',18],['carpa',6]]},
+ 'Barrancas del Cobre':{icono:'colgante',pasto:['#a98a52','#9d7f4a'],arboles:[.85,.15,0],cuantos:700,monte:'#9a5a3c',cielo:['#f3ddc0','#3d7ac2',.4],bandera:['#006847','#ffffff','#ce1126'],
+   cosas:[['meseta',5],['roca',8],['colgante',1],['cabana',2]]},
+ 'Bahía de Río':{icono:'morro',pasto:['#4fa344','#47973d'],arboles:[.05,.9,.05],cuantos:2200,monte:'#3f7d52',cielo:['#d5f3f6','#1f86d6',.5],bandera:['#009c3b','#ffdf00','#002776'],especie:'palmera',mar:true,
+   cosas:[['morro',2],['playa',10],['carpa',8],['villa',8]]},
+ 'Cumbres Alpinas':{icono:'cabana',pasto:['#66a352','#5c974a'],arboles:[.92,.08,0],cuantos:2000,monte:'#6f87a3',cielo:['#e3f0fb','#3a7fd0',.45],bandera:['#ed2939','#ffffff','#ed2939'],picos:true,
+   cosas:[['cabana',14],['roca',16],['campanario',2]]}};
 const nombrePista=()=>(CIRCUITOS[pista-5]||{}).nombre;
 function temaDe(){return{edificios:0,...AMBIENTES[nombrePista()]}}
 
@@ -34,7 +42,19 @@ const COSAS={
  seto:[g=>{box(9,1.3,1.6,'#2f6b2b',0,.65,0,g)},19,5],
  carpa:[g=>{const c=['#f4f4f4','#e1261c','#1d4ed8','#ffc400'][(azar()*4)|0];for(const x of [-2,2])for(const z of [-2,2])box(.15,2.4,.15,'#9aa0a8',x,1.2,z,g);malla(new THREE.ConeGeometry(3.4,1.8,4),mat(c),0,3.3,0,g).rotation.y=Math.PI/4},21,5],
  cabina:[g=>{box(1.4,3,1.4,'#c8102e',0,1.5,0,g);box(1.6,.35,1.6,'#c8102e',0,3.2,0,g);box(1,2,1.45,'#bcd6e8',0,1.6,0,g)},16,3],
- castillo:[g=>{malla(new THREE.ConeGeometry(30,22,9),mat('#3c6b3f'),0,11,0,g);box(14,7,9,'#a8a29a',0,24,0,g);for(const[x,z,h]of[[-8,0,13],[8,3,10],[6,-5,17]]){malla(new THREE.CylinderGeometry(2.3,2.5,h,10),mat('#b3ada4'),x,20+h/2,z,g);malla(new THREE.ConeGeometry(2.8,4,10),mat('#54433b'),x,22+h,z,g)}},70,32],
+ // colina de cima plana (antes terminaba en punta y el castillo flotaba), roca en la base y torres sin las caras que no se ven
+ castillo:[g=>{const sinTapas=(a,b,h,c,x,y,z)=>malla(new THREE.CylinderGeometry(a,b,h,7,1,true),mat(c),x,y,z,g);
+   sinTapas(13,32,26,'#3c6b3f',0,7,0);sinTapas(12.4,14,3,'#7d7a72',0,20.6,0);malla(new THREE.CircleGeometry(12.5,7).rotateX(-Math.PI/2),mat('#8b877e'),0,22,0,g);
+   const piedra='#d8cdbb',sombra='#c4b59f',techo='#9c3f38',oscuro='#3a2c28';
+   const hueco=(w,h,x,y,z)=>malla(new THREE.PlaneGeometry(w,h),mat(oscuro),x,y,z,g);
+   for(const z of[-7,7]){box(16,6,1.2,piedra,0,25,z,g);for(let k=-2;k<=2;k++)box(1.5,1.3,1.3,piedra,k*2.8,28.6,z,g)} // murallas con almenas
+   for(const x of[-8,8]){box(1.2,6,14,sombra,x,25,0,g);for(const z of[-3,0,3])box(1.3,1.3,1.5,sombra,x,28.6,z,g)}
+   for(const[x,z]of[[-8,7],[8,7],[-8,-7],[8,-7]]){const h=z>0?11:13;sinTapas(2.2,2.5,h,piedra,x,22+h/2,z);malla(new THREE.ConeGeometry(3.1,6,7,1,true),mat(techo),x,25+h,z,g);if(z>0)hueco(.9,1.8,x,29,z+2.4)}
+   box(7,15,6,sombra,0,29.5,-2,g);const t=malla(new THREE.ConeGeometry(5.6,7,4,1,true),mat(techo),0,40.5,-2,g);t.rotation.y=Math.PI/4; // torre del homenaje
+   for(const x of[-1.7,1.7])for(const y of[31,34.5])hueco(1.1,1.9,x,y,1.05);
+   hueco(3.4,3.6,0,23.8,7.65);malla(new THREE.CircleGeometry(1.7,6,0,Math.PI),mat(oscuro),0,25.6,7.65,g); // puerta en arco
+   for(const x of[-4.6,4.6])malla(new THREE.PlaneGeometry(1.6,3.4),mat(techo),x,25.4,7.65,g); // estandartes
+   box(.25,5,.25,oscuro,0,46,-2,g);box(3.2,1.8,.15,'#ffce00',1.6,47.4,-2,g)},70,32],
  roca:[g=>{const r=malla(new THREE.DodecahedronGeometry(3+azar()*3,0),mat('#7d7f80'),0,1.5,0,g);r.scale.y=1.5;r.rotation.y=azar()*3},24,7],
  estadio:[g=>{for(let f=0;f<7;f++)box(24,1+f*1.1,2,f%2?'#c9ced6':'#d92b23',0,(1+f*1.1)/2,-f*2,g);box(25,.35,8,'#eef1f4',0,12,-11,g);for(const x of [-12,12])box(.6,12,.6,'#39414f',x,6,-14,g);
    for(let k=0;k<60;k++){const f=(azar()*7)|0;box(.5,.8,.4,['#ffffff','#1d4ed8','#ffd60a','#06a77d'][(azar()*4)|0],azar()*23-11.5,1.4+f*1.1,-f*2,g)}},30,15],
@@ -46,12 +66,20 @@ const COSAS={
  torii:[g=>{for(const x of [-4,4])box(.8,8,.8,'#d5321f',x,4,0,g);box(11.5,.8,1.1,'#d5321f',0,8.2,0,g);box(12.4,.4,1.3,'#1d1d1f',0,8.8,0,g);box(9,.5,.7,'#d5321f',0,6.4,0,g)},20,7],
  pagoda:[g=>{for(let k=0;k<4;k++){const w=8-k*1.4;box(w*.65,2.4,w*.65,'#e9dfcb',0,1.2+k*3.4,0,g);const t=malla(new THREE.ConeGeometry(w*.8,1.3,4),mat('#2e3f55'),0,3+k*3.4,0,g);t.rotation.y=Math.PI/4}box(.2,3,.2,'#c9a227',0,15.5,0,g)},34,8],
  bus:[g=>{box(11,4.6,3,'#c8102e',0,3,0,g);for(const y of [2.5,4.3])box(10,1,3.05,'#bcd6e8',0,y,0,g);box(11.2,.3,3.1,'#f4f4f4',0,3.45,0,g);for(const x of [-3.8,3.8])box(1.5,1.5,3.3,'#17181b',x,.75,0,g)},19,7],
+ meseta:[g=>{const r=9+azar()*6,h=9+azar()*8;[[r*1.25,h*.4,'#a85a3a'],[r,h*.4,'#c0714a'],[r*.82,h*.2,'#d98e5f']].reduce((y,[w,a,c])=>{malla(new THREE.CylinderGeometry(w*.9,w,a,7),mat(c),0,y+a/2,0,g);return y+a},0)},52,19],
+ colgante:[g=>{for(const x of [-24,24]){malla(new THREE.CylinderGeometry(8,11,22,7),mat('#a85a3a'),x,11,0,g);box(1,6,1,'#5a3b28',x*.7,25,0,g)}
+   for(let k=-8;k<=8;k++){const y=22-(1-(k/8)**2)*3;box(2,.35,3.4,'#8a5a34',k*2,y,0,g);for(const z of [-1.6,1.6])box(.15,1.3,.15,'#5a3b28',k*2,y+.7,z,g)}},60,33],
+ cabana:[g=>{box(7,3,6,'#8a5a34',0,1.5,0,g);box(7.2,1.6,6.2,'#f0e4cc',0,3.8,0,g);const t=malla(new THREE.ConeGeometry(6,3.2,4),mat('#6b2f22'),0,6.2,0,g);t.rotation.y=Math.PI/4;for(const x of [-2,2])box(1,1,.1,'#3b4a63',x,1.8,3.05,g)},26,8],
+ morro:[g=>{for(const[x,w,h,c]of[[0,13,34,'#6f7f72'],[20,12,17,'#4d7a52']]){const m=malla(new THREE.SphereGeometry(1,10,8),mat(c),x,h*.25,0,g);m.scale.set(w,h*.8,w)}box(3,2,2,'#e1261c',8,23,0,g);const c=box(26,.15,.15,'#3b3f47',10,25,0,g);c.rotation.z=-.45},75,34],
+ playa:[g=>{const a=malla(new THREE.SphereGeometry(9,12,6),mat('#ecd9a2'),0,0,0,g);a.scale.y=.13;for(const[x,z,c]of[[-4,1,'#e1261c'],[1,-3,'#1d4ed8'],[4,3,'#ffc400']]){box(.15,3,.15,'#f4f4f4',x,1.8,z,g);malla(new THREE.ConeGeometry(2,1,8),mat(c),x,3.6,z,g)}},24,10],
  arco:[null,0,0]};
 function lugar(dist,radioC,desde){
   for(let t=0;t<120;t++){const i=(desde+t*37)%N,s=t%2?1:-1,o=dist+radioC*.3+(t/3|0),x=pts[i].x+lat[i].x*s*o,z=pts[i].z+lat[i].z*s*o;
     if(separacion(x,z)<Math.max(14.5+radioC*.55,dist*.9)||puente(i)>.5||zonas.some(q=>(q.x-x)**2+(q.z-z)**2<(radioC+5)**2))continue;return{x,z,i}}
   return null;
 }
+// anillo extra reservado alrededor de una colina ancha
+const cercaLibre=l=>{for(let a=0;a<12;a++)zonas.push({x:l.x+Math.cos(a*.524)*28,y:0,z:l.z+Math.sin(a*.524)*28})};
 function ambientar(){
   const A=AMBIENTES[nombrePista()];if(!A)return;
   // cielo, niebla y luz
@@ -61,9 +89,11 @@ function ambientar(){
   // suelo con lomas
   if(CIRCUITOS[pista-5].relieve){
     const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3()),w=b.max.x-b.min.x+1700,h=b.max.z-b.min.z+1700;
-    let g=new THREE.PlaneGeometry(w,h,Math.ceil(w/14),Math.ceil(h/14));g.rotateX(-Math.PI/2);const p=g.attributes.position;
+    // cuadros más grandes donde las lomas son bajas: menos triángulos sin que el suelo asome sobre el asfalto
+    const paso=CIRCUITOS[pista-5].relieve>9?17:22,cx=Math.ceil(w/paso),cz=Math.ceil(h/paso);
+    let g=new THREE.PlaneGeometry(w,h,cx,cz);g.rotateX(-Math.PI/2);const p=g.attributes.position;
     for(let n=0;n<p.count;n++)p.setY(n,relieve(p.getX(n)+c.x,p.getZ(n)+c.z)-.1);g.computeVertexNormals();
-    const bloques=enBloques(g,Math.ceil(w/14),Math.ceil(h/14),32);g.dispose();g=bloques[0];
+    const bloques=enBloques(g,cx,cz,24);g.dispose();g=bloques[0];
     for(const b of bloques.slice(1)){const m=new THREE.Mesh(b,suelo.material);m.userData.sinSombra=true;suelo.add(m)}
     suelo.geometry=g;suelo.position.set(c.x,0,c.z);if(suelo.material.map)suelo.material.map.repeat.set(w/20,h/20);
   }
@@ -91,7 +121,7 @@ function ambientar(){
     for(let i=55;i<N/2&&!l;i+=6)for(const s of [1,-1]){const o=Math.max(dist,20+radioC),x=pts[i].x+lat[i].x*s*o,z=pts[i].z+lat[i].z*s*o;
       if(separacion(x,z)>=Math.max(14.5+radioC*.6,o*.9)&&puente(i)<.5){l={x,z,i};break}}
     if(l){const g=new THREE.Group();g.position.set(l.x,relieve(l.x,l.z)-.1,l.z);g.rotation.y=Math.atan2(pts[l.i].x-l.x,pts[l.i].z-l.z);S.add(g);hacer(g);
-      for(let a=0;a<6;a++)zonas.push({x:l.x+Math.cos(a)*radioC*.65,y:0,z:l.z+Math.sin(a)*radioC*.65});zonas.push({x:l.x,y:0,z:l.z})}}
+      for(let a=0;a<6;a++)zonas.push({x:l.x+Math.cos(a)*radioC*.65,y:0,z:l.z+Math.sin(a)*radioC*.65});zonas.push({x:l.x,y:0,z:l.z});if(A.icono==='castillo')cercaLibre(l)}}
   // monumentos
   A.cosas.forEach(([tipo,veces],orden)=>{
     for(let n=0;n<veces;n++){
@@ -103,15 +133,14 @@ function ambientar(){
       const[hacer,dist,radioC]=COSAS[tipo],l=lugar(dist,radioC,desde);if(!l)continue;
       const g=new THREE.Group();g.position.set(l.x,relieve(l.x,l.z)-.1,l.z);g.rotation.y=Math.atan2(pts[l.i].x-l.x,pts[l.i].z-l.z);S.add(g);hacer(g);
       for(let a=0;a<6;a++)zonas.push({x:l.x+Math.cos(a)*radioC*.65,y:0,z:l.z+Math.sin(a)*radioC*.65});zonas.push({x:l.x,y:0,z:l.z});
+      if(tipo==='castillo')cercaLibre(l);
     }
   });
 }
-// montaña nevada y mar: acompañan a la cámara como el resto del horizonte
+// el mar acompaña a la cámara como el resto del horizonte (las montañas las pinta decoracion.js)
 function horizonte(){
   const A=AMBIENTES[nombrePista()];if(!A)return;
   const liso=c=>new THREE.MeshBasicMaterial({color:c,fog:false});
-  if(A.nevado){const d=dir(0),m=(g,c,y)=>malla(g,liso(c),d.x*600+d.z*170,y,d.z*600-d.x*170,sierra);
-    m(new THREE.CylinderGeometry(55,300,170,28,1,true),'#6d87ad',80);m(new THREE.CylinderGeometry(20,56,50,28,1,true),'#f4f7fb',189);}
   if(A.mar){const o=malla(new THREE.CylinderGeometry(640,640,34,48,1,true),new THREE.MeshBasicMaterial({color:'#2f8fc9',side:THREE.BackSide,fog:false}),0,8,0,sierra);o.userData.sinSombra=true}
 }
 

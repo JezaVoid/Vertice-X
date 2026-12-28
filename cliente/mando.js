@@ -148,7 +148,7 @@
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
     const esAuto=pest==='auto',casco=!esAuto&&(FILAS[fila]||{}).vista==='casco',clave=esAuto?'a'+inp.mo+'/'+inp.co+'/'+inp.est.join():(casco?'c':'p')+inp.pil.join();
     if(R&&yo&&pest!=='sonido'&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)liberaAuto(obj);else liberaPiloto(obj)}
-      obj=esAuto?construirAuto(inp.mo,PINTURAS[inp.co],puesto,inp.est).g:casco?cascoHD(inp.pil):construirPiloto(inp.pil);obj.userData.auto=esAuto;escena.add(obj)}
+      obj=esAuto?barnizReflejo(construirAuto(inp.mo,PINTURAS[inp.co],puesto,inp.est).g):casco?cascoHD(inp.pil):construirPiloto(inp.pil);obj.userData.auto=esAuto;escena.add(obj)}
   }
   // ----- calibrar el volante antes de la salida -----
   const cal=document.createElement('div');cal.id='mCal';let ronda=0,centrado=false;

@@ -59,7 +59,5 @@ html body #p-ajustes>:not(label),html body #mezcla>div:last-child{grid-column:1/
 html body #mezcla{grid-template-columns:1fr 1fr;column-gap:32px}}
 html body #p-ajustes:has(#mezcla:not([hidden]))>label{display:none}
 @media (min-width:1100px){
-html body #perso{grid-template-columns:minmax(0,1fr) minmax(0,720px)}
-html body #perso .filas{grid-template-columns:1fr 1fr}
-html body #perso .f{grid-template-columns:minmax(0,104px) 32px minmax(0,1fr) 32px}}`;
+html body #perso{grid-template-columns:minmax(0,1fr) minmax(0,520px)}}`;
 document.head.append(c)}

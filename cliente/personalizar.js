@@ -15,12 +15,14 @@ const css=document.createElement('style');css.textContent=`#perso{position:fixed
 #perso aside{display:flex;flex-direction:column;gap:8px;min-height:0}#perso h2{margin:0;font-style:italic}
 #perso .grupo{display:flex;gap:6px;flex-wrap:wrap}#perso button{font:700 15px Barlow,system-ui;width:auto;margin:0;border:0;border-radius:6px;padding:8px 12px;background:#33363d;color:#fff;cursor:pointer}
 #perso button.si{background:#D50F1F}#perso input[type=color]{width:100%;height:34px;border:0;background:none;padding:0;cursor:pointer}#perso input[type=number]{font:800 18px Barlow,system-ui;width:100%;box-sizing:border-box;text-align:center;background:#111;color:#fff;border:0;border-radius:6px;padding:5px}
+#perso [data-g=p]>button{flex:1;padding:12px;font-size:17px}#perso button.sec{text-align:left;padding:11px 14px;font-size:17px}
+#perso .f button{padding:6px 12px}
 #perso .filas{overflow:auto;flex:1;display:grid;gap:5px;align-content:start}
-#perso .f{display:grid;grid-template-columns:130px 40px 1fr 40px;gap:6px;align-items:center;background:#23252b;border-radius:6px;padding:4px 8px}#perso .f b{text-align:center}
+#perso .f{display:grid;grid-template-columns:130px 40px 1fr 40px;gap:6px;align-items:center;background:#23252b;border-radius:6px;padding:2px 8px}#perso .f b{text-align:center}
 @media (max-width:760px){#perso{grid-template-columns:1fr;grid-template-rows:40vh 1fr}}`;
 document.head.append(css);
 const caja=document.createElement('div');caja.id='perso';caja.setAttribute('role','dialog');caja.setAttribute('aria-label','Garaje');
-caja.innerHTML='<canvas aria-label="Vista que puedes girar arrastrando"></canvas><aside><h2>Garaje</h2><div class="grupo" data-g="j"></div><div class="grupo" data-g="p"></div><div class="filas"></div><div class="grupo" data-g="x"></div></aside>';
+caja.innerHTML='<canvas aria-label="Vista que puedes girar arrastrando"></canvas><aside><h2>Garaje</h2><div class="grupo" data-g="p"></div><div class="filas"></div><div class="grupo" data-g="x"></div></aside>';
 document.body.append(caja);
 const lienzo=caja.querySelector('canvas'),filasEl=caja.querySelector('.filas'),grupoDe=g=>caja.querySelector('[data-g='+g+']');
 let jug=0,pest='Auto',giro=.7,arrastra=null,quieto=0,r3=null,zoom=1,plato=null,escena,camara,obj=null,puesto='',reloj=0;
@@ -43,16 +45,24 @@ const filaNumero=()=>['Número (00 a 99)',()=>estilo()[21]?NUMERO_LIBRE[estilo()
 const deZona=(k,libre)=>{const f=deEstilo(k),mueve=f[2];f[2]=s=>{mueve(s);pon(libre,0)};return f};
 const deEstilo=k=>[OPC_AUTO[k][0],()=>OPC_AUTO[k][1][estilo()[k]],s=>{const e=estilo().slice();e[k]=gira(e[k],OPC_AUTO[k][1].length,s);cambia(null,e);if(k===16&&son)son.claxon(e[k])}];
 const dePil=k=>[OPC_PILOTO[k][0],()=>OPC_PILOTO[k][1][pilotoDe(jug)[k]],s=>cambiaPil(mueveOpcion(piloto(),k,s))];
-const FILAS={
-  Auto:()=>[['Categoría',()=>CATEGORIAS[MODELOS[auto()[0]].cat],s=>{const c=gira(MODELOS[auto()[0]].cat,CATEGORIAS.length,s);cambia([MODELOS.findIndex(m=>m.cat===c),auto()[1]])}],
-    ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[auto()[0]].cat);cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
-    filaNumero(),...[3,2,9,4,13,14,15,16,17].map(k=>k===9?null:deEstilo(k)).filter(Boolean)],
-  Color:()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
-    deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)],
-  Piezas:()=>[10,...(abierto()?[]:[22,23]),11,12,5,7].map(deEstilo),
-  Efectos:()=>[8,24,25,26,27].map(deEstilo),
-  ...Object.fromEntries(Object.values(TABS_PILOTO).map(([nombre,claves])=>[nombre,()=>claves.map(dePil)]))};
-const parte=()=>Object.keys(TABS_PILOTO).find(k=>TABS_PILOTO[k][0]===pest);
+// 4 pestañas; dentro, secciones que se abren de una en una. Las del piloto se llaman como en TABS_PILOTO
+const delPiloto=(...n)=>n.map(k=>[TABS_PILOTO[k][0],()=>TABS_PILOTO[k][1].map(dePil)]);
+const PESTANAS={
+  Auto:[['Modelo',()=>[['Categoría',()=>CATEGORIAS[MODELOS[auto()[0]].cat],s=>{const c=gira(MODELOS[auto()[0]].cat,CATEGORIAS.length,s);cambia([MODELOS.findIndex(m=>m.cat===c),auto()[1]])}],
+      ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[auto()[0]].cat);cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
+      filaNumero(),...[3,2].map(deEstilo)]],
+    ['Detalles',()=>[4,13,14,15,16,17].map(deEstilo)],
+    ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
+      deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
+    ['Piezas',()=>[10,...(abierto()?[]:[22,23]),11,12,5,7].map(deEstilo)],
+    ['Más',()=>[]]],
+  Piloto:delPiloto('cuerpo','cara','pelo','gestos'),
+  Traje:delPiloto('traje','casco'),
+  Efectos:[['Humo y fuego',()=>[8,24,25,26,27].map(deEstilo)]]};
+console.assert(Object.values(TABS_PILOTO).every(([n])=>[...PESTANAS.Piloto,...PESTANAS.Traje].some(([s])=>s===n)),'faltan secciones del piloto en el garaje');
+const abierta={};
+const secciones=()=>PESTANAS[pest],seccionAbierta=()=>secciones().find(([n])=>n===abierta[pest])||secciones()[0];
+const parte=()=>Object.keys(TABS_PILOTO).find(k=>TABS_PILOTO[k][0]===seccionAbierta()[0]);
 const pasado=[[],[],[],[]];
 // todo cambio del piloto pasa por aquí, para poder deshacerlo
 function cambiaPil(p){const antes=piloto();if(antes.join()!==p.join()){pasado[jug].push(antes);if(pasado[jug].length>30)pasado[jug].shift();ponPiloto(jug,p)}}
@@ -76,10 +86,10 @@ function importa(texto){
 window.importaDiseno=importa;
 const archivo=document.createElement('input');archivo.type='file';archivo.accept='.json,application/json';archivo.onchange=()=>{const f=archivo.files[0];archivo.value='';if(f&&f.size<5000)f.text().then(importa)};
 function pinta(){
-  grupoDe('j').replaceChildren(...[0,1,2,3].map(i=>boton('Jugador '+(i+1),()=>jug=i,i===jug)));
-  grupoDe('p').replaceChildren(...Object.keys(FILAS).map(n=>boton(n,()=>pest=n,n===pest)));
+  grupoDe('p').replaceChildren(...Object.keys(PESTANAS).map(n=>boton(n,()=>pest=n,n===pest)));
   const arriba=filasEl.scrollTop;
-  filasEl.replaceChildren(...FILAS[pest]().map(([t,v,mueve,tipo,escribe,quita])=>{const f=document.createElement('div');f.className='f';
+  const [sec,filasDe]=seccionAbierta();
+  filasEl.replaceChildren(...filasDe().map(([t,v,mueve,tipo,escribe,quita])=>{const f=document.createElement('div');f.className='f';
     if(tipo){const et=document.createElement('span'),i=document.createElement('input');et.textContent=t;i.type=tipo==='color'?'color':'number';i.value=v();i.setAttribute('aria-label',t);
       i.onchange=()=>{escribe(i.value);pinta()};
       if(tipo==='color'){i.oninput=()=>escribe(i.value);const vacio=document.createElement('span'),q=boton('✕',quita);q.setAttribute('aria-label','Quitar '+t);f.append(et,vacio,i,q)}
@@ -87,12 +97,16 @@ function pinta(){
       return f}
     const a=boton('◀',()=>mueve(-1)),d=boton('▶',()=>mueve(1)),n=document.createElement('b'),et=document.createElement('span');et.textContent=t;n.textContent=v();
     a.setAttribute('aria-label',t+' anterior');d.setAttribute('aria-label',t+' siguiente');f.append(et,a,n,d);return f}));
+  const titulos=secciones().length>1?secciones().map(([n])=>{const b=boton((n===sec?'▼  ':'▶  ')+n,()=>abierta[pest]=n);b.className='sec';b.setAttribute('aria-expanded',n===sec);return b}):[];
+  const en=secciones().findIndex(([n])=>n===sec);
+  if(titulos.length){const filas=[...filasEl.children];filasEl.replaceChildren(...titulos.slice(0,en+1),...filas,...titulos.slice(en+1))}
+  const tras=titulos[en+1]||null,pie=(...b)=>{const g=Object.assign(document.createElement('div'),{className:'grupo'});g.append(...b);filasEl.insertBefore(g,tras)};
   filasEl.scrollTop=arriba;
   const deAuto=!parte(),g=deAuto?null:guardados(jug)[hueco];
-  if(!deAuto)filasEl.append(Object.assign(document.createElement('div'),{className:'grupo'}));
-  if(!deAuto)filasEl.lastChild.append(boton('🎲 Al azar',()=>cambiaPil(azarEn(piloto(),TABS_PILOTO[parte()][1]))),boton('↩ Deshacer',()=>{const p=pasado[jug].pop();if(p)ponPiloto(jug,p)}),
+  if(sec==='Más')pie(boton('Exportar',exporta),boton('Importar',()=>archivo.click()));
+  if(!deAuto)pie(...(sec==='Traje'?[boton('Combinar traje',combina)]:[]),boton('🎲 Al azar',()=>cambiaPil(azarEn(piloto(),TABS_PILOTO[parte()][1]))),boton('↩ Deshacer',()=>{const p=pasado[jug].pop();if(p)ponPiloto(jug,p)}),
     boton('Conjunto '+(hueco+1)+(g?' ●':' ○'),()=>hueco=(hueco+1)%3),boton('Guardar ahí',()=>guardaConjunto(jug,hueco,piloto())),boton('Ponérmelo',()=>{if(g)cambiaPil(g)}));
-  grupoDe('x').replaceChildren(boton('Combinar traje',combina),boton('Acercar',()=>zoom=Math.max(.55,zoom-.15)),boton('Alejar',()=>zoom=Math.min(1.35,zoom+.15)),boton('Exportar',exporta),boton('Importar',()=>archivo.click()),boton('Listo (Esc)',cerrar,true));
+  grupoDe('x').replaceChildren(boton('Acercar',()=>zoom=Math.max(.55,zoom-.15)),boton('Alejar',()=>zoom=Math.min(1.35,zoom+.15)),boton('Listo (Esc)',cerrar,true));
 }
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
@@ -100,7 +114,7 @@ function dibuja3d(){
   if(plato)plato.visible=esAuto;
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
-    obj=esAuto?construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()).g:tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
+    obj=esAuto?barnizReflejo(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()).g):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
   if(esAuto){if(performance.now()>quieto)giro+=.008;const lejos=Math.max(1,1.25/camara.aspect);
@@ -109,6 +123,31 @@ function dibuja3d(){
   r3.render(escena,camara);
   reloj=requestAnimationFrame(dibuja3d);
 }
+// fondo del taller, pintado una sola vez: va detrás del auto como imagen fija (no cuesta fps)
+function fondoTaller(){
+  const c=document.createElement('canvas');c.width=1000;c.height=1000;const k=c.getContext('2d');if(!k)return;
+  const caja_=(x,y,w,h,col)=>{k.fillStyle=col;k.fillRect(x,y,w,h)},bola=(x,y,r,col)=>{k.fillStyle=col;k.beginPath();k.arc(x,y,r,0,7);k.fill()};
+  const P=545; // donde la pared toca el piso
+  caja_(0,0,1000,P,'#3d4656');for(let x=0;x<1000;x+=125){caja_(x,0,3,P,'#323a48');caja_(x+3,0,2,P,'#4a5466')}
+  caja_(0,P-150,1000,22,'#D50F1F');caja_(0,P-128,1000,8,'#eef0f2');
+  // portón del fondo
+  caja_(330,170,340,P-170,'#232833');for(let y=184;y<P;y+=26){caja_(342,y,316,20,'#596172');caja_(342,y,316,4,'#6d768a')}
+  k.fillStyle='#fff';k.font='italic 800 46px Barlow,system-ui,sans-serif';k.textAlign='center';k.fillText('VÉRTICE X',500,145);
+  // gabinetes de herramientas
+  for(const x of[152,698]){caja_(x,P-120,150,120,'#b50d1a');caja_(x-6,P-132,162,14,'#22252d');for(let i=0;i<4;i++){caja_(x+10,P-108+i*27,130,21,'#D50F1F');caja_(x+50,P-101+i*27,50,5,'#e8e9ee')}}
+  // repisas con llantas y cascos
+  for(const x of[135,685]){caja_(x,250,180,10,'#22252d');for(let i=0;i<3;i++){bola(x+32+i*58,224,27,'#17191e');bola(x+32+i*58,224,12,'#9aa1ad');bola(x+32+i*58,224,4,'#D50F1F')}
+    caja_(x,335,180,10,'#22252d');['#ffd60a','#1d4ed8','#eef0f2'].forEach((col,i)=>{bola(x+32+i*58,312,22,col);caja_(x+32+i*58,306,24,11,'#17191e')})}
+  // lámparas
+  for(const x of[200,500,800]){const g=k.createRadialGradient(x,40,5,x,40,230);g.addColorStop(0,'#fff6d855');g.addColorStop(1,'#fff6d800');caja_(x-230,0,460,280,g);caja_(x-70,26,140,16,'#fffbe8');caja_(x-78,18,156,9,'#22252d')}
+  // piso con cuadros en perspectiva y franja de seguridad
+  caja_(0,P,1000,1000-P,'#2c3038');
+  for(let f=0,y=P;y<1000;f++){const y2=y+22+f*16,an=a=>70+(a-P)*.42;
+    for(let n=-9;n<9;n++)if((n+f)&1){k.fillStyle='#383d47';k.beginPath();k.moveTo(500+n*an(y),y);k.lineTo(500+(n+1)*an(y),y);k.lineTo(500+(n+1)*an(y2),y2);k.lineTo(500+n*an(y2),y2);k.fill()}y=y2}
+  for(let x=0;x<1000;x+=40)caja_(x,P,20,12,'#ffd60a');
+  lienzo.style.background=`#2c3038 url(${c.toDataURL()}) center/cover`;
+}
+fondoTaller();
 function abrir(){
   if(!r3)try{r3=new THREE.WebGLRenderer({canvas:lienzo,antialias:true,alpha:true});r3.setPixelRatio(Math.min(2,window.devicePixelRatio||1));escena=new THREE.Scene();camara=new THREE.PerspectiveCamera(35,1,.1,80);
     escena.add(new THREE.HemisphereLight('#e8f0ff','#556',1));const l=new THREE.DirectionalLight('#fff',.75);l.position.set(4,6,3);escena.add(l);
@@ -123,7 +162,22 @@ lienzo.onpointerdown=e=>{arrastra=e.clientX;lienzo.setPointerCapture(e.pointerId
 lienzo.onpointermove=e=>{if(arrastra===null)return;giro-=(e.clientX-arrastra)*.01;arrastra=e.clientX;quieto=performance.now()+2500};
 lienzo.onpointerup=lienzo.onpointercancel=()=>arrastra=null;
 addEventListener('keydown',e=>{if(!caja.classList.contains('ver'))return;e.stopImmediatePropagation();if(e.target.tagName==='INPUT'&&e.key!=='Escape')return;if(e.key==='Escape'){e.preventDefault();cerrar()}},true);
-const entrada=document.createElement('button');entrada.className='op';entrada.id='opPerso';entrada.innerHTML='Garaje<small>Autos, pilotos y colores, sin celular</small>';entrada.onclick=()=>{entrada.blur();abrir()};$('opAjustes').before(entrada);
+// del menú al garaje: la cortina metálica baja sobre el menú, sube y se encienden las luces
+const cortina=document.createElement('div');cortina.setAttribute('aria-hidden','true');cortina.innerHTML='<b>GARAJE</b>';
+cortina.style.cssText='position:fixed;inset:0;z-index:99;transform:translateY(-101%);display:none;align-items:flex-end;justify-content:center;border-bottom:14px solid #D50F1F;color:#fff;'+
+  'background:repeating-linear-gradient(#59606e 0 3px,#3b414d 3px 22px,#1f232b 22px 26px);font:italic 800 44px/2 Barlow,system-ui,sans-serif;text-shadow:0 3px 0 #000a';
+document.body.append(cortina);
+function entraGaraje(){
+  if(cortina.style.display==='flex')return; // ya va entrando
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return abrir();
+  const arriba={transform:'translateY(-101%)'},abajo={transform:'none'};cortina.style.display='flex';
+  cortina.animate([arriba,abajo],{duration:450,easing:'cubic-bezier(.5,0,.8,.6)',fill:'forwards'}).onfinish=()=>{
+    abrir();
+    lienzo.animate([{filter:'brightness(.15)'},{filter:'brightness(.15)',offset:.55},{filter:'brightness(.7)',offset:.65},{filter:'brightness(.35)',offset:.72},{filter:'none'}],1500);
+    cortina.animate([abajo,arriba],{duration:750,delay:200,easing:'cubic-bezier(.6,0,.3,1)',fill:'both'}).onfinish=()=>{cortina.style.display='none';cortina.getAnimations().forEach(x=>x.cancel())};
+  };
+}
+const entrada=document.createElement('button');entrada.className='op';entrada.id='opPerso';entrada.innerHTML='Garaje<small>Autos, pilotos y colores, sin celular</small>';entrada.onclick=()=>{entrada.blur();entraGaraje()};$('opAjustes').before(entrada);
 window.personalizar=abrir;
 // si la carrera empieza desde un celular, la pantalla se quita sola
 setInterval(()=>{if(caja.classList.contains('ver')){if(fase!=='menu')cerrar();else if(puesto&&!caja.querySelector('.foco')&&!filasEl.matches(':hover')&&!filasEl.contains(document.activeElement))pinta()}else if(fase==='menu')guardar()},1000);

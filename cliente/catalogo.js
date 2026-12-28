@@ -65,8 +65,10 @@ function rotulo(texto,w,h,fondo,tinta,padre,x,y,z,rx,ry,rz=0){
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,polygonOffset:true,polygonOffsetFactor:-2}));
   p.position.set(x,y,z);p.rotation.order='YXZ';p.rotation.set(rx,ry,rz);padre.add(p);
 }
-const gLlanta=new THREE.LatheGeometry([[.29,-.29],[.42,-.29],[.47,-.23],[.485,-.12],[.485,.12],[.47,.23],[.42,.29],[.29,.29]].map(p=>new THREE.Vector2(p[0],p[1])),22);
-const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.TorusGeometry(.412,.012,3,22),gDisco=new THREE.TorusGeometry(.19,.055,6,18);
+const gLlanta=new THREE.LatheGeometry([[.29,-.29],[.42,-.29],[.47,-.23],[.485,-.12],[.485,.12],[.47,.23],[.42,.29],[.29,.29]].map(p=>new THREE.Vector2(p[0],p[1])),18);
+const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.TorusGeometry(.412,.012,3,18),gDisco=new THREE.TorusGeometry(.19,.055,4,14);
+// llanta de carrera: menos lados
+const gLlantaL=new THREE.LatheGeometry(gLlanta.parameters.points,14),gFranjaL=new THREE.TorusGeometry(.412,.012,3,14);
 function monoplaza(color,dos,num){
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
   const P=phong(color,90),Q=phong(dos,90),l=lote();
@@ -134,17 +136,17 @@ function ponerRuedas(g,P,aro){
   const goma=phong('#17181b',8),disco=phong('#4a4d52',40),franjas=new THREE.MeshBasicMaterial({color:COMP[1]}),ruedas=[];
   for(const x of [-1.15,1.15])for(const z of [-1.3,1.8]){
     const eje=new THREE.Group(),r=new THREE.Group();eje.position.set(x,.485,z);eje.add(r);g.add(eje);
-    const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95;
-    const t=pieza(gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
-    w.pon(new THREE.TorusGeometry(.298,.016,3,18),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(gRin,aro,0,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.CircleGeometry(.3,18),mCarbono,s*.2,0,0,0,s*Math.PI/2);
+    const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,n=lig?14:18;
+    const t=pieza(lig?gLlantaL:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
+    w.pon(new THREE.TorusGeometry(.298,.016,3,n),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(gRin,aro,0,0,0,0,0,Math.PI/2);
+    w.pon(new THREE.CircleGeometry(.3,n),mCarbono,s*.2,0,0,0,s*Math.PI/2);
     for(let k=0;k<6;k++){const a=k*Math.PI/3;w.pon(cubito(.03,.29,.055),aro,s*.25,Math.cos(a)*.15,Math.sin(a)*.15,a)}
     w.pon(new THREE.CylinderGeometry(.07,.07,.1,8),P,s*.27,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.TorusGeometry(.295,.018,4,20),aro,s*.262,0,0,0,Math.PI/2);
-    for(let k=0;k<5;k++){const a=k*Math.PI*2/5;w.pon(cubito(.03,.035,.035),aro,s*.3,Math.cos(a)*.1,Math.sin(a)*.1,a)}
+    w.pon(new THREE.TorusGeometry(.295,.018,lig?3:4,lig?16:20),aro,s*.262,0,0,0,Math.PI/2);
+    for(let k=0;k<(lig?0:5);k++){const a=k*Math.PI*2/5;w.pon(cubito(.03,.035,.035),aro,s*.3,Math.cos(a)*.1,Math.sin(a)*.1,a)}
     w.crea(r);
     const fx=s*.29*ancho+s*.004;
-    pieza(gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
+    pieza(lig?gFranjaL:gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
     ruedas.push({eje,r,delantera:z>0});
   }
   return{ruedas,goma,disco,franjas};
@@ -177,8 +179,9 @@ const RUEDA_Z=[-1.3,1.8],PASO_R=.58,PASO_GIRO=.08; // las delanteras giran y pid
 const cofreMin=z=>{const d=Math.abs(z-1.8);return d<1.6?1.01-Math.max(0,d-.5)*.45:0};
 function carroNuevo(B,ry=.485,prT=PASO_R){
   const val=(z,k)=>{let i=1;while(i<B.length-1&&z>B[i][0])i++;const a=B[i-1],b=B[i];return a[k]+(b[k]-a[k])*Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0])))};
-  const zs=new Set(B.map(q=>q[0]));for(let z=B[0][0];z<B[B.length-1][0];z+=.24)zs.add(+z.toFixed(3));
-  for(const w of RUEDA_Z){const pr=prT+(w>0?PASO_GIRO:0);for(const k of [-1.004,-1,-.9,-.6,0,.6,.9,1,1.004])zs.add(+(w+k*pr).toFixed(3))}
+  const zs=new Set(B.map(q=>q[0]));const lig=window.AUTO_LIGERO;
+  for(let z=B[0][0];z<B[B.length-1][0];z+=lig?.34:.24)zs.add(+z.toFixed(3));
+  for(const w of RUEDA_Z){const pr=prT+(w>0?PASO_GIRO:0);for(const k of lig?[-1.004,-1,-.8,-.4,0,.4,.8,1,1.004]:[-1.004,-1,-.9,-.6,0,.6,.9,1,1.004])zs.add(+(w+k*pr).toFixed(3))}
   const Z=[...zs].filter(z=>z>=B[0][0]&&z<=B[B.length-1][0]).sort((a,b)=>a-b);
   const aro=z=>{let paso=0,ancho=val(z,1);const a=val(z,2),b=Math.max(val(z,3),cofreMin(z));
     for(const w of RUEDA_Z){const pr=prT+(w>0?PASO_GIRO:0),d=Math.abs(z-w);if(d<=pr+.001)paso=Math.max(paso,ry+Math.sqrt(Math.max(0,pr*pr-d*d)));
@@ -186,7 +189,7 @@ function carroNuevo(B,ry=.485,prT=PASO_R){
     // las puntas se redondean en planta
     ancho*=1-.14*Math.max(0,1-Math.min(z-B[0][0],B[B.length-1][0]-z)/.45);
     const yb=Math.max(a,paso),yf=Math.max(b-.06,yb+.03);
-    return[[0,yb],[ancho*.9,yb],[ancho,yb+.02],[ancho*1.005,Math.max(yf-.12,yb+.025)],[ancho*.91,yf],[ancho*.6,paso?Math.max(b,yb+.02):b],[0,b+.025]].map(([x,y])=>[x,y,z])};
+    return[[0,yb],[ancho*.9,yb],[ancho,yb+.02],[ancho*1.005,Math.max(yf-.12,yb+.025)],[ancho*.91,yf],[ancho*.6,lig?Math.max(b,yf):paso?Math.max(b,yb+.02):b],[0,(lig?Math.max(b,yf):b)+.025]].map(([x,y])=>[x,y,z])};
   const R=Z.map(aro);
   const malla=(desde,hasta)=>{const v=[],ix=[];
     for(const s of [1,-1])for(let k=desde;k<hasta;k++){const n=v.length/3;
@@ -204,7 +207,9 @@ function cerrado(id,color,dos,num){
   if(d.nuevo)d.cab=d.cab.map(([z,w,a,b,t])=>Math.abs(z+1.3)<.75?[z,w,Math.max(a,1.01),Math.max(b,1.03),t]:[z,w,a,b,t]); // la cabina no baja hasta la llanta
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
   const P=phong(color,110),Q=phong(dos,90),l=lote(),B=d.base,cola=B[0],morro=B[B.length-1];
-  const altoEn=z=>{for(let i=1;i<B.length;i++)if(z<=B[i][0]){const a=B[i-1],b=B[i];const y=a[3]+(b[3]-a[3])*(z-a[0])/(b[0]-a[0]);return d.nuevo?Math.max(y,cofreMin(z)):y}return morro[3]};
+  // en carrera el centro del cofre sube con las salpicaderas: las franjas y piezas deben seguirlo
+  const liso=(z,y)=>{if(window.AUTO_LIGERO)for(const w of RUEDA_Z){const pr=(d.todoterreno?.65:PASO_R)+(w>0?PASO_GIRO:0),e=Math.abs(z-w);if(e<=pr)y=Math.max(y,(d.todoterreno?.575:.485)+Math.sqrt(pr*pr-e*e)+.03)}return y};
+  const altoEn=z=>{for(let i=1;i<B.length;i++)if(z<=B[i][0]){const a=B[i-1],b=B[i];const y=a[3]+(b[3]-a[3])*(z-a[0])/(b[0]-a[0]);return d.nuevo?liso(z,Math.max(y,cofreMin(z))):y}return morro[3]};
   const cuerpo=d.nuevo?carroNuevo(B,d.todoterreno?.575:.485,d.todoterreno?.65:PASO_R):{alto:casco(B)};
   l.pon(cuerpo.alto,P);if(cuerpo.bajo){l.pon(cuerpo.bajo,d.bicolor===2?Q:d.bicolor?mCarbono:P);l.pon(cubito(1.45,.34,3.5),mNegro,0,.56,.2)} // el fondo no se ve a través
   if(!d.sinTecho)l.pon(casco(d.cab),mCristal);

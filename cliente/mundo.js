@@ -12,16 +12,16 @@ S.add(new THREE.HemisphereLight('#d6e8ff','#667a45',.86));
 const SOL=new THREE.Vector3(-.55,.62,.45).normalize(),sol=new THREE.DirectionalLight('#ffe6bd',.62);
 sol.position.copy(SOL).multiplyScalar(90);S.add(sol,sol.target);
 Object.assign(sol.shadow.camera,{left:-44,right:44,top:44,bottom:-44,near:10,far:220});sol.shadow.bias=-.0004;sol.shadow.normalBias=.12;
-// cielo con degradado, sol y nubes, generado por código
-const cielo=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sol:{value:SOL},t:{value:0},bajo:{value:new THREE.Color(.749,.863,.933)},alto:{value:new THREE.Color(.18,.47,.82)},nube:{value:.5}},
+// cielo con degradado, sol y nubes pintadas (la imagen la hace cielo.js)
+const cielo=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sol:{value:SOL},t:{value:0},bajo:{value:new THREE.Color(.749,.863,.933)},alto:{value:new THREE.Color(.18,.47,.82)},nube:{value:.5},capa:{value:null},otra:{value:null},cubre:{value:0},velo:{value:1},nubeC:{value:new THREE.Color(1,1,1)}},
 vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-fragmentShader:`uniform vec3 sol;uniform float t;uniform vec3 bajo;uniform vec3 alto;uniform float nube;varying vec3 d;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+fragmentShader:`uniform vec3 sol;uniform float t;uniform vec3 bajo;uniform vec3 alto;uniform float nube;uniform sampler2D capa;uniform sampler2D otra;uniform float cubre;uniform float velo;uniform vec3 nubeC;varying vec3 d;
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);
 vec3 c=mix(bajo,alto,pow(y,.55));
-vec2 p=v.xz/(v.y+.12)*1.6+t*.01;float f=n(p)*.55+n(p*2.3)*.3+n(p*5.1)*.15;
-c=mix(c,vec3(1.),smoothstep(nube,nube+.28,f)*smoothstep(.02,.22,v.y)*.92);
+float alt=asin(clamp(v.y,0.,1.))/.7854; // la imagen llega hasta 45 grados de altura
+vec2 p=vec2(atan(v.z,v.x)/3.14159+fract(t*.0008),alt);
+vec4 m=texture2D(capa,p);vec4 m2=texture2D(otra,p+vec2(.13,0.));m=mix(m,m2,m2.a*cubre*(1.-m.a*.5));
+c=mix(c,m.rgb*nubeC,m.a*velo*clamp((.8-nube)*2.,.55,1.)*step(alt,1.)*smoothstep(0.,.01,v.y));
 float s=max(dot(v,sol),0.);c+=vec3(1.,.85,.55)*(pow(s,900.)*1.2+pow(s,12.)*.18);
 gl_FragColor=vec4(c,1.);}`}));
 cielo.frustumCulled=false;cielo.renderOrder=-1;S.add(cielo);

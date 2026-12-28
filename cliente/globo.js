@@ -63,6 +63,7 @@ const enTierra=(x,y)=>TIERRAS.some(p=>dentro(x,y,p[0]));
 console.assert(!window.TIERRAS_REALES||(enTierra(12.5,42)&&enTierra(138,36)&&!enTierra(-30,30)),'el mapa tiene Italia y Japón en tierra y el Atlántico en agua');
 // dos o más sitios por país, separados para que los marcadores no se encimen
 const SITIOS={Italia:[[9.3,45.3],[15.6,39.8]],'Reino Unido':[[-1,51.6],[-3.6,56.5]],Alemania:[[6.5,50.6],[11.8,48.6]],Francia:[[.2,47.8],[5.6,43.6]],'Japón':[[137,35.2],[142,43.4]],
+  'México':[[-111,29.5],[-104,21]],Brasil:[[-43,-23]],Austria:[[16,47.2]],
   'Vértice':[[-126,-24],[-135,-19],[-118,-19],[-133,-29],[-119,-30]]};
 const usados={},lugar=TODAS.map(c=>{const l=SITIOS[c.pais]||[[0,0]],n=usados[c.pais]=(usados[c.pais]||0)+1;return l[(n-1)%l.length]});
 const punto=([lon,lat],r)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new THREE.Vector3(Math.cos(a)*Math.sin(o)*r,Math.sin(a)*r,Math.cos(a)*Math.cos(o)*r)};
@@ -76,7 +77,7 @@ function armar(){
   globo.add(new THREE.Mesh(envuelve(new THREE.IcosahedronGeometry(1,40)),new THREE.MeshLambertMaterial({map:tex})));
   escena.add(new THREE.HemisphereLight('#e6f1ff','#3a4a68',.85));const sol=new THREE.DirectionalLight('#fff6e0',.65);sol.position.set(-2,2,3);escena.add(sol);
   // nubes de pocas caras, lejos de los circuitos
-  const nube=new THREE.IcosahedronGeometry(1,1),algodon=new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.93,flatShading:true});
+  const nube=new THREE.IcosahedronGeometry(1,1),algodon=new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.93});
   for(const[lon,lat]of [[-32,44],[-18,12],[47,18],[30,66],[-45,62],[66,47],[-12,28],[25,-12],[170,20],[-165,45],[-95,8],[90,-20],[-60,-45],[-160,-10]]){
     const n=new THREE.Group();for(let i=0;i<5;i++){const e=new THREE.Mesh(nube,algodon),t=.02+((i*7+lat+360)%5)*.0045;e.scale.set(t,t*.8,t*.6);e.position.set((i-2)*.027,(i%2)*.012,0);n.add(e)}
     n.position.copy(punto([lon,lat],1.09));n.lookAt(punto([lon,lat],3));globo.add(n)}

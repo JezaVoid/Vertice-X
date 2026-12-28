@@ -4,9 +4,11 @@ const EQUIPOS=[7,12,23,44,5,81,16,27,63,90];
 function cambiarAuto(i,modelo,color,est){
   const a=S3.autos[i],clave=(est||[]).join();
   if(a.g){if(a.modelo===modelo&&a.color===color&&a.estK===clave)return false;S.remove(a.g);liberaAuto(a.g)}
-  Object.assign(a,construirAuto(modelo,color,EQUIPOS[i],est),{modelo,estK:clave,temp:.2});S.add(a.g);
+  Object.assign(a,ligero(()=>construirAuto(modelo,color,EQUIPOS[i],est)),{modelo,estK:clave,temp:.2});
+  S.add(a.g);
   return true;
 }
+window.ligero=f=>{window.AUTO_LIGERO=true;try{return f()}finally{window.AUTO_LIGERO=false}};
 const cubo=new THREE.BoxGeometry(1,1,1);
 const tipos={humo:['#ddd',.5,.7,2],chispa:['#ffb000',.12,.35,-6],polvo:['#a58a5c',.4,.6,1],fuego:['#ff5a00',.3,.12,0],pieza:['#222',.35,1,-9]};
 for(const k in tipos)tipos[k].m=new THREE.MeshBasicMaterial({color:tipos[k][0],transparent:true,opacity:k==='humo'?.5:1});
