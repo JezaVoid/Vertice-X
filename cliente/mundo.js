@@ -29,7 +29,8 @@ const mat=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide});
 const malla=(g,m,x,y,z,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
 const box=(w,h,d,c,x,y,z,p)=>malla(new THREE.BoxGeometry(w,h,d),c.isMaterial?c:mat(c),x,y,z,p);
 const suelo=box(7000,1,7000,'#5c9a3c',0,-.6,0,S);
-let pista=0;try{pista=+localStorage.getItem('pista')||0}catch(e){}
+// la pista 0 es el circuito de práctica: solo la carga el tutorial
+let pista=1;try{pista=sessionStorage.getItem('tutorial')?0:+localStorage.getItem('pista')||1}catch(e){}
 $('pista').value=pista;$('pista').onchange=()=>{try{sessionStorage.setItem('menu','1')}catch(e){}try{localStorage.setItem('pista',$('pista').value);location.reload()}catch(e){}};
 // la carrera (sin gráficos) y sus datos de pista
 const S3=crearCarrera({THREE,pista,parrilla:[1,2,0,3,4,5,6,7,8,9],

@@ -34,7 +34,8 @@ function mini(c,i){
 }
 const tarjetas=TODAS.map((c,i)=>{const t=document.createElement('button');t.className='circuito';
   t.innerHTML='<span class="foto">'+foto(i)+'<canvas width="148" height="148" aria-label="Trazado"></canvas></span><div class="t"><b>'+c.nombre+'</b>'+c.pais+'<br><em>'+'●'.repeat(c.dificultad)+'○'.repeat(5-c.dificultad)+'</em> dificultad<br>'+c.estilo+'<br><span style="opacity:.75">'+c.texto+'</span></div>';
-  t.querySelector('.foto').style.display='block';if(i<ACTUALES.length)t.classList.add('inventado');t.onclick=()=>marcar(i);t.ondblclick=()=>{marcar(i);usar()};rejilla.append(t);return t});
+  t.querySelector('.foto').style.display='block';if(i<ACTUALES.length)t.classList.add('inventado');if(!i)t.style.display='none'; // práctica: solo en el tutorial
+  t.onclick=()=>marcar(i);t.ondblclick=()=>{marcar(i);usar()};rejilla.append(t);return t});
 function marcar(i){marcada=i;tarjetas.forEach((t,n)=>{t.classList.toggle('on',n===i);t.setAttribute('aria-pressed',n===i)});window.alMarcar&&alMarcar(i)}
 tarjetas.forEach((t,i)=>t.addEventListener('marca',()=>{if(marcada!==i)marcar(i)}));
 window.SELECTOR={caja,TODAS,tarjetas,marcada:()=>marcada};

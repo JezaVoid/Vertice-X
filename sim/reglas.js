@@ -53,7 +53,7 @@ function crearCarrera({THREE,pista=0,datos,pilotos,parrilla,azar=Math.random}){
     S.T+=dt;
     if(S.fase==='luces'&&S.T>S.apaga){S.fase='carrera';S.T=0;for(const a of S.autos){a.t0=0;a.salio=false}}
     const corre=S.fase==='carrera';
-    // impulso muy pequeño según la posición: el primero 0 y el último completo, entrando poco a poco
+    // ayuda según la posición (fisica.js: VENTAJA): el primero 0 y el último completo, entrando poco a poco
     if(corre){
       const enPista=S.autos.filter(a=>!a.ausente&&a.fin===null).sort((a,b)=>S.prog(b)-S.prog(a)),
         total=S.autos.filter(a=>!a.ausente).length,llegados=total-enPista.length;

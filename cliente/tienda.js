@@ -48,7 +48,8 @@ function sube(u,r){
 const PISO=[67,69,71,72,72,55,69,65,52,61,56,87,59,56,61]; // vuelta más rápida que se acepta en cada circuito
 function retoDelDia(fecha){
   let h=2166136261;for(const c of String(fecha))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
-  return{pista:h%PISO.length,mo:(h>>>8)%12,piso:PISO[h%PISO.length]};
+  const pista=1+h%(PISO.length-1); // sin la de práctica
+  return{pista,mo:(h>>>8)%12,piso:PISO[pista]};
 }
 // INTERRUPTOR: true = todo disponible sin comprar. En false vuelven los candados; los puntos y compras no se tocan.
 const TODO_DESBLOQUEADO=true;

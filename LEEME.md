@@ -60,13 +60,15 @@ Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD p
 - Línea del piso: verde acelera, amarillo cuidado, rojo frena; la barra blanca marca dónde empezar a frenar.
 
 ## Carrera, rivales y rendimiento
-- El panel muestra posición, vuelta, tiempo y diferencia. Daño, llantas, batería y señal salen solo cuando hace falta; récord y mejor vuelta, unos segundos al cruzar la meta.
+- El panel muestra posición, vuelta, tiempo y diferencia. Señal y avisos salen solo cuando hace falta; récord y mejor vuelta, unos segundos al cruzar la meta.
 - Los rivales preparan el rebase por el lado libre y cada dificultad cambia trazada, frenada y velocidad.
 - Las piezas fijas de cada auto se dibujan juntas.
 
 ## Velocidad e impulso
 - Ocho marchas con velocidades parecidas a las de un monoplaza de carreras; el panel y el sonido usan la misma caja.
-- Impulso por posición: el primero no recibe nada y el último hasta un 2 % de velocidad punta. Empieza a los 10 s y no se usa en el reto del día.
+- Impulso por posición: el primero no recibe nada y el último hasta un 6 % de velocidad punta. Empieza a los 10 s y no se usa en el reto del día ni en competitivo. La constante es `VENTAJA` en `sim/fisica.js`.
+- Los choques no dañan el auto y las llantas no se gastan.
+- El Circuito de Práctica solo se usa en el tutorial.
 
 ## Decoración de las pistas
 
@@ -178,4 +180,4 @@ No subas esas claves a GitHub. Sin ellas todo funciona igual, guardando en archi
 ## Regla del proyecto
 Todo cambio (visual, nombres, controles, menús, mecánicas, sonidos y reglas) se aplica en TODOS los modos y conexiones, salvo que se diga lo contrario.
 Modos: carrera rápida, local, campeonato, torneo de fiesta, reto del día, tutorial, sala privada, casual y competitivo.
-Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), torneo de fiesta (2 vueltas), competitivo (2 vueltas y clasificación), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.
+Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), torneo de fiesta (2 vueltas), competitivo (2 vueltas, clasificación y sin impulso), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.

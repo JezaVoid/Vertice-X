@@ -91,6 +91,8 @@ saltar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:58p
 saltar.onclick=()=>{saltar.blur();menu()};document.body.append(saltar);
 boton.onclick=()=>{
   boton.blur();sonido();
+  // el tutorial siempre es en el circuito de práctica: se carga y ahí arranca solo
+  if(pista){try{sessionStorage.setItem('tutorial',J.slice(0,nJug).filter((p,i)=>conectado(i)).length);sessionStorage.setItem('menu','1');location.reload();return}catch(e){}}
   if(enCamp()){camp.activo=false;guardarCamp()}
   try{localStorage.setItem('tutorialVisto','1')}catch(e){}rotulo();
   practica=true;avance=J.slice(0,nJug).map(()=>({n:0,t:0,izq:false,der:false,freno:false}));
@@ -99,6 +101,12 @@ boton.onclick=()=>{
 };
 const repetir=document.createElement('button');repetir.type='button';repetir.className='plano';repetir.id='repiteTutorial';repetir.textContent='Repetir tutorial';
 repetir.onclick=()=>{repetir.blur();boton.onclick()};antes($('p-ayuda'),repetir);
+// recién cargado el circuito de práctica: se espera a los celulares que había (máximo 12 s)
+let celulares=null;try{celulares=sessionStorage.getItem('tutorial')}catch(e){}
+if(celulares!==null&&!pista){const desde=Date.now(),espera=setInterval(()=>{
+  const hay=J.slice(0,nJug).filter((p,i)=>conectado(i)).length;
+  if(Date.now()-desde<1500||hay<+celulares&&Date.now()-desde<12000)return;
+  clearInterval(espera);boton.onclick()},300)}
 window.textoPractica=p=>practica?'<strong style="font-size:30px">Tutorial</strong>Paso '+Math.min(PASOS.length-1,((avance[p?p.i:0]||{}).n||0)+1)+' de '+(PASOS.length-1)+'<br>Para salir usa Pausa':'';
 window.recordDe=a=>(lee(claveRecord(a))||{}).t;
 // devuelve true cuando el jugador logra el paso en que está
@@ -127,7 +135,9 @@ let faseAntes=fase;
 const simularBase=simular;
 window.simular=dt=>{
   if(practica){
-    if(fase!=='intro'&&fase!=='luces'&&fase!=='carrera'){practica=false;for(const a of autos)a.ausente=false;parrilla()}
+    if(fase!=='intro'&&fase!=='luces'&&fase!=='carrera'){practica=false;for(const a of autos)a.ausente=false;parrilla();
+      // al salir se vuelve a la pista que estaba elegida
+      try{if(sessionStorage.getItem('tutorial')){sessionStorage.removeItem('tutorial');sessionStorage.setItem('menu','1');location.reload()}}catch(e){}}
     else autos.forEach((a,i)=>{if(i>=nJug){a.ausente=true;a.p.set(5000+i*40,0,5000);a.v=a.vx=a.vz=0}});
   }
   simularBase(dt);

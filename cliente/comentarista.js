@@ -114,14 +114,14 @@ setInterval(()=>{
   antes=fase;
   for(let i=0;i<nJug;i++){
     const a=J[i].a,puesto=1+autos.filter(o=>o!==a&&!o.ausente&&prog(o)>prog(a)).length;
-    const e=jug[i]||(jug[i]={dicho:puesto,cand:puesto,desde:T,dano:a.dano,recta:false,fin:a.fin,drs:-99,rebase:-99,reb:-99,golpe:-99,inicio:puesto,ultima:false});
+    const e=jug[i]||(jug[i]={dicho:puesto,cand:puesto,desde:T,golpes:a.golpes,recta:false,fin:a.fin,drs:-99,rebase:-99,reb:-99,golpe:-99,inicio:puesto,ultima:false});
     llega(a,i,e);
     if(a.fin===null){
       if(total>1&&total<50&&a.n===total-1){
         if(!e.ultima){e.ultima=true;letrero(i)}
         if(!ultimaDicha)ultimaDicha=comenta('ultima');
       }
-      if(a.dano-e.dano>.08&&T-e.golpe>10&&comenta('choque',i))e.golpe=T;
+      if(a.golpes>e.golpes&&T-e.golpe>10&&comenta('choque',i))e.golpe=T;
       // el puesto debe sostenerse casi un segundo, para no narrar dos autos a la par
       if(puesto!==e.cand){e.cand=puesto;e.desde=T}
       else if(puesto!==e.dicho&&T-e.desde>.8){
@@ -130,7 +130,7 @@ setInterval(()=>{
       if(a.recta&&!e.recta&&T-e.drs>30&&comenta('drs',i))e.drs=T;
       if(a.reb>.5&&T-e.reb>25&&comenta('rebufo',i))e.reb=T;
     }
-    e.dano=a.dano;e.recta=!!a.recta;
+    e.golpes=a.golpes;e.recta=!!a.recta;
     if(a.mejor&&a.mejor<vr-.001&&vr<Infinity&&a.fin===null)comenta('rapida',i);
   }
   for(const a of autos)if(!a.ausente&&a.mejor&&a.mejor<vr)vr=a.mejor;

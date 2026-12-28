@@ -84,7 +84,7 @@ let torneo=lee(sessionStorage,'torneo');
 // un torneo empezado con 6 pilotos sigue: los nuevos entran con 0 puntos
 const completa=t=>{if(t&&Array.isArray(t.pts))while(t.pts.length<N_AUTOS)t.pts.push(0);return t};completa(torneo);
 if(torneo&&(!torneo.activo||nJug<2)){torneo=null;pon(sessionStorage,'torneo',null)}
-const circuitos=()=>NOMBRE_PISTA.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
+const circuitos=()=>NOMBRE_PISTA.slice(1).map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('');
 const caja=nuevo('div',{id:'cajaFiesta'});caja.style.cssText='display:grid;gap:8px';
 caja.innerHTML='<label>Modo de juego <select id="modoFiesta"><option value="0">Carrera suelta</option><option value="1">Torneo de fiesta (3 carreras)</option></select></label><div id="pistasFiesta" style="display:none;gap:6px">'+[1,2,3].map(k=>'<label>Carrera '+k+' <select id="tp'+k+'"><option value="-1">Al azar</option>'+circuitos()+'</select></label>').join('')+'</div>';
 antes($('p-local'),caja);
@@ -92,8 +92,8 @@ $('modoFiesta').value=lee(sessionStorage,'modoFiesta')||'0';
 const verPistas=()=>$('pistasFiesta').style.display=$('modoFiesta').value==='1'?'grid':'none';
 $('modoFiesta').onchange=()=>{pon(sessionStorage,'modoFiesta',$('modoFiesta').value);verPistas()};verPistas();
 function sortea(elegidas){
-  const usadas=elegidas.filter(p=>p>=0);
-  return elegidas.map(p=>{if(p>=0)return p;let n;do n=Math.floor(Math.random()*NOMBRE_PISTA.length);while(usadas.includes(n));usadas.push(n);return n});
+  const usadas=elegidas.filter(p=>p>0);
+  return elegidas.map(p=>{if(p>0)return p;let n;do n=1+Math.floor(Math.random()*(NOMBRE_PISTA.length-1));while(usadas.includes(n));usadas.push(n);return n});
 }
 function arranca(elegidas){
   torneo={activo:true,r:0,suma:0,pts:autos.map(()=>0),pistas:sortea(elegidas),elegidas};

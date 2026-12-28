@@ -89,7 +89,7 @@ function armar(){
   const estrellas=new THREE.BufferGeometry();estrellas.setAttribute('position',new THREE.Float32BufferAttribute(cielo,3));
   escena.add(new THREE.Points(estrellas,new THREE.PointsMaterial({color:'#cfe0ff',size:1.6,sizeAttenuation:false})));
   const bola=new THREE.SphereGeometry(.011,10,8),blanco=new THREE.MeshBasicMaterial({color:'#ffffff'}),rojo=new THREE.MeshBasicMaterial({color:'#ff2a1f'});
-  pines=lugar.map(l=>{const m=new THREE.Mesh(bola,blanco);m.position.copy(punto(l,1.012));m.userData={blanco,rojo};globo.add(m);return m});
+  pines=lugar.map(l=>{const m=new THREE.Mesh(bola,blanco);m.position.copy(punto(l,1.012));m.userData={blanco,rojo};m.visible=!!lugar.indexOf(l);globo.add(m);return m});
   aro=new THREE.Mesh(new THREE.RingGeometry(.026,.034,32),new THREE.MeshBasicMaterial({color:'#ffd60a',side:THREE.DoubleSide,transparent:true}));globo.add(aro);
   return true;
 }

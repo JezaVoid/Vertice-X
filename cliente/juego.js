@@ -84,7 +84,7 @@ function simular(dt){
   S3.eventos.length=0;
   for(const o of parts)if(o.t>0){o.t-=dt;o.vy+=o.g*dt;o.m.position.x+=o.vx*dt;o.m.position.y=Math.max((o.base||0)+.05,o.m.position.y+o.vy*dt);o.m.position.z+=o.vz*dt;if(o.t<=0)o.m.position.y=-9}
 }
-// lo que la simulación avisa: golpes, vueltas, meta, sanciones y daños
+// lo que la simulación avisa: golpes, vueltas, meta y sanciones
 function terminar(){fase='fin';pint=0;mostrar('menu');$('volver').style.display=enCamp()?'none':'';$('emp').textContent=enCamp()?'Esperando resultados':'Revancha';pintaSala()}
 function atender(ev){
   if(ev.tipo==='golpe')return efectoGolpe(ev);
@@ -95,9 +95,6 @@ function atender(ev){
   const di=(t,s)=>{p.msg=t;p.msgT=s},a=p.a;
   if(ev.tipo==='buenaSalida')di('¡Salida perfecta!',2);
   if(ev.tipo==='sancion')di(ev.motivo+': +'+ev.seg+' s',3);
-  if(ev.tipo==='grave')di('Daño grave: frena y detente en la recta de meta',4);
-  if(ev.tipo==='roto')di('Alerón roto',3);
-  if(ev.tipo==='reparando')di(a.dano>0?'Reparando: daño '+Math.round(a.dano*100)+'%':'Auto reparado',a.dano>0?.3:2);
   if(ev.tipo==='vuelta'){
     if(!p.mejor||ev.t<p.mejor)p.mejor=ev.t;
     if(!mejor||ev.t<mejor){mejor=ev.t;try{localStorage.setItem('record2'+pista+(S3.lluvia?'_lluvia':''),ev.t)}catch(e){}const m=ev.t<META[0]?'oro':ev.t<META[1]?'plata':ev.t<META[2]?'bronce':'';if(m)di('Medalla de '+m,3)}
@@ -175,18 +172,9 @@ function avisaRebases(p){
 }
 // Panel de carrera: lo fijo es posición, vuelta, tiempo y diferencia; lo demás solo cuando hace falta.
 function avisosDe(p){
-  const yo=p.a,ahora=performance.now(),m=p.aviso_||(p.aviso_={dano:0,danoHasta:0,llanta:'',llantaHasta:0,n:0,metaHasta:0}),l=[];
+  const yo=p.a,ahora=performance.now(),m=p.aviso_||(p.aviso_={n:0,metaHasta:0}),l=[];
   const rojo='#ff5a4d',ambar='#ffd60a',pon=(t,c,k)=>l.push('<span class="av'+(k?' '+k:'')+'"'+(c?' style="color:'+c+'"':'')+'>'+t+'</span>');
   if(nJug>1&&!conectado(p.i))pon('Celular desconectado',rojo,'fijo');
-  // daño: al recibir un golpe y, si es serio, todo el tiempo
-  if(yo.dano>m.dano+.02)m.danoHasta=ahora+4000;
-  m.dano=yo.dano;
-  if(yo.dano>.35||(yo.dano>0&&ahora<m.danoHasta))pon('Daño '+Math.round(yo.dano*100)+'%',yo.dano>.65?rojo:ambar);
-  // llantas: al cambiar de estado; calientes o gastadas, mientras dure
-  const ll=estadoLlanta(yo.temp),nombre=ll[0].toLowerCase();
-  if(nombre!==m.llanta){if(m.llanta)m.llantaHasta=ahora+3500;m.llanta=nombre}
-  if(fase==='carrera'&&(ahora<m.llantaHasta||/calient|sobre/.test(nombre)))pon('Llantas '+nombre,ll[1]);
-  if(yo.desg>.5)pon('Llantas gastadas '+Math.round(100-yo.desg*100)+'%',yo.desg>.75?rojo:ambar);
   const s=window.senalDe&&senalDe(p.i);
   if(s&&s[1]!=='buena')pon('Señal '+s[1],s[2],'fijo');
   if(yo.ult.fuera)pon('Fuera de pista',ambar);

@@ -24,7 +24,7 @@ const LOGROS=[
   ['intocable','Intocable','Termina una carrera sin golpes','sinGolpes',1],['limpio','Juego limpio','Termina 5 carreras sin sanciones','sinSancion',5],
   ['remonta','Remontador','Remonta 5 puestos en una carrera','remontada',5],['lluvia','Rey de la lluvia','Gana con lluvia','conLluvia',1],
   ['buho','Búho','Gana de noche','deNoche',1],['niebla','Ojo de halcón','Gana con niebla','conNiebla',1],
-  ['viajero','Trotamundos','Gana en 5 pistas distintas','pistas',5],['leyenda','Leyenda','Gana en todas las pistas','pistas',NOMBRE_PISTA.length],
+  ['viajero','Trotamundos','Gana en 5 pistas distintas','pistas',5],['leyenda','Leyenda','Gana en todas las pistas','pistas',NOMBRE_PISTA.length-1],
   ['podio','Habitual del podio','Sube 10 veces al podio','podios',10],['rayo','Rayo','Haz 3 veces la vuelta rápida de la carrera','rapidas',3],
   ['reflejos','Reflejos','Haz una salida perfecta','salidas',1],['artista','Artista','Encadena 4 jugadas','combo',4],
   ['derrape','Derrapador','Haz 10 derrapes largos','derrapes',10],['cazador','Cazador','Haz 25 adelantamientos limpios','pasos',25],

@@ -246,11 +246,11 @@ function foto(d){
   d.autos.forEach((x,k)=>{
     const l=local(k),a=S.autos[l];
     if(!x||c.clasif&&l){a.ausente=true;a.p.set(5000+l*40,0,5000);return}
-    const[px,pz,h,vx,vz,i,n,fin,castigo,dano,bits,reb,mejor,f]=x;
+    const[px,pz,h,vx,vz,i,n,fin,castigo,dano,bits,reb,mejor,f,impulso]=x;
     const[recta,medio,cruzo,derrapa,fuera,roto]=[0,1,2,3,4,5].map(b=>!!(bits>>b&1));
     if(fin!==null&&a.fin===null)window.metaLinea(a);
     if(fin!==null&&a.fin===null&&!l){J[0].msg='¡Llegaste! Espera a los demás';J[0].msgT=60}
-    a.ausente=false;Object.assign(a,{n,fin,castigo,dano,reb,medio:!!medio,cruzo:!!cruzo,mejor,roto:!!roto});
+    a.ausente=false;Object.assign(a,{n,fin,castigo,dano,reb,impulso:impulso||0,medio:!!medio,cruzo:!!cruzo,mejor,roto:!!roto});
     if(l||c.relevo){c.otros[l].push({t:hora+c.desfase,x:px,z:pz,h,vx,vz,i,recta:!!recta,derrapa:!!derrapa,fuera:!!fuera,f});if(c.otros[l].length>2)c.otros[l].shift();return}
     // mi auto: se compara con donde yo estaba cuando mandé lo que el servidor ya usó
     let e=c.hist.get(d.ack);

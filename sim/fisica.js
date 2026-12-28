@@ -1,8 +1,8 @@
 // Física de un auto: movimiento, barreras, choques y daño. No dibuja nada.
 // Lo que la pantalla o el sonido deban saber sale como eventos.
 (function(g){
-// ventaja máxima del último lugar: 2 % de velocidad punta
-const IMPULSO=.02;
+// velocidad punta extra del último lugar (6 %); en medio es proporcional al puesto
+const VENTAJA=.06;
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 const agarreDe=a=>(17+28*Math.min(a.v/92,1)**2)*[1.08,1,.93][a.comp]*(1-.3*a.desg)*(1-.35*a.dano)*(a.recta?.75:1);
 
@@ -12,15 +12,10 @@ function puntosChoque(a){
   const s=Math.sin(a.h),c=Math.cos(a.h);return HIT.map(([lx,lz,r])=>[a.p.x+c*lx+s*lz,a.p.z-s*lx+c*lz,r,lz]);
 }
 
+// los choques se sienten (rebote, sonido, vibración) pero no dañan el auto
 function golpear(S,a,d,f,x,z,muro){
   if(f>7&&a)a.golpes=(a.golpes||0)+1;
   S.eventos.push({tipo:'golpe',a,f,x,z,muro:!!muro});
-  if(f<=7)return;
-  const antes=a.dano;a.dano=Math.min(.9,a.dano+(f-7)*.006);
-  if(d<=1&&f>10)a.rueda=Math.max(-.45,Math.min(.45,a.rueda+(S.azar()<.5?-1:1)*(f-10)*.006));
-  if(a.dano>.35)a.roto=true;
-  if(antes<=.65&&a.dano>.65)S.eventos.push({tipo:'grave',a});
-  else if(antes<=.35&&a.dano>.35)S.eventos.push({tipo:'roto',a});
 }
 
 function mover(S,a,c,dt){
@@ -30,14 +25,15 @@ function mover(S,a,c,dt){
   const dist=Math.sqrt(cerca),fuera=dist>9.5,piano=dist>7.4&&!fuera;
   const zona=dir(a.i).angleTo(dir((a.i+25)%N))<.12;if(!zona||c.f>.1||S.sinDRS)a.recta=false;
   const fX=Math.sin(a.h),fZ=Math.cos(a.h);let u=a.vx*fX+a.vz*fZ,w=a.vx*fZ-a.vz*fX;
-  const pot=740*(1-.35*a.dano)*(1+IMPULSO*(a.impulso||0));
+  // con potencia ×ventaja y resistencia ÷ventaja², la velocidad punta sube justo en esa proporción
+  const ventaja=1+VENTAJA*(a.impulso||0),pot=740*(1-.35*a.dano)*ventaja;
   const derrape=c.f>.5&&Math.abs(c.s)>.6&&u>25&&u<65;
   const agarre=agarreDe(a)*1.12*(fuera?.45:piano?.85:1)*(S.lluvia?.74:1),bloqueo=!a.abs&&c.f>.8&&u>20;
   const patina=c.a>.5&&Math.abs(c.s)>.5&&u>5&&u<42?(2-a.tc)/2:0;
   // pedal por altura: cada posición tiene su velocidad tope (a fondo, sin límite)
-  const tope=c.porAltura&&c.a>0&&c.a<.98?(12+80*c.a)*(1+.1*(a.reb||0))*(1+IMPULSO*(a.impulso||0)):Infinity;
+  const tope=c.porAltura&&c.a>0&&c.a<.98?(12+80*c.a)*(1+.1*(a.reb||0))*ventaja:Infinity;
   const gas=tope===Infinity?c.a:Math.max(0,Math.min(1,(tope-u)/8)),retiene=Math.min(9,Math.max(0,u-tope)*.6);
-  u+=(gas*Math.min(12,pot/Math.max(u,1))-retiene-Math.min(c.f*(S.lluvia?.75:1)*(25+25*u/92)*(bloqueo?.7:1)*(1-.2*a.dano),u/Math.max(dt,.001))-(u>0?.5+(1-c.a)*1.5:0)-u*Math.abs(u)*((a.recta?.00072:.0009)+a.dano*.0005)*(1-.3*(a.reb||0))*(1-2*IMPULSO*(a.impulso||0))-(fuera?u*.8:0)-Math.abs(c.s)*u*u*.0012)*dt;
+  u+=(gas*Math.min(12,pot/Math.max(u,1))-retiene-Math.min(c.f*(S.lluvia?.75:1)*(25+25*u/92)*(bloqueo?.7:1)*(1-.2*a.dano),u/Math.max(dt,.001))-(u>0?.5+(1-c.a)*1.5:0)-u*Math.abs(u)*((a.recta?.00072:.0009)+a.dano*.0005)*(1-.3*(a.reb||0))/(ventaja*ventaja)-(fuera?u*.8:0)-Math.abs(c.s)*u*u*.0012)*dt;
   // las subidas quitan velocidad y las bajadas la dan
   if(u>3&&S.altura){const e=S.altura(a.p.x+fX*3,a.p.z+fZ*3,a.i+1)-S.altura(a.p.x,a.p.z,a.i);u-=Math.max(-.14,Math.min(.14,e/3))*6*dt}
   u=Math.max(0,u);
@@ -59,12 +55,7 @@ function mover(S,a,c,dt){
     golpear(S,a,d,choque*(blanda?.5:1),x+nx,z+nz,true)}
   a.parado=c.a>0&&a.v<4?(a.parado||0)+dt:0;
   if(a.parado>2.5){a.parado=0;recolocar(S,a)}
-  // reparación: detenido sobre la recta de meta
-  if(a.humano&&S.fase==='carrera'&&a.fin===null&&a.dano>0&&a.v<2&&Math.min(a.i,N-a.i)*paso<80){
-    a.dano=Math.max(0,a.dano-.22*dt);a.rueda*=Math.exp(-3*dt);if(a.dano<.3)a.roto=false;
-    S.eventos.push({tipo:'reparando',a})}
   const derrapa=a.v>10&&(Math.abs(w)>3||derrape||bloqueo||patina>0);
-  a.desg=Math.min(1,a.desg+Math.min(1,110/(S.total*ref))*dt*[2,1,.6][a.comp]*(.001*(a.v>5)+(derrapa?.012:0)));
   a.p.x+=a.vx*dt;a.p.z+=a.vz*dt;
   a.ult={s:c.s,f:c.f,bloqueo,derrapa,fuera,piano,zona};
 }
