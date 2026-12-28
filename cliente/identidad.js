@@ -1,6 +1,7 @@
 // VÉRTICE X: identidad visual. Solo cambia colores, letras y logotipo; las posiciones y funciones quedan igual.
 // Se carga al final y todas sus reglas empiezan con "html body" para ganar sobre los estilos anteriores.
 (function(){
+const contorno=(c,n)=>[[n,0],[-n,0],[0,n],[0,-n]].map(([x,y])=>`drop-shadow(${x}px ${y}px 0 ${c})`).join(' ')+` drop-shadow(${n*2}px ${n*2}px 0 #17171a40)`;
 const B='#FFFFFF',N='#F2F2F3',R='#D50F1F',RO='#8E0812',K='#17171A',L='#D6D6DA';
 const T="'Exo 2',Impact,sans-serif",X="Barlow,system-ui,sans-serif";
 const LOGO=(a,b)=>'<svg class="vx" viewBox="50 10 170 150" aria-hidden="true"><path d="M50 10H104L220 160H166Z" fill="'+a+'"/><path d="M166 10H220L104 160H50Z" fill="'+b+'"/></svg>';
@@ -36,7 +37,10 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 #conecta{color:${K}}
 #p-sala .puesto,.puesto{background:${N};color:${K};${CORTE}}
 .puesto input{background:${B};color:${K};border:2px solid ${L}}
-.puesto canvas.previa,.puesto .figuras canvas,#miAuto canvas,.qrj:empty{background:${B}}
+.qrj:empty{background:${B}}
+/* contorno alrededor del auto y del piloto en las tarjetas y el celular (el del garaje va en personalizar.js); el lienzo va sin fondo para que no se marque el cuadro */
+.puesto canvas.previa,.puesto .figuras canvas,#miAuto canvas,#mVista canvas{background:none!important;filter:${contorno(K,2)}}
+.ensala .puesto.otro .figuras canvas{filter:${contorno(K,1)}}
 .puesto strong{font-family:${X};background:${K};color:${B}}
 .puesto strong.listo{background:#146C3A;color:${B}}.puesto strong.fuera{background:${L};color:${K}}
 #p-resultados #res table{background:${N};${CORTE};padding:6px}

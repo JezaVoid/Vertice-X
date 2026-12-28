@@ -292,7 +292,7 @@ const css=document.createElement('style');css.textContent='#miAuto{flex-wrap:wra
 setInterval(()=>{
   if(!miAuto.getClientRects().length)return;
   const p=pilotoDe(0),k=p.join();
-  if(figura.dataset.k!==k&&mini){figura.dataset.k=k;const m=construirPiloto(p);mini.r.setSize(130,250,false);mini.c.aspect=130/250;mini.c.updateProjectionMatrix();mini.e.add(m);mini.c.position.set(.7,1.35,4);mini.c.lookAt(.06,.92,0);mini.r.render(mini.e,mini.c);mini.e.remove(m);liberaPiloto(m);
+  if(figura.dataset.k!==k&&mini){figura.dataset.k=k;const m=construirPiloto(p);mini.r.setSize(130,250,false);mini.c.aspect=130/250;mini.c.updateProjectionMatrix();mini.e.add(m);mini.c.position.set(.62,1.35,5.3);mini.c.lookAt(-.17,.9,0);mini.r.render(mini.e,mini.c);mini.e.remove(m);liberaPiloto(m);
     copiaNitida(figura,130,250);mini.r.setSize(240,130,false);mini.c.aspect=240/130;mini.c.updateProjectionMatrix()}
   const html='<b>'+PILOTOS[p[0]].n+' · '+MODELOS[mio[0]].nombre+'</b><br>Cambia tu piloto y tu auto desde el celular.';
   if(texto.dataset.h!==html){texto.dataset.h=html;texto.innerHTML=html}

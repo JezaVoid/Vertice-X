@@ -65,7 +65,7 @@ for(const id in ICONOS){const b=$(id);if(!b)continue;b.insertAdjacentHTML('after
 {const c=document.createElement('style');c.textContent=`
 html body #p-rapida label{margin:0;min-height:0;padding:4px 0}html body #p-rapida select{padding:5px 10px}html body #p-rapida h2{margin:0 0 6px}html body #p-rapida .pie{margin-top:8px}
 @media (min-width:1100px) and (min-height:560px){
-html body #p-rapida #miAuto{position:fixed;right:24px;top:24px;width:min(720px,calc(92vw - 560px));display:grid!important;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;align-items:center;background:#fffffff0;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0004}
+html body #p-rapida #miAuto{position:fixed;right:24px;top:24px;width:min(720px,calc(92vw - 560px));display:grid!important;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;align-items:center;background:#fff;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0004}
 html body #p-rapida #miAuto>:not(canvas){grid-column:1/-1}
 html body #p-rapida #miPiloto{grid-area:1/1;width:104px;height:200px}
 html body #p-rapida #miVista{grid-area:1/2;width:100%;height:auto;aspect-ratio:520/270}}

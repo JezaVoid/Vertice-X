@@ -133,6 +133,18 @@ window.ordenGaraje=(orden,valor)=>{
 // al salir, el celular se queda con lo mismo que la computadora para no deshacerlo después
 window.eleccionGaraje=()=>({mo:mio[0],co:mio[1],est:miEstilo,pil:pilotoDe(0)});
 let dibujado=0;
+// contorno blanco alrededor de todo el auto o piloto, también donde queda encima de la plataforma:
+// primero el fondo, luego la silueta blanca corrida hacia cada lado y al final el modelo
+const blanco=new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false,depthWrite:false});
+function dibujaConBorde(){
+  const conPlato=plato&&plato.visible,W=lienzo.width,H=lienzo.height,g=2*r3.getPixelRatio();
+  r3.autoClear=false;r3.clear();
+  obj.visible=false;r3.render(escena,camara);obj.visible=true;if(plato)plato.visible=false;
+  escena.overrideMaterial=blanco;
+  for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){camara.setViewOffset(W,H,x*g,y*g,W,H);r3.render(escena,camara)}
+  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();r3.render(escena,camara);
+  if(plato)plato.visible=conPlato;r3.autoClear=true;
+}
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
   const ahora=performance.now();if(ahora-dibujado<31){reloj=requestAnimationFrame(dibuja3d);return}
@@ -147,7 +159,7 @@ function dibuja3d(){
   if(esAuto){if(performance.now()>quieto)giro+=.016;const lejos=Math.max(1,1.25/camara.aspect);
     camara.position.set(Math.sin(giro)*9.4*lejos*zoom,3*zoom,Math.cos(giro)*9.4*lejos*zoom);camara.lookAt(0,.55,0)}
   else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);camara.position.z*=zoom}
-  r3.render(escena,camara);
+  dibujaConBorde();
   reloj=requestAnimationFrame(dibuja3d);
 }
 // fondo del taller, pintado una sola vez: va detrás del auto como imagen fija (no cuesta fps)

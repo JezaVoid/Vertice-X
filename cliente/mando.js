@@ -21,6 +21,7 @@
 #mTitulo{font:italic 800 34px 'Exo 2',Impact,sans-serif}#mFoco{font-size:20px;background:#ffd60a;color:#15181c;border-radius:8px;padding:6px 14px}#mFoco:empty{display:none}
 #mRes{width:100%;font-size:14px;line-height:1.6}
 #mVista{flex:none;height:30vh;min-height:110px;width:100%;background:#222d44;border-radius:14px}
+#mVista canvas{display:block;width:100%;height:100%}
 .mFila{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;border-radius:8px;background:#222d44;font-size:13px;line-height:1.5;border:2px solid transparent}.mFila.si{border-color:#ffd60a}.mFila i{font-style:normal;padding:2px 12px}.mFila u{text-decoration:none;background:#ffd60a;color:#15181c;border-radius:6px;padding:1px 8px;margin-left:4px}#mCuenta{white-space:nowrap;flex:none;font-size:13px!important;padding:6px 9px!important;font:700 13px Barlow,system-ui;padding:6px 10px}
 #mFilas{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow:auto}.mFila{flex:none}
 #mCruz{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,clamp(44px,8.5vh,66px));gap:6px}
@@ -48,7 +49,7 @@
   const d=document.createElement('div');d.id='mando';
   d.innerHTML='<header><b id="mQuien">Jugador '+puesto+(anfitrion?' · Anfitrión':'')+'</b><button id="mCuenta"></button><span id="mEstado"></span></header>'+
     '<div id="mPestanas"><button data-p="pantalla">Carrera</button><button data-p="piloto">Piloto</button><button data-p="auto">Auto</button><button data-p="sonido">Sonido</button></div>'+
-    '<div id="mCuerpo"><div id="mPantalla"><div id="mTitulo">Conectando…</div><div id="mFoco"></div><div id="mInfo"></div><div id="mRes"></div></div><canvas id="mVista"></canvas><div id="mFilas"></div></div>'+
+    '<div id="mCuerpo"><div id="mPantalla"><div id="mTitulo">Conectando…</div><div id="mFoco"></div><div id="mInfo"></div><div id="mRes"></div></div><div id="mVista"><canvas></canvas></div><div id="mFilas"></div></div>'+
     '<div id="mDer"><button id="mListo">✔ LISTO</button><div id="mCruz"><span></span><button data-b="1" aria-label="Arriba">▲</button><span></span><button data-b="3" aria-label="Izquierda">◀</button><button data-b="5" id="mOk">Confirmar</button><button data-b="4" aria-label="Derecha">▶</button><button data-b="6" id="mAtras">Regresar</button><button data-b="2" aria-label="Abajo">▼</button><button data-b="8" id="mInicia">🏁<br>Iniciar carrera</button></div></div>';
   document.body.append(d);
   let pest=anfitrion?'pantalla':'piloto',fila=0,fase=null,permiso=false;
@@ -132,7 +133,7 @@
   d.addEventListener('click',()=>{if(permiso)return;permiso=true;window.fijaHorizontal();if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>permiso=false)});
 
   let R=null,escena,cam,obj=null,visto='',giro=.5;
-  try{R=new THREE.WebGLRenderer({canvas:$('mVista'),antialias:true,alpha:true});escena=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,60);
+  try{R=new THREE.WebGLRenderer({canvas:$('mVista').firstChild,antialias:true,alpha:true});escena=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,60);
     escena.add(new THREE.HemisphereLight('#e8f0ff','#556',1));const sol=new THREE.DirectionalLight('#fff',.7);sol.position.set(4,6,3);escena.add(sol);luzContorno(escena)}catch(e){}
   function pinta(){
     // la pestaña Pantalla es solo del anfitrión
@@ -300,7 +301,7 @@
   $('pad').style.visibility='hidden';
   setInterval(()=>{
     if(!enMenu||!garG&&(pest==='pantalla'||pest==='sonido')||!R||!obj)return;
-    const c=$('mVista'),w=c.clientWidth,h=c.clientHeight;if(!w||!h||cal.style.display==='flex')return; // tapada por la calibración
+    const c=$('mVista').firstChild,w=c.clientWidth,h=c.clientHeight;if(!w||!h||cal.style.display==='flex')return; // tapada por la calibración
     if(c.width!==w||c.height!==h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     giro+=.025;
     if(obj.userData.auto){const r=10.5*Math.max(1,1.5/cam.aspect);cam.position.set(Math.sin(giro)*r,r*.32,Math.cos(giro)*r+.4);cam.lookAt(0,.6,.4)}

@@ -35,7 +35,7 @@ function aplica(){
   if(t.clima!=='soleado'){
     const[luz,cuanto,nube,sol_,asfalto]={nublado:[1,.55,.34,.65,.95],lluvia:[.82,.8,.3,.45,.62],tormenta:[.6,.85,.22,.3,.55],niebla:[1,.9,.4,.55,.9]}[t.clima];
     for(const c of [u.bajo.value,u.alto.value,u.nubeC.value,S.fog.color])gris(c,luz,cuanto);
-    if(t.clima==='niebla'){u.alto.value.lerp(u.bajo.value,.75);S.fog.near=12;window.topeNiebla=210}
+    if(t.clima==='niebla'){u.alto.value.lerp(u.bajo.value,.75);S.fog.near=40;window.topeNiebla=340}
     if(S.background&&S.background.isColor)S.background.copy(S.fog.color);
     u.nube.value=nube;sol.intensity*=sol_;asfaltoM.color.multiplyScalar(asfalto);
     u.cubre.value=t.clima==='niebla'?0:1;if(t.clima==='niebla')u.velo.value*=.35; // nublado y lluvia: las dos capas
