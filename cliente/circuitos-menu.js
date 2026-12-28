@@ -1,4 +1,4 @@
-// Selector de circuitos: tarjetas con vista previa, minimapa y filtro por país.
+// Selector de circuitos: tarjetas con vista previa y minimapa.
 (function(){
 const ACTUALES=[
  {nombre:'Circuito de práctica',pais:'Vértice',dificultad:1,estilo:'Curvas amplias',texto:'Óvalo irregular y ancho para aprender a manejar.'},
@@ -11,7 +11,6 @@ sel.innerHTML=TODAS.map((c,i)=>'<option value="'+i+'">'+c.nombre+'</option>').jo
 const css=document.createElement('style');css.textContent=`#elegirPista{display:flex;gap:10px;align-items:center;text-align:left;padding:6px 10px}#elegirPista img{width:96px;height:54px;object-fit:cover;border-radius:4px}
 #circuitos{position:fixed;inset:0;z-index:40;background:#0f1726f2;color:#fff;display:none;flex-direction:column;padding:18px clamp(12px,4vw,48px);overflow:auto;font-family:Barlow,sans-serif}
 #circuitos header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}#circuitos h2{margin:0 auto 0 0;font-style:italic}
-#circuitos header button{width:auto;margin:0;padding:6px 14px;background:#25324a}#circuitos header button.on{background:#e1261c}
 #rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-content:start}
 .circuito{background:#1a2438;border:3px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;padding:0;margin:0;color:inherit;font:inherit;display:block}
 .circuito.on{border-color:#ffd60a}.circuito .foto{position:relative;aspect-ratio:16/9;background:#2b3a55}.circuito img{width:100%;height:100%;object-fit:cover;display:block}
@@ -37,9 +36,7 @@ const tarjetas=TODAS.map((c,i)=>{const t=document.createElement('button');t.clas
   t.querySelector('.foto').style.display='block';t.onclick=()=>marcar(i);t.ondblclick=()=>{marcar(i);usar()};rejilla.append(t);return t});
 function marcar(i){marcada=i;tarjetas.forEach((t,n)=>{t.classList.toggle('on',n===i);t.setAttribute('aria-pressed',n===i)});window.alMarcar&&alMarcar(i)}
 tarjetas.forEach((t,i)=>t.addEventListener('marca',()=>{if(marcada!==i)marcar(i)}));
-window.SELECTOR={caja,TODAS,tarjetas};
-const paises=['Todos',...new Set(CIRCUITOS.map(c=>c.pais)),'Vértice'];
-for(const p of paises){const b=document.createElement('button');b.textContent=p==='Vértice'?'Originales':p;b.onclick=()=>{caja.querySelectorAll('header button').forEach(o=>o.classList.toggle('on',o===b));tarjetas.forEach((t,i)=>t.style.display=p==='Todos'||TODAS[i].pais===p?'':'none');if(tarjetas[marcada].style.display==='none')marcar(tarjetas.findIndex(t=>!t.style.display))};caja.querySelector('header').append(b);if(p==='Todos')b.classList.add('on')}
+window.SELECTOR={caja,TODAS,tarjetas,marcada:()=>marcada};
 let dibujadas=false;
 let paraLinea=null;
 let voto=false;

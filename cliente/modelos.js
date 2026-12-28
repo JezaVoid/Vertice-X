@@ -220,7 +220,7 @@ function compacta(a){
 const torno=(p,pts,m,sz=.72)=>{const o=pieza(new THREE.LatheGeometry(pts.map(q=>new THREE.Vector2(q[0],q[1])),18),m,0,0,0,p);o.scale.z=sz;return o};
 window.trofeo=()=>{const g=new THREE.Group(),oro=new THREE.MeshPhongMaterial({color:'#e8b422',shininess:120,specular:'#ffffff'});
   torno(g,[[0,0],[.13,0],[.11,.05],[.035,.08],[.03,.18],[.07,.2],[.14,.28],[.16,.42],[.14,.42],[0,.3]],oro,1);
-  for(const s of[-1,1]){pieza(new THREE.TorusGeometry(.07,.018,6,14),oro,s*.17,.33,0,g)}return g};
+  for(const s of[-1,1]){pieza(new THREE.TorusGeometry(.07,.018,4,10),oro,s*.17,.33,0,g)}return g};
 
 // ----- barniz: un solo reflejo falso, compartido por todos los autos -----
 (function(){

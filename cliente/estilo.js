@@ -105,17 +105,18 @@ const completaPiloto=(x,i)=>{if(!Array.isArray(x)||x.length!==5)return x;return[
 const otroColor=c=>c==='#eeeeee'?'#e1261c':'#f4f4f4';
 construirCasco=function(p){
   const[,,estilo,color]=p,g=new THREE.Group(),c=PINTURAS[color],dos=p[11]?PINTURAS[p[11]-1]:otroColor(c);
-  pieza3(g,new THREE.SphereGeometry(.23,20,16),c);
-  pieza3(g,new THREE.SphereGeometry(.238,20,6,Math.PI*.14,Math.PI*.72,Math.PI*.36,Math.PI*.2),['#10151f','#d9a520','#2563eb','#dc2626','#c9d6e8'][p[12]||0]);
-  if(estilo===1){const t=pieza3(g,new THREE.TorusGeometry(.232,.028,6,24,Math.PI),dos);t.rotation.y=Math.PI/2}
+  // mismo formato que el casco del garaje: calota, franja, visera y mentonera sobre una sola malla
+  const P=Math.PI/6,corte=(k,a0,na,b0,nb,col)=>pieza3(g,new THREE.SphereGeometry(.23*k,na,nb,Math.PI/2+a0*P,na*P,b0*Math.PI/10,nb*Math.PI/10),col);
+  corte(1,-6.5,12,0,10,c);corte(1.02,-2.5,5,4,2,['#141c2e','#8a6414','#1d4ed8','#a3121f','#aab4c4'][p[12]||0]);corte(1.025,-2.5,5,3,1,dos);corte(1.03,-2.5,5,6,2,'#17191f');
+  if(estilo===1){const t=pieza3(g,new THREE.TorusGeometry(.232,.028,4,12,Math.PI),dos);t.rotation.y=Math.PI/2}
   if(estilo===2)for(const s of [-1,1]){const a=pieza3(g,new THREE.ConeGeometry(.07,.24,4),dos,s*.22,.13,-.05);a.rotation.z=-s*.8}
   if(estilo===3){const e=pieza3(g,new THREE.OctahedronGeometry(.08),dos,0,.25,0);e.scale.y=.5;e.scale.x=1.4}
-  if(estilo===4)for(const s of [-1,1])for(let k=0;k<3;k++){const a=pieza3(g,new THREE.ConeGeometry(.05-k*.008,.2-k*.03,5),['#ff2a1f','#ff8c00','#ffd60a'][k],s*.222,-.02+k*.06,-.06-k*.03);a.rotation.x=-Math.PI/2}
-  if(estilo===5)for(const s of [-1,1])for(const[y,z,r]of[[.1,.05,.7],[.04,-.02,-.7],[-.02,-.09,.7]]){const a=pieza3(g,new THREE.BoxGeometry(.02,.035,.13),'#ffd60a',s*.228,y,z);a.rotation.x=r}
+  if(estilo===4)for(const s of [-1,1])for(let k=0;k<3;k++){const a=pieza3(g,new THREE.ConeGeometry(.05-k*.008,.2-k*.03,5),['#ff2a1f','#ff8c00','#ffd60a'][k],s*.212,-.02+k*.06,-.06-k*.03);a.rotation.x=-Math.PI/2}
+  if(estilo===5)for(const s of [-1,1])for(const[y,z,r]of[[.1,.05,.7],[.04,-.02,-.7],[-.02,-.09,.7]]){const a=pieza3(g,new THREE.BoxGeometry(.02,.035,.13),'#ffd60a',s*.216,y,z);a.rotation.x=r}
   if(estilo===6){for(const s of [-1,1]){pieza3(g,new THREE.ConeGeometry(.07,.13,4),c,s*.13,.22,0);pieza3(g,new THREE.ConeGeometry(.035,.07,4),'#ff8fc4',s*.13,.215,.035);
-    for(const y of [-.08,-.12])pieza3(g,new THREE.BoxGeometry(.13,.012,.012),'#15181c',s*.19,y,.15).rotation.y=s*.7}}
+    for(const y of [-.08,-.12])pieza3(g,new THREE.BoxGeometry(.09,.012,.012),'#ffffff',s*.172,y,.137).rotation.y=s*.9}}
   if(estilo===7){const b=[['#006847','#ffffff','#ce1126'],['#008c45','#f4f5f0','#cd212a'],['#0055a4','#ffffff','#ef4135'],['#111111','#dd0000','#ffce00']][Math.max(0,(p[15]||1)-1)%4];
-    for(let k=0;k<3;k++){const t=pieza3(g,new THREE.TorusGeometry(.234-Math.abs(k-1)*.006,.022,6,20,Math.PI),b[k],(k-1)*.045,0,0);t.rotation.y=Math.PI/2}}
+    for(let k=0;k<3;k++){const t=pieza3(g,new THREE.TorusGeometry(.234-Math.abs(k-1)*.006,.022,4,10,Math.PI),b[k],(k-1)*.045,0,0);t.rotation.y=Math.PI/2}}
   return g;
 };
 

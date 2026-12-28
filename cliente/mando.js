@@ -206,11 +206,30 @@
     inp.mo=x.mo;inp.co=x.co;inp.est=x.est.slice();inp.pil=x.pil.slice();guarda();
   }
   // ----- menús sencillos: solo la cruceta y una pestaña discreta de sonido -----
-  let simple=0;
+  let simple=0,mapa=null;
+  const vMapa=document.createElement('div');vMapa.id='mMapa';vMapa.innerHTML='<img alt=""><b></b>';$('mDer').prepend(vMapa);
+  let pideVistas=false;
+  function pintaMapa(n,nombre){
+    mapa=n??null;d.classList.toggle('conMapa',mapa!==null);if(mapa===null)return;
+    vMapa.lastChild.textContent=nombre||'';
+    // el celular no carga las fotos al entrar: se piden la primera vez que hacen falta
+    if(typeof VISTAS==='undefined'&&!pideVistas){pideVistas=true;const x=document.createElement('script');x.src='cliente/vistas.js';document.head.append(x)}
+    const img=vMapa.firstChild,src=typeof VISTAS!=='undefined'&&VISTAS[n]?'data:image/jpeg;base64,'+VISTAS[n]:'';
+    img.style.display=src?'':'none';if(src&&img.src!==src)img.src=src;
+  }
   const bSon=document.createElement('button');bSon.id='mSon';bSon.type='button';d.append(bSon);
   bSon.onclick=()=>{if(navigator.vibrate)navigator.vibrate(15);pest=pest==='sonido'?'pantalla':'sonido';pinta()};
   const es=document.createElement('style');es.textContent=`
 #mando #mSon{display:none}
+#mMapa{display:none;align-items:center;justify-content:center;gap:12px;margin-bottom:6px;font:italic 800 20px 'Exo 2',system-ui,sans-serif}
+#mMapa img{height:calc(18*var(--h));aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+#mando.simple.conMapa #mMapa{display:flex;flex-direction:column;flex:0 0 40%;margin:0}#mando.simple.conMapa #mMapa img{width:100%;height:auto}
+#mando.simple.conMapa #mMapa{gap:0;align-self:center;border:3px solid #17171a;border-radius:14px;overflow:hidden;background:#17171a;box-shadow:7px 7px 0 #D50F1F}
+#mando.simple.conMapa #mMapa img{border-radius:0;display:block}
+#mando.simple.conMapa #mMapa img+b::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:repeating-conic-gradient(#17171a 0 25%,#fff 0 50%) 0 0/10px 10px}
+#mando.simple.conMapa #mMapa b{position:relative;align-self:stretch;display:flex;justify-content:center;align-items:center;gap:8px;padding:18px 8px 9px;color:#fff;text-align:center}
+#mando.simple.conMapa #mMapa b::after{content:'';order:-1;flex:none;width:9px;height:22px;background:#D50F1F;transform:skewX(-18deg)}
+#mando.simple.conMapa #mDer{flex-direction:row;gap:20px}#mando.simple.conMapa #mCruz{flex:1;width:auto;min-width:0}
 #mando.simple #mSon{display:block;position:absolute;top:8px;right:8px;z-index:1;min-height:40px;padding:6px 12px;font-size:13px;opacity:.6}
 #mando.simple header,#mando.simple #mPestanas,#mando.simple #mListo,#mando.simple #mCuerpo{display:none}
 #mando.simple #mDer{grid-column:1/-1;grid-row:1/-1;justify-content:center;align-items:center}
@@ -253,6 +272,7 @@
     if(antes==='carrera'&&m.res){inp.ok=0;guarda()}
     if(antes==='carrera'&&anfitrion)pest='pantalla';
     simple=anfitrion&&m.estado==='menu'?m.simple||0:0;
+    pintaMapa(simple?m.mapa:null,m.mapaN);
     if(simple&&pest!=='sonido')pest='pantalla'; // las flechas mandan en la computadora
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';
     $('mInfo').textContent=(m.info||'')+(anfitrion?' · Usa las flechas o desliza':' · '+(m.jefe?m.jefe+' está eligiendo. ':'')+'Personaliza en tu celular y marca LISTO');
