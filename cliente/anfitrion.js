@@ -135,8 +135,17 @@ if(ws){const recibir=ws.onmessage;ws.onmessage=e=>{
   if(visto[i]!==null&&visto[i]!==k&&i===anfitrion()&&d.bt>=1&&d.bt<=7)navega(d.bt);
   visto[i]=k;
 }}
+// toques del Garaje: solo del celular vinculado
+const vistoG=[null,null,null,null];
+if(ws){const recibir=ws.onmessage;ws.onmessage=e=>{
+  recibir(e);
+  const d=JSON.parse(e.data);if(d.url||!d.j||d.g===undefined)return;
+  const i=d.j-1,g=+d.g||0;
+  if(vistoG[i]!==null&&vistoG[i]!==g&&i===anfitrion()&&window.ordenGaraje){ordenGaraje(g%1000,d.gv);avisaEstado()}
+  vistoG[i]=g;
+}}
 // un celular que se va y vuelve empieza a contar de nuevo
-setInterval(()=>{for(let i=0;i<4;i++)if(!conectado(i))visto[i]=null},500);
+setInterval(()=>{for(let i=0;i<4;i++)if(!conectado(i))visto[i]=vistoG[i]=null},500);
 
 // ----- sonido: el celular ajusta el de la pantalla a la que está conectado -----
 const VOLUMENES=['volumen','vol_motores','vol_efectos','vol_voz'];
@@ -151,14 +160,23 @@ const texto=e=>{if(!e)return'';if(e.tagName==='SELECT'||e.type==='range'||e.type
     return t+': '+(e.tagName==='SELECT'?e.options[e.selectedIndex].text:e.type==='checkbox'?(e.checked?'Sí':'No'):Math.round(e.value*100)+'%')}
   const b=e.querySelector('b'),n=[...e.childNodes].find(x=>x.nodeName!=='svg'); // el icono no cuenta como texto
   return(e.classList.contains('circuito')&&b?b.textContent:n&&n.nodeType===3?n.textContent:e.textContent).trim().slice(0,40)};
+let habiaGar=null;
 window.avisaEstado=()=>{
   const c=contenedor(),enPausa=abierto('pausa'),corre=!enPausa&&(fase==='intro'||fase==='luces'||fase==='carrera');
-  const n=anfitrion(),f=c&&n>=0&&conectado(n)?actual(c):null;
+  // el Garaje lo controla el celular vinculado: ahí no hace falta el recuadro de la cruceta
+  const n=anfitrion(),conCel=n>=0&&conectado(n),gar=conCel&&window.garajeCel?garajeCel():null;
+  if(window.sinFlechas)sinFlechas(gar);if(gar)enfoca(null);
+  if(!gar&&habiaGar&&conCel)habiaGar.hasta=Date.now()+1500;
+  if(gar)habiaGar={hasta:0};const elec=habiaGar&&habiaGar.hasta>Date.now()?eleccionGaraje():null;
+  const f=c&&conCel&&!gar?actual(c):null;
   const jefeNombre=n<0?'':alias(n)||'El jugador '+(n+1);
   const pant=!c?'':c.id==='circuitos'?'Elegir circuito':c.id==='pausa'?'Pausa':c.id==='perso'?'Garaje':c.id==='podio'?'Podio':c.id==='portada'?'Portada':fase==='fin'?'Resultados':(c.querySelector('h2')||{}).textContent||'';
   if(fase!=='fin')carreraId=null;else if(!carreraId)carreraId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const res=fase==='fin'?[...autos].sort((a,b)=>(a.fin??1e9)-(b.fin??1e9)||prog(b)-prog(a)):null;
-  J.forEach(p=>avisaCelular(p,{estado:window.calibrando?'calibra':corre?'carrera':enPausa?'pausa':'menu',ronda:window.calibrando||0,inv:window.calibraInvitado?1:0,vol:volumenes(),rl:window.quitaListo||0,vota:window.votandoLinea?1:0,pant,foco:texto(f),anf:p.i===n?1:0,jefe:jefeNombre,son:window.faltaClic&&faltaClic()?1:0,info:'Circuito: '+NOMBRE_PISTA[pista]+' · '+vueltasDe()+' vueltas',
+  // menús de solo flechas: 1 = principal (sin Regresar), 2 = carrera rápida, en línea (fuera de sala) y campeonato
+  const id=!c||corre||window.calibrando||fase==='fin'?'':c.id;
+  const simple=id==='portada'||id==='p-principal'?1:id==='p-rapida'||id==='p-camp'||id==='p-resumen'&&enCamp()||id==='p-enlinea'&&!$('enlineaCuerpo').classList.contains('ensala')?2:0;
+  J.forEach(p=>avisaCelular(p,{...(p.i===n?{gar,elec,simple}:{}),estado:window.calibrando?'calibra':corre?'carrera':enPausa?'pausa':'menu',ronda:window.calibrando||0,inv:window.calibraInvitado?1:0,vol:volumenes(),rl:window.quitaListo||0,vota:window.votandoLinea?1:0,pant,foco:texto(f),anf:p.i===n?1:0,jefe:jefeNombre,son:window.faltaClic&&faltaClic()?1:0,info:'Circuito: '+NOMBRE_PISTA[pista]+' · '+vueltasDe()+' vueltas',
     ...(res?{res:res.map(a=>nombreDe(a).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(n))),yo:res.indexOf(p.a),premio:p.i<nJug?premioDe(p,res):null}:{}),aliasRepetido:repetido(p.i)?1:0,cuenta:window.cuentaFinal?cuentaFinal(p):'',premios:fase==='fin'&&window.premiosDe?premiosDe(p):null,...(fase!=='fin'&&window.finLinea&&p.i===0?window.finLinea:{})}));
 };
 setInterval(()=>{leerPilotos();leerSonido();ponerAlias();avisaEstado()},200);

@@ -162,7 +162,8 @@ console.log('reglas');
   const pil=Array.from({length:27},(_,n)=>n===25?99:n%5),est=Array.from({length:28},(_,n)=>n===24?0x1000000:n===27?100:n%3);
   const x=recorta({mo:33,pil,est,al:'Ana<b>'});
   comprueba(JSON.stringify(x.pil)===JSON.stringify(pil)&&JSON.stringify(x.est)===JSON.stringify(est),'piloto, color libre y número llegan completos');
-  comprueba(recorta({s:9,mo:1,est:[1e12]}).est[0]===0x1000000&&recorta({s:9}).s===1&&x.al==='Anab','los valores fuera de rango se limitan')}
+  comprueba(recorta({s:9,mo:1,est:[1e12]}).est[0]===0x1000000&&recorta({s:9}).s===1&&x.al==='Anab','los valores fuera de rango se limitan');
+  const y=recorta({g:5e12,gv:1e9});comprueba(y.g===1e9&&y.gv===0xffffff&&recorta({}).g===undefined,'toques del Garaje limitados')}
 
 (async()=>{
 {console.log('emparejamiento, torneo y rangos');

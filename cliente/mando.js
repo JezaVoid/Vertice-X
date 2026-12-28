@@ -143,12 +143,13 @@
     // los demás jugadores ven los resultados encima de su personalización
     $('mPantalla').style.display=!yo||$('mRes').childElementCount?'flex':'none';
     $('mPantalla').style.flex=yo?'none':'1';
+    pintaSimple();
     filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
-    const esAuto=pest==='auto',casco=!esAuto&&(FILAS[fila]||{}).vista==='casco',clave=esAuto?'a'+inp.mo+'/'+inp.co+'/'+inp.est.join():(casco?'c':'p')+inp.pil.join();
-    if(R&&yo&&pest!=='sonido'&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)liberaAuto(obj);else liberaPiloto(obj)}
-      obj=esAuto?barnizReflejo(construirAuto(inp.mo,PINTURAS[inp.co],puesto,inp.est).g):casco?cascoHD(inp.pil):construirPiloto(inp.pil);obj.userData.auto=esAuto;escena.add(obj)}
+    const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();
+    if(R&&(G||yo&&pest!=='sonido')&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)liberaAuto(obj);else liberaPiloto(obj)}
+      obj=esAuto?barnizReflejo(construirAuto(x.mo,PINTURAS[x.co],G?1:puesto,x.est).g):casco?cascoHD(x.pil):construirPiloto(x.pil);obj.userData.auto=esAuto;escena.add(obj)}
   }
   // ----- calibrar el volante antes de la salida -----
   const cal=document.createElement('div');cal.id='mCal';let ronda=0,centrado=false;
@@ -167,12 +168,68 @@
   $('mCentrar').onclick=async()=>{try{await $('go').onclick()}catch(e){}centrado=true;inp.cl=0;if(navigator.vibrate)navigator.vibrate(25);pintaCal()};
   $('mVolante').onclick=()=>{if(!centrado)return;inp.cl=ronda;pintaCal()};
   setInterval(()=>{if(cal.style.display!=='none')cal.querySelector('#mBarra i').style.left=(50+(inp.dv||0)*46)+'%'},50);
+  // ----- Garaje: pantalla propia que copia la de la computadora -----
+  const gar=document.createElement('div');gar.id='mGar';gar.innerHTML='<div id="mgT"></div><div id="mgM"><div id="mgL"></div></div><div id="mgP"><button data-o="600">Acercar</button><button data-o="601">Alejar</button><button data-o="900" id="mgListo">✔ LISTO</button></div>';
+  d.append(gar);
+  const eg=document.createElement('style');eg.textContent=`
+#mGar{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;gap:6px;padding:8px;background:#14233b;color:#fff}
+#mgT,#mgP{display:flex;gap:6px}#mando #mGar button{min-height:40px;touch-action:manipulation}#mando #mgT button,#mando #mgP button{flex:1;min-height:46px;font-size:16px}
+#mando #mGar button.si,#mando #mgListo{background:#e1261c}#mando #mgListo{flex:2;font-size:20px;font-weight:800}
+#mgM{flex:1;min-height:0;display:flex;gap:6px}#mando #mGar #mVista{display:block!important;flex:none;width:36%;height:100%;min-height:0}
+#mgL{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px}#mgL>*{flex:none}#mando #mgL .sec{text-align:left;padding:8px 12px}
+.mgF{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr) 52px;gap:6px;align-items:center;background:#222d44;border-radius:8px;padding:3px 6px 3px 12px;font-size:14px}.mgF b{text-align:center}
+.mgF input{width:100%;height:38px;border:0;background:none;padding:0}.mgX{display:flex;flex-wrap:wrap;gap:6px}#mando .mgX button{flex:1 0 30%}
+@media (orientation:portrait){#mando #mgL{touch-action:pan-x}}`;
+  document.head.append(eg);
+  let serieG=0,garVisto='',garG=null; // garG: lo que muestra la computadora, solo para la vista previa
+  const orden=(o,valor)=>{if(navigator.vibrate)navigator.vibrate(15);inp.gv=valor||0;inp.g=(++serieG%1000000)*1000+o};
+  inp.g=0;inp.gv=0;
+  const bot=(texto,o,clase)=>{const b=document.createElement('button');b.type='button';b.textContent=texto;b.dataset.o=o;if(clase)b.className=clase;return b};
+  gar.onclick=e=>{const b=e.target.closest('button[data-o]');if(b)orden(+b.dataset.o)};
+  function pintaGar(g){
+    gar.style.display=g?'flex':'none';
+    if(!g){if(garG){garG=null;garVisto='';$('mCuerpo').insertBefore($('mVista'),$('mFilas'));pinta()}return}
+    garG=g;if($('mVista').parentNode!==$('mgM'))$('mgM').prepend($('mVista'));
+    const clave=JSON.stringify(g);if(clave===garVisto||gar.contains(document.activeElement)&&document.activeElement.type==='color')return;garVisto=clave;
+    $('mgT').replaceChildren(...g.t.map((n,i)=>bot(n,100+i,n===g.p?'si':'')));
+    const filas=g.f.map(([t,v,tipo],i)=>{const e=document.createElement('div');e.className='mgF';const et=document.createElement('span');et.textContent=t;
+      if(tipo==='color'){const c=document.createElement('input');c.type='color';c.value=v;c.setAttribute('aria-label',t);c.onchange=()=>{orden(700+i,parseInt(c.value.slice(1),16));c.blur()};const q=bot('✕',800+i);q.setAttribute('aria-label','Quitar '+t);e.append(et,document.createElement('span'),c,q)}
+      else{const a=bot('◀',300+i),s=bot('▶',400+i),n=document.createElement('b');n.textContent=v||'—';a.setAttribute('aria-label',t+' anterior');s.setAttribute('aria-label',t+' siguiente');e.append(et,a,n,s)}
+      return e});
+    const extras=document.createElement('div');extras.className='mgX';extras.append(...g.x.map((t,i)=>bot(t,500+i)));
+    const titulos=g.s.map((n,i)=>bot((n===g.a?'▼  ':'▶  ')+n,200+i,'sec')),en=g.s.indexOf(g.a),arriba=$('mgL').scrollTop;
+    $('mgL').replaceChildren(...titulos.slice(0,en+1),...filas,...(g.x.length?[extras]:[]),...titulos.slice(en+1));$('mgL').scrollTop=arriba;
+    pinta();
+  }
+  function adopta(x){
+    if(!x||!MODELOS[x.mo]||!estiloValido(x.est)||!pilotoValido(x.pil))return;
+    inp.mo=x.mo;inp.co=x.co;inp.est=x.est.slice();inp.pil=x.pil.slice();guarda();
+  }
+  // ----- menús sencillos: solo la cruceta y una pestaña discreta de sonido -----
+  let simple=0;
+  const bSon=document.createElement('button');bSon.id='mSon';bSon.type='button';d.append(bSon);
+  bSon.onclick=()=>{if(navigator.vibrate)navigator.vibrate(15);pest=pest==='sonido'?'pantalla':'sonido';pinta()};
+  const es=document.createElement('style');es.textContent=`
+#mando #mSon{display:none}
+#mando.simple #mSon{display:block;position:absolute;top:8px;right:8px;z-index:1;min-height:40px;padding:6px 12px;font-size:13px;opacity:.6}
+#mando.simple header,#mando.simple #mPestanas,#mando.simple #mListo,#mando.simple #mCuerpo{display:none}
+#mando.simple #mDer{grid-column:1/-1;grid-row:1/-1;justify-content:center;align-items:center}
+#mando.simple #mCruz{width:min(100%,calc(150*var(--h)));grid-template-rows:repeat(3,calc(28*var(--h)))}
+#mando.simple #mCruz button{font-size:34px}#mando.simple #mOk,#mando.simple #mAtras{font-size:22px!important}
+#mando.simple.sinAtras #mAtras{visibility:hidden}
+#mando.simple.sonando #mDer{display:none}#mando.simple.sonando #mCuerpo{display:flex;grid-column:1/-1;grid-row:1/-1;margin-top:48px}#mando.simple.sonando #mSon{opacity:1}`;
+  document.head.append(es);
+  function pintaSimple(){
+    d.classList.toggle('simple',!!simple);d.classList.toggle('sinAtras',simple===1);d.classList.toggle('sonando',!!simple&&pest==='sonido');
+    bSon.textContent=pest==='sonido'?'✕ Cerrar sonido':'🔊 Sonido';
+  }
   window.pantallaSala=m=>{
     if(!m.estado)return;
     pon_cuenta(m);
     if(m.anf!==undefined&&!!m.anf!==anfitrion)ponMando(!!m.anf);
     bPausa.style.display=anfitrion?'block':'none';$('mJefe').style.display=anfitrion?'':'none';$('mYa').style.display=m.inv?'none':'';$('mSalir').textContent=m.inv?'Salir de la sala':'Volver';son.style.display=m.son?'':'none';
     if(m.premio)CUENTA.premio(m.premio);
+    adopta(m.elec);pintaGar(m.estado==='menu'?m.gar:null);
     if(m.vol&&m.vol.join()!==volPC.join()){volPC=m.vol;if(pest==='sonido')pinta()}
     if(m.aliasRepetido)CUENTA.repetido();
     const antes=fase;fase=m.estado;window.enMenu=fase!=='carrera';
@@ -195,6 +252,8 @@
     // al volver de una carrera hay que confirmar otra vez
     if(antes==='carrera'&&m.res){inp.ok=0;guarda()}
     if(antes==='carrera'&&anfitrion)pest='pantalla';
+    simple=anfitrion&&m.estado==='menu'?m.simple||0:0;
+    if(simple&&pest!=='sonido')pest='pantalla'; // las flechas mandan en la computadora
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';
     $('mInfo').textContent=(m.info||'')+(anfitrion?' · Usa las flechas o desliza':' · '+(m.jefe?m.jefe+' está eligiendo. ':'')+'Personaliza en tu celular y marca LISTO');
     const res=(m.res||[]).map((t,i)=>'<div'+(i===m.yo?' style="color:#D50F1F;font-weight:800"':'')+'></div>').join('');
@@ -216,12 +275,12 @@
   CUENTA.inicia();
   $('pad').style.visibility='hidden';
   setInterval(()=>{
-    if(!enMenu||pest==='pantalla'||pest==='sonido'||!R||!obj)return;
+    if(!enMenu||!garG&&(pest==='pantalla'||pest==='sonido')||!R||!obj)return;
     const c=$('mVista'),w=c.clientWidth,h=c.clientHeight;if(!w||!h||cal.style.display==='flex')return; // tapada por la calibración
     if(c.width!==w||c.height!==h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     giro+=.025;
     if(obj.userData.auto){const r=10.5*Math.max(1,1.5/cam.aspect);cam.position.set(Math.sin(giro)*r,r*.32,Math.cos(giro)*r+.4);cam.lookAt(0,.6,.4)}
-    else vistaPiloto(obj,cam,(FILAS[fila]||{}).vista,inp.pil,performance.now()/1000);
+    else vistaPiloto(obj,cam,garG?garG.ver:(FILAS[fila]||{}).vista,(garG?garG.sel:inp).pil,performance.now()/1000);
     R.render(escena,cam);
   },50);
   pinta();

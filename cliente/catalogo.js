@@ -211,6 +211,11 @@ function cerrado(id,color,dos,num){
   const liso=(z,y)=>{if(window.AUTO_LIGERO)for(const w of RUEDA_Z){const pr=(d.todoterreno?.65:PASO_R)+(w>0?PASO_GIRO:0),e=Math.abs(z-w);if(e<=pr)y=Math.max(y,(d.todoterreno?.575:.485)+Math.sqrt(pr*pr-e*e)+.03)}return y};
   const altoEn=z=>{for(let i=1;i<B.length;i++)if(z<=B[i][0]){const a=B[i-1],b=B[i];const y=a[3]+(b[3]-a[3])*(z-a[0])/(b[0]-a[0]);return d.nuevo?liso(z,Math.max(y,cofreMin(z))):y}return morro[3]};
   const cuerpo=d.nuevo?carroNuevo(B,d.todoterreno?.575:.485,d.todoterreno?.65:PASO_R):{alto:casco(B)};
+  if(d.nuevo){ // fondo plano en cada hueco de llanta para que no se vea hacia adentro
+    const mFondo=phong(new THREE.Color(color).multiplyScalar(.42),10),ry=d.todoterreno?.575:.485;
+    for(const w of RUEDA_Z){const pr=(d.todoterreno?.65:PASO_R)+(w>0?PASO_GIRO:0),f=new THREE.Shape();
+      f.moveTo(-pr,.3);f.lineTo(pr,.3);f.lineTo(pr,ry);f.absarc(0,ry,pr,0,Math.PI,false);
+      const geo=new THREE.ShapeGeometry(f,4);for(const s of [-1,1])l.pon(geo,mFondo,s*.8,0,w,0,Math.PI/2)}}
   l.pon(cuerpo.alto,P);if(cuerpo.bajo){l.pon(cuerpo.bajo,d.bicolor===2?Q:d.bicolor?mCarbono:P);l.pon(cubito(1.45,.34,3.5),mNegro,0,.56,.2)} // el fondo no se ve a través
   if(!d.sinTecho)l.pon(casco(d.cab),mCristal);
   else{const[,,v,base]=d.cab,[h0,h1,hy,hw]=d.techo,hz=(h0+h1)/2,piso=altoEn(-.2)+.03;
@@ -223,10 +228,12 @@ function cerrado(id,color,dos,num){
   const chapa=new THREE.Group();chapa.add(new THREE.Mesh(cuerpo.alto,P),new THREE.Mesh(casco(d.cab),P));
   if(cuerpo.bajo)chapa.add(new THREE.Mesh(cuerpo.bajo,P));
   // en carrocerías angostas lo lateral se acerca hasta tocar la chapa; en las anchas queda igual
+  const dy=d.nuevo?Math.max(-.16,Math.min(0,Math.min(...[-.75,-.4,0,.4,.75,1.05].map(altoEn))-.8)):0;
+  if(d.nuevo)d.cab=d.cab.map(([z,w,a,b,t])=>[z,w,Math.min(a,altoEn(z)-.05),b,t]); // el cristal entra en la carrocería, sin rendija
   const pegado=(y,z,x,m=.012,alto=0,largo=0)=>{let w=0;for(const i of [-1,-.5,0,.5,1])for(const k of [-1,0,1])w=Math.max(w,ladoDe(chapa,1,y+k*alto,z+i*largo,0));return w?Math.min(d.nuevo?9:x,w+m):x}; // las nuevas son más anchas que los topes de siempre
   const[t0,t1,ty,tw]=d.techo;if(d.sinTecho);else if(d.nuevo)l.pon(casco([[t0,tw+.03,ty-.07,ty+.01,.82],[(t0+t1)/2,tw+.04,ty-.05,ty+.04,.82],[t1,tw,ty-.08,ty+.005,.82]]),P);
   else l.pon(cubito(tw*2,.07,t1-t0),d.dos_tonos?mCarbono:P,0,ty,(t0+t1)/2);
-  for(const s of [-1,1]){if(!d.sinTecho)l.pon(cubito(.07,.5,.09),d.dos_tonos?mCarbono:P,s*(tw+.05),ty-.22,(t0+t1)/2-.1);
+  for(const s of [-1,1]){if(!d.sinTecho)l.pon(cubito(.07,.5,.09),d.dos_tonos?mCarbono:P,s*tw,ty-.31,(t0+t1)/2-.1); // queda bajo el techo, sin asomar
     l.pon(cubito(.24,.13,.16),P,s*(d.nuevo?1.2:1.02),d.nuevo?1.08:1.0,d.cab[3][0]-.25);
     l.pon(cubito(.19,.085,.012),mVisor,s*(d.nuevo?1.2:1.02),d.nuevo?1.08:1.0,d.cab[3][0]-.336); // espejo
     if(d.nuevo){const zm=d.cab[3][0]-.25;let y=1.0,w=0;for(;y>.55&&!(w=ladoDe(chapa,1,y,zm,0));y-=.08);barra(l,mNegro,[s*Math.min(.9,Math.max(0,w-.05)),y,zm],[s*1.14,1.07,zm],.03)}else
@@ -259,22 +266,29 @@ function cerrado(id,color,dos,num){
   l.pon(cubito(cola[0]>-1.95?1.5:2,.08,.25),mCarbono,0,.3,cola[0]+.05);
   if(d.todoterreno)for(const s of [-1,1])barra(l,mCarbono,[s*.5,.3,cola[0]+.05],[s*.5,cola[2]+.06,cola[0]+.12],.05);
   if(d.parrilla){l.pon(cubito(.8,.2,.05),mNegro,0,morro[3]-.12,morro[0]+.02);l.pon(cubito(.84,.04,.06),mRin,0,morro[3]-.12,morro[0]+.03)}
-  const incl=z=>-Math.atan((altoEn(z+.15)-altoEn(z-.15))/.3); // las franjas siguen la pendiente del cofre
-  if(d.franjas)for(const x of [-.28,.28]){for(let z=1.15;z<3;z+=.34)l.pon(cubito(.24,.02,.38),Q,x,altoEn(z)+.036,z,incl(z));if(!d.sinTecho)l.pon(cubito(.24,.02,t1-t0),Q,x,ty+.062,(t0+t1)/2);l.pon(cubito(.24,.02,.6),Q,x,altoEn(-1.75)+.036,-1.75)}
-  if(d.franja){for(let z=1.15;z<3;z+=.34)l.pon(cubito(.5,.02,.38),Q,0,altoEn(z)+.036,z,incl(z));l.pon(cubito(.5,.02,t1-t0),Q,0,ty+.045,(t0+t1)/2)}
-  if(d.capo)for(let z=1.2;z<3;z+=.3)l.pon(cubito(1.2,.02,.34),mCarbono,0,altoEn(z)+.034,z,incl(z)); // cofre negro
-  if(d.lateral)for(const s of [-1,1])l.pon(cubito(.03,.12,d.nuevo?1.7:3.2),Q,s*pegado(.66,.2,1.06,.012,.06,.85),.66,.2);
+  const incl=z=>-Math.atan((altoEn(z+.15)-altoEn(z-.15))/.3);
+  // franjas de una sola pieza, apoyadas en la chapa (y en el techo) para que no queden en escalones
+  const cinta=(x,ancho,z0,z1,mt)=>{if(z1<=z0)return;const nz=Math.ceil((z1-z0)/.1),nx=Math.ceil(ancho/.12),v=[],ix=[];
+    for(let i=0;i<=nz;i++){const z=z0+(z1-z0)*i/nz;for(let k=0;k<=nx;k++){const xx=x-ancho/2+ancho*k/nx;v.push(xx,topeDe(chapa,xx,z,altoEn(z))+.016,z)}}
+    for(let i=0;i<nz;i++)for(let k=0;k<nx;k++){const p=i*(nx+1)+k,q=p+nx+1;ix.push(p,q,q+1,p,q+1,p+1)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();l.pon(g,mt)};
+  const punta=Math.min(3,morro[0]-.12);
+  if(d.franjas)for(const x of [-.28,.28]){cinta(x,.24,1.15,punta,Q);if(!d.sinTecho)l.pon(cubito(.24,.02,t1-t0),Q,x,ty+.062,(t0+t1)/2);l.pon(cubito(.24,.02,.6),Q,x,altoEn(-1.75)+.036,-1.75)}
+  if(d.franja){cinta(0,.5,1.15,punta,Q);l.pon(cubito(.5,.02,t1-t0),Q,0,ty+.045,(t0+t1)/2)}
+  if(d.capo)cinta(0,1.2,1.2,punta,mCarbono); // cofre negro
+  if(d.lateral)for(const s of [-1,1])l.pon(cubito(.03,.12,d.nuevo?1.7:3.2),Q,s*pegado(.66+dy,.2,1.06,.012,.06,.85),.66+dy,.2);
   if(d.toma){l.pon(cubito(.6,.16,.8),P,0,altoEn(1.6)+.07,1.6);l.pon(cubito(.5,.1,.02),mNegro,0,altoEn(2.0)+.09,2.01)}
-  if(d.tomas)for(const s of [-1,1]){l.pon(cubito(.05,.3,.7),mNegro,s*1.03,.6,-.45);l.pon(cubito(.5,.02,.5),mCarbono,s*.3,altoEn(-1.6)+.02,-1.6)}
+  if(d.tomas)for(const s of [-1,1]){l.pon(cubito(.05,.3,.7),mNegro,s*pegado(.6+dy,-.45,1.03,.005,.12,.3),.6+dy,-.45);l.pon(cubito(.5,.02,.5),mCarbono,s*.3,altoEn(-1.6)+.02,-1.6)}
   if(d.toma_techo){l.pon(cubito(.42,.14,.5),P,0,ty+.09,(t0+t1)/2+.15);l.pon(cubito(.32,.08,.02),mNegro,0,ty+.1,(t0+t1)/2+.41)}
   if(d.focos){l.pon(cubito(1.3,.05,.05),mCarbono,0,altoEn(2.9)+.02,3.05);for(const x of [-.48,-.16,.16,.48]){l.pon(new THREE.CylinderGeometry(.13,.13,.12,12),mCarbono,x,altoEn(2.9)+.14,3.02,Math.PI/2);l.pon(new THREE.CylinderGeometry(.1,.1,.02,12),mFaro,x,altoEn(2.9)+.14,3.09,Math.PI/2)}}
   if(d.focosTecho){l.pon(cubito(1.25,.05,.05),mCarbono,0,ty+.1,t1-.05);for(const x of [-.5,.5])l.pon(cubito(.06,.12,.06),mCarbono,x,ty+.06,t1-.05);for(const x of [-.48,-.16,.16,.48]){l.pon(new THREE.CylinderGeometry(.14,.14,.12,12),mCarbono,x,ty+.22,t1-.03,Math.PI/2);l.pon(new THREE.CylinderGeometry(.11,.11,.02,12),mFaro,x,ty+.22,t1+.04,Math.PI/2)}}
-  if(d.barro)for(const s of [-1,1])for(const z of d.nuevo?[-1.95]:[-1.98,1.12]){l.pon(cubito(.42,.46,.04),Q,s*1.2,.42,z);barra(l,mCarbono,[s*.25,.55,Math.max(z,cola[0]+.08)],[s*1.1,.6,z],.03)}
+  if(d.barro&&d.nuevo)for(const s of [-1,1])l.pon(cubito(.42,.46,.04),Q,s*.98,.42,Math.max(-1.95,cola[0]+.03));
+  else if(d.barro)for(const s of [-1,1])for(const z of [-1.98,1.12]){l.pon(cubito(.42,.46,.04),Q,s*1.2,.42,z);barra(l,mCarbono,[s*.25,.55,Math.max(z,cola[0]+.08)],[s*1.1,.6,z],.03)}
   if(d.nuevo){
     if(!d.sinTecho){ // marco de las ventanas
-      const[a,b,f,e]=d.cab;for(const s of [-1,1]){const p=(q,y=q[3])=>[s*q[1]*q[4],y+.01,q[0]];
-        barra(l,P,p(a),p(b),.04);barra(l,P,p(f),p(e),.045);barra(l,mNegro,[s*b[1]*.93,b[2]+.04,b[0]],[s*f[1]*.93,f[2]+.04,f[0]],.022)}}
-    if(d.branquias)for(const s of [-1,1])for(let k=0;k<4;k++)l.pon(cubito(.03,.035,.8-k*.08),mNegro,s*pegado(.52+k*.08,-.3,1.14,.012,.02,.35),.52+k*.08,-.3);
+      const[a,b,f,e]=d.cab;for(const s of [-1,1]){const p=q=>[s*q[1]*(.1+.7*q[4]),q[3]*.95+q[2]*.05+.004,q[0]];
+        barra(l,P,p(a),p(b),.04);barra(l,P,p(f),p(e),.045);barra(l,mNegro,[s*b[1]*.99,(b[2]+b[3])/2,b[0]],[s*f[1]*.99,(f[2]+f[3])/2,f[0]],.022)}}
+    if(d.branquias)for(const s of [-1,1])for(let k=0;k<4;k++)l.pon(cubito(.03,.035,.8-k*.08),mNegro,s*pegado(.52+k*.08+dy,-.3,1.14,.012,.02,.35),.52+k*.08+dy,-.3);
     if(d.puente){const y=cola[3]+.3,z=cola[0]+.22;l.pon(cubito(2.1,.07,.34),P,0,y,z,.08);for(const s of [-1,1])l.pon(casco([[z-.3,.05,cola[3]-.05,cola[3]+.06,.8],[z+.05,.06,cola[3]-.05,y,.8],[z+.17,.05,cola[3]-.05,y,.8]]),P,s*1.02,0,0)}
     if(d.todoterreno){ // caja abierta, barandas, llanta de repuesto y defensa
       l.pon(cubito(1.7,.04,1.45),mNegro,0,1.262,-1.42);
@@ -287,8 +301,8 @@ function cerrado(id,color,dos,num){
     if(d.escapes)for(const s of [-1,1])l.pon(new THREE.CylinderGeometry(.09,.09,1.7,8),mRin,s*pegado(.4,.1,1.3,.07,.05,.8),.4,.2,Math.PI/2)
     for(const x of [-.6,-.3,0,.3,.6])l.pon(cubito(.035,.16,.4),mCarbono,x,.37,cola[0]+.12,.3);
     for(const s of [-1,1]){
-      if(d.raya)l.pon(cubito(.02,.07,1.9),Q,s*pegado(.72,.2,1.06,.008,.03,.9),.72,.2);
-      if(d.banda)for(let k=0;k<3;k++)l.pon(cubito(.02,.3,.13),Q,s*pegado(.66,-.15-k*.2,1.1,.01,.12,.06),.66,-.15-k*.2,.45);
+      if(d.raya)l.pon(cubito(.02,.07,1.9),Q,s*pegado(.72+dy,.2,1.06,.008,.03,.9),.72+dy,.2);
+      if(d.banda)for(let k=0;k<3;k++)l.pon(cubito(.02,.3,.13),Q,s*pegado(.66+dy,-.15-k*.2,1.1,.01,.12,.06),.66+dy,-.15-k*.2,.45);
       if(d.niebla){l.pon(new THREE.CylinderGeometry(.11,.11,.06,10),mCarbono,s*.34,.52,morro[0]+.02,Math.PI/2);l.pon(new THREE.CylinderGeometry(.08,.08,.02,10),mFaro,s*.34,.52,morro[0]+.06,Math.PI/2)}}
   }
   if(PIEZAS.cofre){ // pieza sobre el cofre, siguiendo su inclinación
@@ -308,8 +322,8 @@ function cerrado(id,color,dos,num){
       lf.pon(cubito(.5,.09,.14),mCarbono,s*.66,.31,morro[0]+.02);
       const x=s*(d.cab[1][1]*.93);
       if(!d.nuevo)barra(lf,mNegro,[x,d.cab[0][3],z0c+.04],[s*tw,ty-.02,t0],.024);if(!d.nuevo)barra(lf,mNegro,[x,d.cab[3][3]-.02,z2c+.2],[s*tw,ty-.02,t1],.028);
-      lf.pon(cubito(.02,.04,.2),mRin,s*pegado(.78,-.45,1.09),.78,-.45);
-      lf.pon(cubito(.015,.48,.015),mNegro,s*pegado(.6,.55,1.072,.006),.6,.55);
+      lf.pon(cubito(.02,.04,.2),mRin,s*pegado(.78+dy,-.45,1.09),.78+dy,-.45);
+      lf.pon(cubito(.015,.48+dy,.015),mNegro,s*pegado(.6+dy/2,.55,1.072,.006),.6+dy/2,.55);
       lf.pon(cubito(.05,.035,d.todoterreno?1.6:1.9),mRin,s*pegado(.47,.25,1.05,.015,0,.95),.47,.25);
       lf.pon(new THREE.CylinderGeometry(.065,.065,.03,8),mNegro,s*.5,.42,cola[0]-.11,Math.PI/2);
       lf.pon(cubito(.4,.19,.02),mNegro,s*.62,cola[3]-.14,cola[0]-.004);
@@ -334,9 +348,12 @@ function cerrado(id,color,dos,num){
   else{alaT.position.set(0,y+.03,z-.05);la.pon(cubito(1.7,.06,.22),mCarbono,0,0,0,.3)}
   la.crea(alaT);
   // número en las puertas y en el techo
-  for(const s of [-1,1])rotulo(String(num),.5,.36,'#f4f4f4','#111318',c,s*(pegado(.62,.1,1.045,.012,.18,.25)+.032),.62,.1,0,s*Math.PI/2);
-  if(!d.sinTecho)rotulo(String(num),.5,.4,'#f4f4f4','#111318',c,0,ty+.042,(t0+t1)/2,-Math.PI/2,Math.PI);
-  if(d.rotulo)for(const s of [-1,1])rotulo(d.rotulo,.8,.17,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,s*(pegado(.72,-1.15,1.1,.03,.08,.4)),d.banda?.88:.8,.95,0,s*Math.PI/2);
+  const zn=d.branquias||d.banda?(d.rotulo?.28:.45):.1; // sin montarse en el letrero
+  for(const s of [-1,1]){let xn=pegado(.62+dy,zn,1.045,.012,.18,.25)+.032;
+    if(d.lateral)xn=Math.max(xn,pegado(.66+dy,.2,1.06,.012,.06,.85)+.026);if(d.raya)xn=Math.max(xn,pegado(.72+dy,.2,1.06,.008,.03,.9)+.022);
+    xn=Math.max(xn,pegado(.47,.25,1.05,.015,0,.95)+.034,pegado(.4,.25,1.06,.03,.05,.95)+.056);rotulo(String(num),.5+dy/2,.36+dy/2,'#f4f4f4','#111318',c,s*xn,.62+dy,zn,0,s*Math.PI/2)}
+  if(!d.sinTecho)rotulo(String(num),d.franjas?.3:.5,.4,'#f4f4f4','#111318',c,0,ty+.062,(t0+t1)/2,-Math.PI/2,Math.PI);
+  if(d.rotulo)for(const s of [-1,1])rotulo(d.rotulo,.8,.17,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,s*(pegado(.72,-1.15,1.1,.03,.08,.4)),Math.min((d.banda||d.raya?.88:.8)+dy,altoEn(.95)-.12),.95,0,s*Math.PI/2);
   rotulo('VÉRTICE',1.2,.18,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,0,cola[3]-.34,cola[0]-.035,0,Math.PI);
   const volante=new THREE.Group(),yelmo=new THREE.Group();c.add(volante,yelmo);
   const R=ponerRuedas(g,P,id===10||id===11||d.oro?mOro:mRin);

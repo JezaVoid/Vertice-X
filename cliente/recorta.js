@@ -8,5 +8,6 @@ globalThis.recorta=d=>{
     tk:/^[a-f0-9]{48}$/.test(d.tk)?d.tk:'', // sesión de la cuenta, para el competitivo
     al:String(d.al||'').replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,12),
     sn:lista(d.sn,5,999),pil:lista(d.pil,32,120),est:lista(d.est,40,0x1000000)}); // est lleva colores libres (hasta 0xffffff+1)
+  if(d.g!==undefined)Object.assign(x,{g:ent(d.g,0,1e9),gv:ent(d.gv,0,0xffffff)}); // toques en el Garaje
   return x;
 };

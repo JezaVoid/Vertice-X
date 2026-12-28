@@ -19,6 +19,8 @@ const css=document.createElement('style');css.textContent=`#perso{position:fixed
 #perso .f button{padding:6px 12px}
 #perso .filas{overflow:auto;flex:1;display:grid;gap:5px;align-content:start}
 #perso .f{display:grid;grid-template-columns:130px 40px 1fr 40px;gap:6px;align-items:center;background:#23252b;border-radius:6px;padding:2px 8px}#perso .f b{text-align:center}
+/* con el celular controlando no hacen falta las flechas */
+#perso.tel .f button,#perso.tel .f>span:empty{display:none}#perso.tel .f{grid-template-columns:130px 1fr;min-height:36px}
 @media (max-width:760px){#perso{grid-template-columns:1fr;grid-template-rows:40vh 1fr}}`;
 document.head.append(css);
 const caja=document.createElement('div');caja.id='perso';caja.setAttribute('role','dialog');caja.setAttribute('aria-label','Garaje');
@@ -108,6 +110,28 @@ function pinta(){
     boton('Conjunto '+(hueco+1)+(g?' ●':' ○'),()=>hueco=(hueco+1)%3),boton('Guardar ahí',()=>guardaConjunto(jug,hueco,piloto())),boton('Ponérmelo',()=>{if(g)cambiaPil(g)}));
   grupoDe('x').replaceChildren(boton('Acercar',()=>zoom=Math.max(.55,zoom-.15)),boton('Alejar',()=>zoom=Math.min(1.35,zoom+.15)),boton('Listo (Esc)',cerrar,true));
 }
+// ----- el Garaje visto desde el celular vinculado: la computadora manda lo que hay y obedece los toques -----
+const extrasCel=()=>[...filasEl.querySelectorAll('.grupo button')].filter(b=>!/^(Exportar|Importar)$/.test(b.textContent));
+window.garajeCel=()=>{const si=caja.classList.contains('ver');if(!si)return null;
+  const s=secciones().filter(([n])=>n!=='Más'),[sec,filasDe]=seccionAbierta();
+  return{t:Object.keys(PESTANAS),p:pest,s:s.length>1?s.map(([n])=>n):[],a:sec,f:filasDe().map(([t,v,,tipo])=>[t,String(v()),tipo||'']),x:extrasCel().map(b=>b.textContent),ver:parte()||'',sel:eleccionGaraje()}};
+window.sinFlechas=si=>caja.classList.toggle('tel',!!si);
+// orden = tipo*100 + posición; lo que no exista se ignora
+window.ordenGaraje=(orden,valor)=>{
+  if(!caja.classList.contains('ver'))return;
+  const tipo=Math.floor(orden/100),i=orden%100,fila=seccionAbierta()[1]()[i];
+  if(tipo===1)pest=Object.keys(PESTANAS)[i]||pest;
+  else if(tipo===2)abierta[pest]=(secciones()[i]||[])[0];
+  else if((tipo===3||tipo===4)&&fila&&fila[2])fila[2](tipo===3?-1:1);
+  else if(tipo===5){const b=extrasCel()[i];if(b)b.click()}
+  else if(tipo===6)zoom=Math.max(.55,Math.min(1.35,zoom+(i?.15:-.15)));
+  else if(tipo===7&&fila&&fila[3]==='color'&&Number.isInteger(valor)&&valor>=0&&valor<=0xffffff)fila[4]('#'+valor.toString(16).padStart(6,'0'));
+  else if(tipo===8&&fila&&fila[5])fila[5]();
+  else if(tipo===9)return cerrar();
+  pinta();
+};
+// al salir, el celular se queda con lo mismo que la computadora para no deshacerlo después
+window.eleccionGaraje=()=>({mo:mio[0],co:mio[1],est:miEstilo,pil:pilotoDe(0)});
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
   const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo():(tab==='casco'?'c':'p')+pilotoDe(jug);
@@ -177,7 +201,7 @@ function entraGaraje(){
     cortina.animate([abajo,arriba],{duration:750,delay:200,easing:'cubic-bezier(.6,0,.3,1)',fill:'both'}).onfinish=()=>{cortina.style.display='none';cortina.getAnimations().forEach(x=>x.cancel())};
   };
 }
-const entrada=document.createElement('button');entrada.className='op';entrada.id='opPerso';entrada.innerHTML='Garaje<small>Autos, pilotos y colores, sin celular</small>';entrada.onclick=()=>{entrada.blur();entraGaraje()};$('opAjustes').before(entrada);
+const entrada=document.createElement('button');entrada.className='op';entrada.id='opPerso';entrada.innerHTML='Garaje<small>Autos, pilotos y colores</small>';entrada.onclick=()=>{entrada.blur();entraGaraje()};$('opAjustes').before(entrada);
 window.personalizar=abrir;
 // si la carrera empieza desde un celular, la pantalla se quita sola
 setInterval(()=>{if(caja.classList.contains('ver')){if(fase!=='menu')cerrar();else if(puesto&&!caja.querySelector('.foco')&&!filasEl.matches(':hover')&&!filasEl.contains(document.activeElement))pinta()}else if(fase==='menu')guardar()},1000);
