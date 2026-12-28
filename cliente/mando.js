@@ -49,7 +49,7 @@
   d.innerHTML='<header><b id="mQuien">Jugador '+puesto+(anfitrion?' · Anfitrión':'')+'</b><button id="mCuenta"></button><span id="mEstado"></span></header>'+
     '<div id="mPestanas"><button data-p="pantalla">Carrera</button><button data-p="piloto">Piloto</button><button data-p="auto">Auto</button><button data-p="sonido">Sonido</button></div>'+
     '<div id="mCuerpo"><div id="mPantalla"><div id="mTitulo">Conectando…</div><div id="mFoco"></div><div id="mInfo"></div><div id="mRes"></div></div><canvas id="mVista"></canvas><div id="mFilas"></div></div>'+
-    '<div id="mDer"><button id="mListo">✔ LISTO</button><div id="mCruz"><span></span><button data-b="1" aria-label="Arriba">▲</button><span></span><button data-b="3" aria-label="Izquierda">◀</button><button data-b="5" id="mOk">Confirmar</button><button data-b="4" aria-label="Derecha">▶</button><button data-b="6" id="mAtras">Regresar</button><button data-b="2" aria-label="Abajo">▼</button><span></span></div></div>';
+    '<div id="mDer"><button id="mListo">✔ LISTO</button><div id="mCruz"><span></span><button data-b="1" aria-label="Arriba">▲</button><span></span><button data-b="3" aria-label="Izquierda">◀</button><button data-b="5" id="mOk">Confirmar</button><button data-b="4" aria-label="Derecha">▶</button><button data-b="6" id="mAtras">Regresar</button><button data-b="2" aria-label="Abajo">▼</button><button data-b="8" id="mInicia">🏁<br>Iniciar carrera</button></div></div>';
   document.body.append(d);
   let pest=anfitrion?'pantalla':'piloto',fila=0,fase=null,permiso=false;
   const giraOpc=(lista,n,s)=>(n+s+lista.length)%lista.length;
@@ -221,6 +221,8 @@
   bSon.onclick=()=>{if(navigator.vibrate)navigator.vibrate(15);pest=pest==='sonido'?'pantalla':'sonido';pinta()};
   const es=document.createElement('style');es.textContent=`
 #mando #mSon{display:none}
+#mando #mCruz #mInicia{visibility:hidden;background:#14813b;color:#fff;font-weight:800;line-height:1.25}
+#mando.simple.conInicio #mCruz #mInicia{visibility:visible;font-size:19px}
 #mMapa{display:none;align-items:center;justify-content:center;gap:12px;margin-bottom:6px;font:italic 800 20px 'Exo 2',system-ui,sans-serif}
 #mMapa img{height:calc(18*var(--h));aspect-ratio:16/9;object-fit:cover;border-radius:8px}
 #mando.simple.conMapa #mMapa{display:flex;flex-direction:column;flex:0 0 40%;margin:0}#mando.simple.conMapa #mMapa img{width:100%;height:auto}
@@ -273,6 +275,7 @@
     if(antes==='carrera'&&anfitrion)pest='pantalla';
     simple=anfitrion&&m.estado==='menu'?m.simple||0:0;
     pintaMapa(simple?m.mapa:null,m.mapaN);
+    d.classList.toggle('conInicio',!!(simple&&m.inicia));
     if(simple&&pest!=='sonido')pest='pantalla'; // las flechas mandan en la computadora
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';
     $('mInfo').textContent=(m.info||'')+(anfitrion?' · Usa las flechas o desliza':' · '+(m.jefe?m.jefe+' está eligiendo. ':'')+'Personaliza en tu celular y marca LISTO');

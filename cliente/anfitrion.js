@@ -116,6 +116,7 @@ function navega(b){
   if(fase==='luces'||fase==='intro'||fase==='carrera'){
     if(!abierto('pausa')){if(b===7)$('bPausa').click();return}}
   if(b===7)return;
+  if(b===8){if(abierto('p-resumen')&&contenedor()?.id==='p-resumen')$('emp').click();return}
   if(document.body.classList.contains('repitiendo')){if(b===5||b===6)tecla('Enter');return}
   if(b===6){dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return}
   const c=contenedor();if(!c)return;
@@ -134,7 +135,7 @@ if(ws){const recibir=ws.onmessage;ws.onmessage=e=>{
   recibir(e);
   const d=JSON.parse(e.data);if(d.url||!d.j||d.k===undefined)return;
   const i=d.j-1,k=+d.k||0;
-  if(visto[i]!==null&&visto[i]!==k&&i===anfitrion()&&d.bt>=1&&d.bt<=7)navega(d.bt);
+  if(visto[i]!==null&&visto[i]!==k&&i===anfitrion()&&d.bt>=1&&d.bt<=8)navega(d.bt);
   visto[i]=k;
 }}
 // toques del Garaje: solo del celular vinculado
@@ -178,8 +179,9 @@ window.avisaEstado=()=>{
   // menús de solo flechas: 1 = principal (sin Regresar), 2 = carrera rápida, en línea (fuera de sala) y campeonato
   const id=!c||corre||window.calibrando||fase==='fin'?'':c.id;
   const eligePista=id==='circuitos'&&!window.votandoLinea;
-  const simple=id==='portada'||id==='p-principal'?1:eligePista||id==='p-local'||id==='p-rapida'||id==='p-camp'||id==='p-resumen'&&enCamp()||id==='p-enlinea'&&!$('enlineaCuerpo').classList.contains('ensala')?2:0;
-  J.forEach(p=>avisaCelular(p,{...(p.i===n?{gar,elec,simple,mapa:eligePista?SELECTOR.marcada():undefined,mapaN:eligePista?NOMBRE_PISTA[SELECTOR.marcada()]:undefined}:{}),estado:window.calibrando?'calibra':corre?'carrera':enPausa?'pausa':'menu',ronda:window.calibrando||0,inv:window.calibraInvitado?1:0,vol:volumenes(),rl:window.quitaListo||0,vota:window.votandoLinea?1:0,pant,foco:texto(f),anf:p.i===n?1:0,jefe:jefeNombre,son:window.faltaClic&&faltaClic()?1:0,info:'Circuito: '+NOMBRE_PISTA[pista]+' · '+vueltasDe()+' vueltas',
+  const todoListo=id==='p-resumen';
+  const simple=id==='portada'||id==='p-principal'?1:eligePista||id==='p-local'||id==='p-rapida'||id==='p-camp'||todoListo||id==='p-enlinea'&&!$('enlineaCuerpo').classList.contains('ensala')?2:0;
+  J.forEach(p=>avisaCelular(p,{...(p.i===n?{gar,elec,simple,mapa:eligePista?SELECTOR.marcada():undefined,mapaN:eligePista?NOMBRE_PISTA[SELECTOR.marcada()]:undefined,inicia:todoListo?1:0}:{}),estado:window.calibrando?'calibra':corre?'carrera':enPausa?'pausa':'menu',ronda:window.calibrando||0,inv:window.calibraInvitado?1:0,vol:volumenes(),rl:window.quitaListo||0,vota:window.votandoLinea?1:0,pant,foco:texto(f),anf:p.i===n?1:0,jefe:jefeNombre,son:window.faltaClic&&faltaClic()?1:0,info:'Circuito: '+NOMBRE_PISTA[pista]+' · '+vueltasDe()+' vueltas',
     ...(res?{res:res.map(a=>nombreDe(a).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(n))),yo:res.indexOf(p.a),premio:p.i<nJug?premioDe(p,res):null}:{}),aliasRepetido:repetido(p.i)?1:0,cuenta:window.cuentaFinal?cuentaFinal(p):'',premios:fase==='fin'&&window.premiosDe?premiosDe(p):null,...(fase!=='fin'&&window.finLinea&&p.i===0?window.finLinea:{})}));
 };
 setInterval(()=>{leerPilotos();leerSonido();ponerAlias();avisaEstado()},200);
