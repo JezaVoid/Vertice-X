@@ -4,7 +4,7 @@
 const lee=(a,k)=>{try{return JSON.parse(a.getItem(k))}catch(e){return null}};
 const pon=(a,k,v)=>{try{v===null?a.removeItem(k):a.setItem(k,JSON.stringify(v))}catch(e){}};
 const cuerpo=$('enlineaCuerpo'),avanzaLocal=S3.avanza,NOMBRES0=NOMBRES.slice(),perfiles0=autos.map(a=>a.perfil);
-let premiosLinea=null,cambioRango=null,ranking=null,podio=null,finEmp=0,ws=null,sala=null,sesion=lee(sessionStorage,'enlinea'),ping=0,aviso='',resultado=null,carrera=null,pintado='',pendiente=null,reintento=0;
+let idPremio='',premiosLinea=null,cambioRango=null,ranking=null,podio=null,finEmp=0,ws=null,sala=null,sesion=lee(sessionStorage,'enlinea'),ping=0,aviso='',resultado=null,carrera=null,pintado='',pendiente=null,reintento=0;
 
 const manda=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function conecta(primero){
@@ -77,6 +77,7 @@ function recibe(d){
   if(d.t==='cerrada'){cierraCalibra();termina();olvida(d.m);irPantalla('enlinea');return}
   if(d.t==='salida'){cierraVoto();cierraCalibra();return arranca(d)}
   if(d.t==='foto'&&carrera)return foto(d);
+  if(d.t==='premio'){idPremio=d.id;return}
   if(d.t==='rango'){cambioRango=d;return}
   if(d.t==='rangos'){ranking=d;return}
   if(d.t==='relevo'&&carrera)return avisoRelevo(d.i,d.fuera,d.cel);
@@ -100,9 +101,9 @@ function acaba(d){
     premiosLinea.push(...(window.cierraLogros?window.cierraLogros():[]).map(t=>[true,t]));
     const a=S3.autos[0];
     window.finLinea={res:resultado.map(r=>r.nombre),yo:pos,premios:premiosLinea.map(x=>x[1]),
-      premio:{id:sala.code+'-'+Date.now().toString(36),pos:pos+1,n:orden.length,fin:!yo.retirado&&yo.fin!==null,vr:!!yo.mejor&&d.orden.every(o=>!o.mejor||o.mejor>=yo.mejor),limpio:!a.castigo}};
+      premio:{id:idPremio||sala.code+'-'+Date.now().toString(36),pos:pos+1,n:orden.length,fin:!yo.retirado&&yo.fin!==null,vr:!!yo.mejor&&d.orden.every(o=>!o.mejor||o.mejor>=yo.mejor),limpio:!a.castigo}};
   }
-  quitaListo();termina();irPantalla('enlinea');
+  idPremio='';quitaListo();termina();irPantalla('enlinea');
 }
 
 // ----- quién es quién en la pista -----

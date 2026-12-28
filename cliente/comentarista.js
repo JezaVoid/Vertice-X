@@ -17,7 +17,7 @@ const FRASES={
   // en ratos sin jugadas: solo datos ciertos de la carrera
   manda:[0,['¡{n} manda en la carrera!','¡Al frente va {n}!','¡{n} lidera el grupo!','¡{n} marca el ritmo!','¡La punta es de {n}!','¡{n} encabeza la carrera!','¡Primer lugar para {n} por ahora!','¡Todos miran la cola de {n}!']],
   pelea:[0,['¡{n} y {r} van pegados!','¡Qué duelo entre {n} y {r}!','¡{r} trae encima a {n}!','¡Apenas {x} entre {n} y {r}!','¡{n} no suelta a {r}!','¡Aquí hay pelea: {r} contra {n}!','¡{n} le respira en la nuca a {r}!','¡Esto se calienta entre {n} y {r}!']],
-  ventaja:[0,['¡{n} saca {x} de ventaja!','¡{x} separan a {n} del segundo!','¡{n} se escapa por {x}!','¡Colchón de {x} para {n}!','¡{n} corre con {x} de margen!','¡El líder {n} tiene {x} a su favor!','¡{n} abre hueco: {x}!','¡{x} arriba va {n}!']],
+  ventaja:[0,['¡{n} saca {x} de ventaja!','¡{x} separan a {n} del segundo!','¡{n} se escapa por {x}!','¡Colchón de {x} para {n}!','¡{n} corre con {x} de margen!','¡{n} manda con {x} a su favor!','¡{n} abre hueco: {x}!','¡{x} arriba va {n}!']],
   puesto:[0,['¡{n} va en {x} lugar!','¡{n} marcha en {x} lugar!','¡Por ahora {n} tiene el {x} puesto!','¡El {x} lugar es para {n} por ahora!','¡{n} rueda en el {x} puesto!','¡{n} se mantiene en {x} lugar!','¡Vemos a {n} en {x} lugar!','¡En el {x} puesto está {n}, todo puede pasar!']],
   faltan:[0,['¡Quedan {x} vueltas!','¡Todavía restan {x} vueltas!','¡Faltan {x} vueltas para la meta!','¡{x} vueltas por delante!','¡Aún hay {x} vueltas de acción!','¡Nos quedan {x} vueltas!','¡Quedan {x} vueltas, nada está escrito!','¡{x} vueltas más de pura velocidad!']],
   remonta:[1,['¡Qué remontada de {n}!','¡{n} ya ganó {x} lugares!','¡{n} viene desde atrás, {x} puestos arriba!','¡Imparable {n}: {x} posiciones!','¡{x} lugares ha subido {n}!','¡{n} está escalando la tabla!','¡Gran avance de {n}, {x} puestos!','¡{n} suma {x} rebases netos!']]
@@ -58,7 +58,7 @@ window.comenta=(clave,j,datos={})=>{
   const[prio,lista]=FRASES[clave],ahora=performance.now();
   if(!+voz.value||!+$('volumen').value||!puede(prio,ahora))return false;
   const van=ultima[clave]||(ultima[clave]=[]);let k=Math.floor(Math.random()*lista.length);while(van.includes(k))k=(k+1)%lista.length;van.push(k);if(van.length>4)van.shift();
-  const nombre=j!==undefined&&nJug>1?nombreDe(J[j].a):'Nuestro piloto',texto=lista[k].replaceAll('{n}',datos.n||nombre).replaceAll('{r}',datos.r).replaceAll('{x}',datos.x),dura=900+texto.length*60;
+  const nombre=j!==undefined&&nJug>1?nombreDe(J[j].a):'nuestro piloto',texto=lista[k].replaceAll('{n}',datos.n||nombre).replaceAll('{r}',datos.r).replaceAll('{x}',datos.x).replace(/^([¡¿]?)(.)/,(m,a,b)=>a+b.toUpperCase()),dura=900+texto.length*60;
   // en pantalla dividida, lo general se lee en todas
   for(const p of datos.todos?J.slice(0,nJug):[J[j||0]])if(fase==='carrera'&&p&&!(p.msgT>0)){p.msg=texto;p.msgT=2.2}
   hasta=ahora+dura;actual=prio;
@@ -91,7 +91,7 @@ function relleno(){
       ops.push(par<1?['pelea',{n:nom(van[1]),r:nom(van[0]),x:lapso(van[0],van[1])}]:['ventaja',{n:nom(van[0]),x:lapso(van[0],van[1])}])}
   }
   if(pos>=0){
-    const n=todos?nom(yo):'Nuestro piloto';
+    const n=todos?nom(yo):'nuestro piloto';
     if(pos>0){const r=van[pos-1];if(Math.abs(prog(r)-prog(yo))*paso/Math.max(yo.v,20)<1.5)ops.push(['pelea',{n,r:nom(r),x:lapso(r,yo)}])}
     else if(van[1]&&!todos)ops.push(['ventaja',{n,x:lapso(yo,van[1])}]);
     if(ORDINAL[pos])ops.push(['puesto',{n,x:ORDINAL[pos]}]);

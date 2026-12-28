@@ -132,8 +132,11 @@ window.ordenGaraje=(orden,valor)=>{
 };
 // al salir, el celular se queda con lo mismo que la computadora para no deshacerlo después
 window.eleccionGaraje=()=>({mo:mio[0],co:mio[1],est:miEstilo,pil:pilotoDe(0)});
+let dibujado=0;
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
+  const ahora=performance.now();if(ahora-dibujado<31){reloj=requestAnimationFrame(dibuja3d);return}
+  dibujado=ahora;
   const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo():(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
   if(clave!==puesto){puesto=clave;
@@ -141,7 +144,7 @@ function dibuja3d(){
     obj=esAuto?barnizReflejo(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()).g):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
-  if(esAuto){if(performance.now()>quieto)giro+=.008;const lejos=Math.max(1,1.25/camara.aspect);
+  if(esAuto){if(performance.now()>quieto)giro+=.016;const lejos=Math.max(1,1.25/camara.aspect);
     camara.position.set(Math.sin(giro)*9.4*lejos*zoom,3*zoom,Math.cos(giro)*9.4*lejos*zoom);camara.lookAt(0,.55,0)}
   else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);camara.position.z*=zoom}
   r3.render(escena,camara);

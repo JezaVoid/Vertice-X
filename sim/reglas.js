@@ -41,7 +41,7 @@ function crearCarrera({THREE,pista=0,datos,pilotos,parrilla,azar=Math.random}){
   S.alinear=()=>{
     S.fase='espera';S.T=0;S.eventos.length=0;S.cerrada=false;
     // vuelta de clasificación (S.solo): todos salen del mismo punto, así nadie pierde tiempo por su lugar
-    orden.forEach((quien,n)=>{const a=S.autos[quien];a.i=N-6-(S.solo?0:n*4);a.p.copy(pts[a.i]).addScaledVector(lado(a.i),S.solo?0:n%2?3:-3);const d=dir(a.i);a.h=Math.atan2(d.x,d.z);
+    orden.forEach((quien,n)=>{const a=S.autos[quien];a.cajon=n;a.i=N-6-(S.solo?0:n*4);a.p.copy(pts[a.i]).addScaledVector(lado(a.i),S.solo?0:n%2?3:-3);const d=dir(a.i);a.h=Math.atan2(d.x,d.z);
       a.vx=a.vz=a.v=a.desg=a.dano=a.giro=a.rueda=a.n=a.t0=a.castigo=a.parado=a.fallo=0;a.medio=a.cruzo=a.recta=a.roto=a.salio=false;a.fin=a.mejor=a.congelado=null;a.reb=0;a.tReb=a.golpes=0;a.lugar1=null;a.impulso=0;a.sanciones=[];a.ult={s:0,f:0}})};
 
   S.sancionar=(a,seg,motivo)=>{a.castigo+=seg;a.sanciones.push({motivo,seg,t:S.T});S.eventos.push({tipo:'sancion',a,seg,motivo})};

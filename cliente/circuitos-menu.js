@@ -15,6 +15,7 @@ const css=document.createElement('style');css.textContent=`#elegirPista{display:
 .circuito{background:#1a2438;border:3px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;text-align:left;padding:0;margin:0;color:inherit;font:inherit;display:block}
 .circuito.on{border-color:#ffd60a}.circuito .foto{position:relative;aspect-ratio:16/9;background:#2b3a55}.circuito img{width:100%;height:100%;object-fit:cover;display:block}
 .circuito canvas{position:absolute;right:6px;bottom:6px;width:74px;height:74px;background:#0f1726cc;border-radius:8px}
+.circuito.inventado img{filter:brightness(.45)}.circuito.inventado canvas{display:block!important;position:absolute!important;left:0;right:0;top:4px;bottom:4px;margin:auto;width:auto;height:calc(100% - 8px);aspect-ratio:1;background:none}
 .circuito div.t{padding:8px 10px;font-size:13px;line-height:1.35}.circuito b{font-size:17px;display:block}.circuito em{color:#ffd60a;font-style:normal}
 #circuitos footer{position:sticky;bottom:-18px;background:#0f1726;padding:12px 0;display:flex;gap:12px;justify-content:flex-end;margin-top:auto}#circuitos footer button{width:auto;margin:0;padding:10px 22px}`;
 document.head.append(css);
@@ -33,7 +34,7 @@ function mini(c,i){
 }
 const tarjetas=TODAS.map((c,i)=>{const t=document.createElement('button');t.className='circuito';
   t.innerHTML='<span class="foto">'+foto(i)+'<canvas width="148" height="148" aria-label="Trazado"></canvas></span><div class="t"><b>'+c.nombre+'</b>'+c.pais+'<br><em>'+'●'.repeat(c.dificultad)+'○'.repeat(5-c.dificultad)+'</em> dificultad<br>'+c.estilo+'<br><span style="opacity:.75">'+c.texto+'</span></div>';
-  t.querySelector('.foto').style.display='block';t.onclick=()=>marcar(i);t.ondblclick=()=>{marcar(i);usar()};rejilla.append(t);return t});
+  t.querySelector('.foto').style.display='block';if(i<ACTUALES.length)t.classList.add('inventado');t.onclick=()=>marcar(i);t.ondblclick=()=>{marcar(i);usar()};rejilla.append(t);return t});
 function marcar(i){marcada=i;tarjetas.forEach((t,n)=>{t.classList.toggle('on',n===i);t.setAttribute('aria-pressed',n===i)});window.alMarcar&&alMarcar(i)}
 tarjetas.forEach((t,i)=>t.addEventListener('marca',()=>{if(marcada!==i)marcar(i)}));
 window.SELECTOR={caja,TODAS,tarjetas,marcada:()=>marcada};

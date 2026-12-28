@@ -93,7 +93,7 @@ function ambientar(){
     const paso=CIRCUITOS[pista-5].relieve>9?17:22,cx=Math.ceil(w/paso),cz=Math.ceil(h/paso);
     let g=new THREE.PlaneGeometry(w,h,cx,cz);g.rotateX(-Math.PI/2);const p=g.attributes.position;
     for(let n=0;n<p.count;n++)p.setY(n,relieve(p.getX(n)+c.x,p.getZ(n)+c.z)-.1);g.computeVertexNormals();
-    const bloques=enBloques(g,cx,cz,24);g.dispose();g=bloques[0];
+    const bloques=enBloques(g,cx,cz,24,(x,z)=>separacion(x+c.x,z+c.z)>30);g.dispose();g=bloques[0];
     for(const b of bloques.slice(1)){const m=new THREE.Mesh(b,suelo.material);m.userData.sinSombra=true;suelo.add(m)}
     suelo.geometry=g;suelo.position.set(c.x,0,c.z);if(suelo.material.map)suelo.material.map.repeat.set(w/20,h/20);
   }
@@ -145,14 +145,29 @@ function horizonte(){
 }
 
 // El suelo con lomas se parte en bloques para dibujar solo los que se ven. Mismos vértices: se ve igual.
-function enBloques(g,cx,cz,lado){
+function enBloques(g,cx,cz,lado,lejosDePista){
   const ix=g.index.array,p=g.attributes.position,v=new THREE.Vector3(),salida=[];
+  const punto=(x,z)=>z*(cx+1)+x,Y=(x,z)=>p.getY(punto(x,z)),gruesos=new Set();let total=0;
+  if(lejosDePista)for(let z=0;z+2<=cz;z+=2)for(let x=0;x+2<=cx;x+=2){
+    let si=true;for(let j=0;si&&j<3;j++)for(let i=0;si&&i<3;i++)si=lejosDePista(p.getX(punto(x+i,z+j)),p.getZ(punto(x+i,z+j)));
+    // ningún punto quitado queda a más de 35 cm de su sitio
+    for(const [mx,mz,ax,az,bx,bz] of [[1,0,0,0,2,0],[1,2,0,2,2,2],[0,1,0,0,0,2],[2,1,2,0,2,2],[1,1,0,0,2,2],[1,1,2,0,0,2]])si=si&&Math.abs(Y(x+mx,z+mz)-(Y(x+ax,z+az)+Y(x+bx,z+bz))/2)<.35;
+    if(si)gruesos.add(x+','+z);
+  }
+  // cuadro doble: sus 4 esquinas y, solo junto a un vecino fino, el punto de en medio de ese lado
+  const doble=(x,z)=>{const borde=[],lado=(a,b,mx,mz,vx,vz)=>{borde.push(punto(a,b));if(!gruesos.has(vx+','+vz))borde.push(punto(mx,mz))};
+    lado(x,z,x,z+1,x-2,z);lado(x,z+2,x+1,z+2,x,z+2);lado(x+2,z+2,x+2,z+1,x+2,z);lado(x+2,z,x+1,z,x,z-2);
+    const t=[];if(borde.length===4)t.push(borde[0],borde[1],borde[3],borde[1],borde[2],borde[3]);
+    else borde.forEach((n,i)=>t.push(punto(x+1,z+1),n,borde[(i+1)%borde.length]));return t};
   for(let bz=0;bz<cz;bz+=lado)for(let bx=0;bx<cx;bx+=lado){
     const tri=[],caja=new THREE.Box3();
-    for(let z=bz;z<Math.min(cz,bz+lado);z++)for(let x=bx;x<Math.min(cx,bx+lado);x++)for(let k=0;k<6;k++){const n=ix[(z*cx+x)*6+k];tri.push(n);caja.expandByPoint(v.fromBufferAttribute(p,n))}
+    for(let z=bz;z<Math.min(cz,bz+lado);z++)for(let x=bx;x<Math.min(cx,bx+lado);x++){
+      const gx=x-x%2,gz=z-z%2,uno=gruesos.has(gx+','+gz);if(uno&&(x!==gx||z!==gz))continue;
+      for(const n of uno?doble(x,z):ix.subarray((z*cx+x)*6,(z*cx+x)*6+6)){tri.push(n);caja.expandByPoint(v.fromBufferAttribute(p,n))}
+    }
     const b=new THREE.BufferGeometry();for(const a in g.attributes)b.setAttribute(a,g.attributes[a]);b.setIndex(tri);
     b.boundingBox=caja;b.boundingSphere=caja.getBoundingSphere(new THREE.Sphere());salida.push(b);
   }
-  console.assert(salida.reduce((n,b)=>n+b.index.count,0)===ix.length,'enBloques: faltan triángulos');
+  console.assert(gruesos.size||salida.reduce((n,b)=>n+b.index.count,0)===ix.length,'enBloques: faltan triángulos');
   return salida;
 }

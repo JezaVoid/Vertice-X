@@ -23,7 +23,7 @@ function hueco(S,a,n){
       a.rebase={o:cerca,s:der>3.4&&izq>3.4?interior:der>izq?1:-1}}
   }
   if(a.rebase)meta=lado(a.rebase.o)+a.rebase.s*3.8;
-  else if(a.perfil==='defiende')for(const o of autos){const g=-metros(o);if(o!==a&&!o.ausente&&g>7&&g<18&&o.v>a.v-1){meta=base+interior*2.6;break}}
+  else if(a.perfil==='defiende'||n.defiende)for(const o of autos){const g=-metros(o);if(o!==a&&!o.ausente&&g>7&&g<18&&o.v>a.v-1){meta=base+interior*2.6;break}}
   // con alguien al costado se le deja su espacio: nadie se le echa encima
   for(const o of autos){if(o===a||o.ausente||Math.abs(metros(o))>7)continue;const l=lado(o);
     if(Math.abs(l-yo)<5.5)meta=l>yo?Math.min(meta,l-3.5):Math.max(meta,l+3.5)}
@@ -35,9 +35,10 @@ function hueco(S,a,n){
 }
 function ia(S,a){
   const{pts,N,paso,dir,off,lat,vc,autos,nivel,azar}=S;
-  if(!a.humano){if(a.fallo>0){a.fallo-=1/60;return{s:a.desvio,a:1,f:0,b:false,o:false}}if(a.v>30&&azar()<(S.bots?S.bots.errores:a.perfil==='preciso'?0:[.0014,.0005,.0001][nivel])){a.fallo=.35;a.desvio=(azar()-.5)*.5}}
+  const bot=!a.humano&&a.hab!=null?g.perfilBot(a.hab):null;
+  if(!a.humano){if(a.fallo>0){a.fallo-=1/60;return{s:a.desvio,a:1,f:0,b:false,o:false}}if(a.v>30&&azar()<(bot?bot.errores:a.perfil==='preciso'?0:[.0014,.0005,.0001][nivel])){a.fallo=.35;a.desvio=(azar()-.5)*.5}}
   const obj=(a.i+6+Math.floor(a.v/5))%N;
-  const n=NIVELES[nivel];
+  const n=bot||NIVELES[nivel];
   let carril,desvio=0;
   if(a.humano){ // piloto automático de los jugadores: se queda como estaba
     carril=tope(off[obj]+a.carril*.3,7);
@@ -59,10 +60,9 @@ function ia(S,a){
   // fuera de la trazada la curva se toma más despacio
   if(!a.humano&&lim<70)lim*=1-.012*Math.min(6,Math.abs(desvio));
   lim*=(a.humano?[.86,.95,1.03][nivel]:n.limite)*a.estilo*(1-.2*a.dano)*(es==='remata'&&ultima?1.018:1)*(es==='salidas'&&vc[(a.i+12)%N]>vc[a.i]+2?1.025:1);
-  if(!a.humano&&S.bots)lim*=S.bots.ritmo;
   for(const o of autos){if(o===a||S.sinChoques)continue;const dx=o.p.x-a.p.x,dz=o.p.z-a.p.z,ade=dx*Math.sin(a.h)+dz*Math.cos(a.h),costado=Math.abs(dx*Math.cos(a.h)-dz*Math.sin(a.h));if(ade>0&&ade<(grupo?8+a.v*.3:6+a.v*.18)&&costado<3.2)lim=Math.min(lim,o.v+Math.max(0,ade-(grupo?6:5))*.8)}
   const recto=lim>a.v+15;
-  if(recto&&dir(a.i).angleTo(dir((a.i+25)%N))<.12&&(a.humano||!S.bots||S.bots.drs||azar()<.0007))a.recta=true;
+  if(recto&&dir(a.i).angleTo(dir((a.i+25)%N))<.12&&(!bot||bot.drs>.5||azar()<.0007))a.recta=true;
   return{s,a:a.v<lim?1:0,f:a.v>lim+2?Math.min(1,(a.v-lim)/10):0};
 }
 g.ia=ia;
@@ -74,6 +74,37 @@ const parecido=(a,b)=>Math.hypot(...[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)-p
 g.coloresRivales=(base,usados)=>{const libres=RESERVA.filter(c=>!usados.some(u=>parecido(u,c)));return base.map(c=>usados.some(u=>parecido(u,c))?libres.shift()||c:c)};
 g.modelosRivales=(usados,variado)=>{if(!variado)return Array.from({length:10},(x,i)=>[0,1,18][i%3]);
   const libres=[10,12,13,16,1].filter(m=>!usados.includes(m));return[0,3,5,7,9,11,2,4,6,8].map(m=>usados.includes(m)?libres.shift()??m:m)};
-// rivales que se adaptan: historial de -1 (último) a 1 (primero); mueve su ritmo como mucho un 2.5 %
-g.factorRitmo=h=>Array.isArray(h)&&h.length?1+.025*Math.max(-1,Math.min(1,h.reduce((t,x)=>t+(+x||0),0)/h.length)):1;
+// ----- nivel de 0 a 100: el de cada jugador (oculto) y la habilidad de cada rival -----
+// cinco puntos de 25 en 25 (Bronce, Plata, Oro, Platino, Leyenda) y lo de en medio se interpola
+const ANCLAS=[{linea:.8,freno:.4,limite:.787,vista:24,giro:5,errores:.003,drs:0},
+  {linea:.93,freno:.31,limite:.888,vista:30,giro:6,errores:.0009,drs:1},
+  {linea:.93,freno:.31,limite:.936,vista:30,giro:6,errores:.0004,drs:1},
+  {linea:.93,freno:.31,limite:.945,vista:30,giro:6,errores:.0001,drs:1},
+  {linea:1,freno:.29,limite:1.005,vista:36,giro:7,errores:0,drs:1}];
+const cien=x=>Math.max(0,Math.min(100,x));
+g.perfilBot=h=>{const x=cien(h)/25,i=Math.min(3,Math.floor(x)),t=x-i,p={defiende:h>=75};for(const k in ANCLAS[i])p[k]=ANCLAS[i][k]+(ANCLAS[i+1][k]-ANCLAS[i][k])*t;return p};
+g.NIVEL_INICIAL=[20,45,70]; // jugador nuevo según la dificultad que elija
+g.AJUSTE_DIF=[-20,0,20]; // Fácil, Normal y Difícil mueven el nivel de los rivales
+g.promedioNivel=l=>l.length?l.reduce((t,x)=>t+(Number.isFinite(x)?x:45),0)/l.length:45;
+// variación del grupo: tres un poco más rápidos, dos parejos y el resto algo más lentos
+const REPARTO=[8,-3,4,-9,0,-6,6,-12,0];
+g.repartoBots=(autos,centro,parejos)=>autos.filter(a=>!a.humano).forEach((a,n)=>a.hab=cien(centro+(parejos?0:REPARTO[n%9])));
+// qué nivel mostró alguien en una carrera, comparado con los rivales de esa misma carrera (misma pista y clima).
+// Sirve su mejor vuelta, su lugar, sus choques y sus vueltas a la pista. Sin vuelta completa o sin rivales: null
+g.rendimiento=(autos,yo)=>{
+  const corren=autos.filter(a=>!a.ausente&&a.mejor),bots=corren.filter(a=>!a.humano&&a.hab!=null);
+  if(!yo.mejor||!bots.length)return null;
+  const media=f=>bots.reduce((t,a)=>t+f(a),0)/bots.length,hab=media(a=>a.hab),vuelta=media(a=>a.mejor);
+  // lugar: primero quien llegó, por tiempo; los demás por lo que alcanzaron a avanzar
+  const delante=(a,b)=>a.fin!=null&&b.fin!=null?a.fin-b.fin:a.fin!=null?-1:b.fin!=null?1:(b.n*1e6+b.i)-(a.n*1e6+a.i);
+  const todos=autos.filter(a=>!a.ausente).sort(delante),lugar=1-2*todos.indexOf(yo)/Math.max(1,todos.length-1);
+  const ritmo=cien(hab+(vuelta-yo.mejor)/vuelta*K),puesto=cien(hab+20*lugar);
+  const castigo=Math.min(10,(yo.golpes||0)*.5+(yo.sanciones||[]).filter(s=>s.motivo==='Volver a la pista').length*3);
+  // salir adelante ayuda (pista libre): se descuenta según el lugar de salida (medido: unos 9 puntos)
+  const salida=yo.cajon==null?0:1-2*yo.cajon/Math.max(1,todos.length-1);
+  return cien(.6*ritmo+.4*puesto-castigo-9*salida);
+};
+const K=700; // puntos de nivel por cada 100 % de diferencia de vuelta (de nivel 0 a 100 hay cerca de 13 %)
+// cambia poco a poco y pesan más las carreras recientes: como mucho 8 puntos por carrera
+g.nivelNuevo=(antes,carrera)=>{const x=Number.isFinite(antes)?antes:45;return carrera==null?x:Math.round(cien(x+Math.max(-8,Math.min(8,(carrera-x)*.3)))*10)/10};
 })(typeof module!=='undefined'?module.exports:window);

@@ -273,9 +273,10 @@
     // al volver de una carrera hay que confirmar otra vez
     if(antes==='carrera'&&m.res){inp.ok=0;guarda()}
     if(antes==='carrera'&&anfitrion)pest='pantalla';
-    simple=anfitrion&&m.estado==='menu'?m.simple||0:0;
+    simple=anfitrion&&(m.estado==='menu'||m.estado==='pausa')?m.simple||0:0;
     pintaMapa(simple?m.mapa:null,m.mapaN);
     d.classList.toggle('conInicio',!!(simple&&m.inicia));
+    if(simple&&m.inicia)$('mInicia').innerHTML=m.inicia===2?'🏁<br>Volver a la carrera':'🏁<br>Iniciar carrera';
     if(simple&&pest!=='sonido')pest='pantalla'; // las flechas mandan en la computadora
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';
     $('mInfo').textContent=(m.info||'')+(anfitrion?' · Usa las flechas o desliza':' · '+(m.jefe?m.jefe+' está eligiendo. ':'')+'Personaliza en tu celular y marca LISTO');

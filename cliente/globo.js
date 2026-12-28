@@ -98,6 +98,7 @@ let antes=0;
 function anima(t){
   cuadro=requestAnimationFrame(anima);
   if(caja.style.display!=='flex'){cancelAnimationFrame(cuadro);cuadro=0;return}
+  if(t-antes<31)return; // 30 cuadros por segundo bastan
   const dt=Math.min(.1,(t-antes)/1000||.016);antes=t;const k=1-Math.pow(.02,dt);
   vista[0]+=corto(vista[0],destino[0])*k;vista[1]+=(destino[1]-vista[1])*k;
   globo.rotation.set(vista[1]*Math.PI/180,-vista[0]*Math.PI/180,0);

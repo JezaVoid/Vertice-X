@@ -27,6 +27,22 @@ html body #p-resultados #res td{padding-block:1px;line-height:1.25}
 html body #p-resultados>.pie{position:sticky;bottom:0;background:#fff;box-shadow:0 34px 0 #fff;padding:8px;border-radius:10px;z-index:1}
 html body #qrInicio{top:16px;bottom:auto}
 html body #avisoSon{left:auto;right:12px}
+html body #p-ajustes label:has(#auto){flex-direction:row-reverse}
+@media (max-width:900px){html body #p-principal.activa{width:min(640px,60vw);gap:8px}
+  html body #p-principal .op:not(#opRapida){padding:8px 6px;font-size:clamp(14px,2.1vw,20px)}
+  html body #p-principal .op small{font-size:12px}}
+@media (max-height:520px){html body #p-principal.activa{gap:6px}
+  html body #p-principal h2{font-size:34px}
+  html body #p-principal .op{padding-block:4px;row-gap:0}
+  html body #p-principal .op small{display:none}
+  html body #p-principal .op svg{width:22px;height:22px}}
+@media (max-width:600px){html body #p-principal.activa{width:100%;grid-template-columns:repeat(2,1fr)}
+  html body #p-principal h2{font-size:38px;margin-top:80px;white-space:nowrap}
+  html body #p-principal .op{grid-column:span 1!important}
+  html body #p-principal #opRapida{grid-column:1/-1!important}
+  html body #p-principal .op:not(#opRapida){font-size:17px}
+  html body #p-ajustes label{font-size:14px;gap:8px}
+  html body #p-ajustes select{font-size:15px;min-width:0;max-width:55vw}}
 @media (prefers-reduced-motion:reduce){html body .pant .op,html body .pant .sig,html body .pant .plano{transition:none}}`;
 document.head.append(css);
 const ICONOS={

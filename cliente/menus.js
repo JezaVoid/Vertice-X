@@ -14,19 +14,28 @@ function empezar(){if(entregado){seguirCamp();return}if(!todosListos())return;ca
   // en campeonato la dificultad queda fija desde la primera carrera
   if(enCamp()){if(camp.r===0||camp.dif===undefined){camp.dif=+$('dif').value;guardarCamp()}$('dif').value=camp.dif}
   nivel=+$('dif').value;ajustaRivales();mostrar('intro');fase='intro';$('intro').style.display='block';pintaSala();avisaEstado();const aviso_=window.textoTiempo?.()||'';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+total+' vueltas, '+N_AUTOS+' pilotos'+(nJug>1?', '+nJug+' jugadores':'')+'. Enter para saltar.';T=0;if(aviso_)$('intro').innerHTML+='<br><b>'+aviso_+'</b>'}
-// el ajuste se decide antes de salir y no cambia en carrera; ni en campeonato, reto o en línea
+// los rivales se ajustan antes de salir y no cambian en carrera; en el reto del día y en línea no (en línea lo decide el servidor)
 let mideRitmo=false;
 const seAdapta=()=>{try{return localStorage.getItem('adapta')!=='0'}catch(e){return true}};
+const niveles=()=>{try{return JSON.parse(localStorage.getItem('niveles'))||{}}catch(e){return{}}};
+// cada jugador se reconoce por su alias; sin alias, por su lugar
+const quienNivel=i=>{const al=typeof remotos!=='undefined'&&String(remotos[i]?.al||'').trim().toLowerCase().slice(0,12);return al?'a:'+al:'j'+i};
 function ajustaRivales(){
-  mideRitmo=seAdapta()&&!enCamp()&&!S3.sinImpulso;
-  let h=[];try{h=JSON.parse(localStorage.getItem('ritmo'))||[]}catch(e){}
-  const f=mideRitmo?factorRitmo(h):1;
-  autos.forEach((a,i)=>a.estilo=ESTILOS[i]*(i<nJug?1:f));
+  mideRitmo=seAdapta()&&!S3.sinImpulso;
+  autos.forEach((a,i)=>{a.estilo=ESTILOS[i];a.hab=null});
+  if(!mideRitmo)return;
+  // sin historial: solo, según la dificultad; en grupo, nivel medio
+  const g=niveles(),media=promedioNivel(Array.from({length:nJug},(x,i)=>g[quienNivel(i)]??(nJug===1?NIVEL_INICIAL[nivel]:45)));
+  let centro=media+AJUSTE_DIF[nivel];
+  // en campeonato se fija en la primera carrera
+  if(enCamp()){if(camp.r===0||!Number.isFinite(camp.hab)){camp.hab=centro;guardarCamp()}centro=camp.hab}
+  repartoBots(autos,centro);
 }
 window.anotaRitmo=orden=>{
-  if(!mideRitmo)return;mideRitmo=false;
-  const puntos=orden.map((a,n)=>autos.indexOf(a)<nJug?1-2*n/(orden.length-1):null).filter(x=>x!==null);
-  try{const h=JSON.parse(localStorage.getItem('ritmo'))||[];localStorage.setItem('ritmo',JSON.stringify([...h,puntos.reduce((t,x)=>t+x,0)/puntos.length].slice(-5)))}catch(e){}
+  if(!mideRitmo||S3.sinImpulso)return;mideRitmo=false;
+  const g=niveles();
+  for(let i=0;i<nJug;i++){const r=rendimiento(orden,autos[i]);if(r!==null)g[quienNivel(i)]=nivelNuevo(g[quienNivel(i)]??NIVEL_INICIAL[nivel],r)}
+  try{localStorage.setItem('niveles',JSON.stringify(Object.fromEntries(Object.entries(g).slice(-30))))}catch(e){}
 };
 function menu(){parrilla();fase='menu';mostrar('menu');$('res').innerHTML='<h2>Vértice X</h2>';$('volver').style.display='none';$('emp').textContent='Iniciar carrera (Enter)';$('aviso').textContent='';if(enCamp())$('res').innerHTML+=tabla()}
 // la pantalla se refresca cada medio segundo: solo se vuelve a armar si algo cambió, para no reiniciar las entradas

@@ -168,6 +168,13 @@ Las dos juntan jugadores sin códigos. A los 30 segundos la computadora llena lo
 
 No subas esas claves a GitHub. Sin ellas todo funciona igual, guardando en archivo.
 
+## Bots por nivel
+- Cada jugador tiene un nivel oculto de 0 a 100 (no se muestra). Sale de su mejor vuelta y su lugar comparados con los rivales de esa carrera, menos choques y vueltas a la pista. Cambia como mucho 8 puntos por carrera. Las abandonadas, la práctica y el reto del día no cuentan.
+- Solo y en local: se guarda en esa computadora (`niveles`). Con "Rivales que se adaptan" en No, solo manda la dificultad. En campeonato se fija en la primera carrera.
+- En línea: lo calcula el servidor; con sesión y base de datos se guarda (clave `nv`), si no dura lo que dure su lugar en la sala.
+- Competitivo: Bronce 0, Plata 25, Oro 50, Platino 75, Leyenda 100 (rango promedio de la sala).
+- Misma física para todos: solo cambia cómo manejan (`perfilBot` en `sim/ia.js`).
+
 ## Regla del proyecto
 Todo cambio (visual, nombres, controles, menús, mecánicas, sonidos y reglas) se aplica en TODOS los modos y conexiones, salvo que se diga lo contrario.
 Modos: carrera rápida, local, campeonato, torneo de fiesta, reto del día, tutorial, sala privada, casual y competitivo.

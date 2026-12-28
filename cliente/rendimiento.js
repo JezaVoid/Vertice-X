@@ -147,6 +147,29 @@ function juntaParticulas(){
 }
 // fuera del dibujo del juego (fotos, precarga) quedan como antes
 function sueltaParticulas(){for(const l of lotes.values())l.visible=false;for(const {m} of parts)m.visible=m.position.y>-5}
+// las sombras no necesitan detalle: el escenario repetido las da con su versión más simple
+if(R.shadowMap&&R.shadowMap.render){const sombraBase=R.shadowMap.render;
+  R.shadowMap.render=function(...args){
+    const puestas=[];
+    if(this.enabled)for(const e of lejanos){const o=e.o,v=o.userData.lejos;if(!o.visible||!v)continue;
+      puestas.push([o,o.geometry,o.material]);o.geometry=v[v.length-1];if(o.userData.materiales)o.material=o.userData.materiales[v.length-1]}
+    sombraBase.apply(this,args);
+    for(const [o,g,m] of puestas){o.geometry=g;o.material=m}
+  };
+}
+// autos ajenos a más de 22 m: la sombra pintada del suelo en vez de calcularla
+const conSombra=new Map();
+function sombraPintada(p,c){
+  const cambiados=[];
+  if(!R.shadowMap.enabled)return cambiados;
+  autos.forEach((a,i)=>{
+    if(a===p.a||!a.g.visible||c.distanceTo(a.p)<22)return;
+    let v=conSombra.get(a.g);if(!v){v=[];a.g.traverse(o=>{if(o.isMesh&&o.castShadow)v.push(o)});conSombra.set(a.g,v)}
+    for(const o of v)o.castShadow=false;
+    const s=sombras[i],antes=s.visible;s.visible=true;cambiados.push([v,s,antes]);
+  });
+  return cambiados;
+}
 const dibujaBase=dibuja;
 window.dibuja=(p,dt,orden,rect)=>{
   const c=p.cam.position,corte=nJug>2||nivel>1?50:85;
@@ -166,7 +189,9 @@ window.dibuja=(p,dt,orden,rect)=>{
     for(const [copia,o] of s.copias)copia.visible=o.visible;
     a.g.visible=false;cambiados.push([a,s]);
   }
+  const pintadas=sombraPintada(p,c);
   dibujaBase(p,dt,orden,rect);
+  for(const [v,s,antes] of pintadas){for(const o of v)o.castShadow=true;s.visible=antes}
   sueltaParticulas();
   for(const [a,s] of cambiados){a.g.visible=true;s.m.visible=false}
 };

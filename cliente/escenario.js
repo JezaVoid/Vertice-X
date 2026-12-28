@@ -49,7 +49,14 @@ const separacion=(x,z)=>{let m=1e18;for(let i=0;i<N;i+=2){const d=(x-pts[i].x)**
 function franja(oa,ob,ya,yb,mt,largo,filtro,giro=1,salto=1){
   const v=[],uv=[],ix=[];let ok=false;
   const punta=(o,k)=>typeof o==='function'?o(k):o,cabe=k=>!filtro||filtro(k,punta(oa,k),punta(ob,k),pts[k].clone().addScaledVector(lat[k],punta(oa,k)),pts[k].clone().addScaledVector(lat[k],punta(ob,k)));
-  for(let i=0,antes=0;;antes=i,i=Math.min(N,i+salto)){const k=i%N,A=punta(oa,k),B=punta(ob,k),l=lat[k];
+  const borde=(j,o,y)=>{const k=j%N,p=pts[k].clone().addScaledVector(lat[k],punta(o,k));p.y=altura(p.x,p.z,k)+punta(y,k);return p};
+  // cuántos pasos se pueden juntar sin que ningún borde se aparte más de 5 cm de la línea recta
+  const hasta=i=>{if(salto!=='recto')return Math.min(N,i+salto);let j=Math.min(N,i+1);
+    while(j<Math.min(N,i+4)){const n=j+1;let recto=true;
+      for(const [o,y] of [[oa,ya],[ob,yb]]){const a=borde(i,o,y),ab=borde(n,o,y).sub(a);for(let m=i+1;recto&&m<n;m++){const q=borde(m,o,y).sub(a);recto=q.addScaledVector(ab,-q.dot(ab)/ab.lengthSq()).length()<.05&&cabe(m%N)}}
+      if(!recto||!cabe(n%N))break;j=n}
+    return j};
+  for(let i=0,antes=0;;antes=i,i=hasta(i)){const k=i%N,A=punta(oa,k),B=punta(ob,k),l=lat[k];
     const p=pts[k].clone().addScaledVector(l,A),q=pts[k].clone().addScaledVector(l,B),n=v.length/3;
     let vale=cabe(k);for(let j=antes+1;vale&&j<i;j++)vale=cabe(j%N);
     const h1=altura(p.x,p.z,k),h2=altura(q.x,q.z,k);v.push(p.x,h1+(ya.call?ya(k):ya),p.z,q.x,h2+(yb.call?yb(k):yb),q.z);const s=giro*i*paso/largo;uv.push(s,0,s,1);
@@ -94,12 +101,12 @@ const anuncios=lienzo(1536,64,(k,w,h)=>{MARCAS.forEach((m,i)=>letrero(k,i*256,0,
 const mMuro=pintado(anuncios,'#d9dde3'),postes=[];
 for(const s of [-1,1]){
   const libreMuro=(k,A,B,p)=>separacion(p.x,p.z)>12.4;
-  franja(s*13.35,s*13.35,0,1.15,mMuro,48,libreMuro,s);
-  franja(s*13.35,s*13.7,1.15,1.15,mat('#aeb4bd'),10,libreMuro);
-  for(const y of [1.6,2.1,2.6])franja(s*13.55,s*13.55,y,y+.09,mat('#8d949e'),10,libreMuro,1,2);
+  franja(s*13.35,s*13.35,0,1.15,mMuro,48,libreMuro,s,'recto');
+  franja(s*13.35,s*13.7,1.15,1.15,mat('#aeb4bd'),10,libreMuro,1,'recto');
+  for(const y of [1.6,2.1,2.6])franja(s*13.55,s*13.55,y,y+.09,mat('#8d949e'),10,libreMuro,1,'recto');
   for(let i=0;i<N;i+=3){const p=pts[i].clone().addScaledVector(lat[i],s*13.55);if(separacion(p.x,p.z)>12.4)postes.push({x:p.x,y:1.9,z:p.z,i})}
 }
-sembrar(new THREE.BoxGeometry(.12,1.55,.12),mat('#767d87'),postes);
+{const g=new THREE.CylinderGeometry(.085,.085,1.55,4,1,true).rotateY(Math.PI/4).toNonIndexed();g.computeVertexNormals();sembrar(g,mat('#767d87'),postes)}
 // piezas de varios colores unidas en una; 'fijo' marca lo que no se tiñe con el color de cada copia
 function unirPlanta(partes){
   const pos=[],nor=[],col=[],fijo=[],c=new THREE.Color();
@@ -119,9 +126,10 @@ function pilaLlantas(lados,perfil){
     partes.push([new THREE.LatheGeometry([new THREE.Vector2(r0,y0),new THREE.Vector2(r1,y1)],lados),medio?'#ffffff':'#222428',0,0,0,1,1,1,medio?0:1])}
   return unirPlanta(partes);
 }
-const cercaLl=pilaLlantas(8,[[.5,.02],[.62,.22],[.5,.41],[.62,.6],[.5,.79],[.62,.98],[.5,1.17],[.2,1.12],[0,.95]]),
-  lejosLl=pilaLlantas(6,[[.56,.02],[.6,.41],[.6,.79],[.54,1.17],[0,1.08]]);
-for(const m of sembrar(cercaLl,mPlanta(THREE.FrontSide),pilas,110)){const g=lejosLl.clone();g.boundingSphere=m.geometry.boundingSphere;m.userData.lejos=[m.geometry,g]}
+const cercaLl=pilaLlantas(8,[[.5,.02],[.62,.22],[.5,.41],[.62,.6],[.5,.79],[.62,.98],[.5,1.17],[0,.95]]),
+  lejosLl=pilaLlantas(6,[[.56,.02],[.6,.41],[.6,.79],[.54,1.17],[0,1.08]]),
+  minimaLl=pilaLlantas(4,[[.6,.02],[.64,.41],[.64,.79],[.56,1.17]]);
+for(const m of sembrar(cercaLl,mPlanta(THREE.FrontSide),pilas,60)){m.userData.corte=[[40,150],[30,120]];m.userData.lejos=[m.geometry,...[lejosLl,minimaLl].map(q=>{const g=q.clone();g.boundingSphere=m.geometry.boundingSphere;return g})]}
 // ---- gradas y público ----
 const libre=p=>separacion(p.x,p.z)>15.5;
 const gente=[],TECHO=[],TRAMOS_GRADA=[[],[],[],[]],PANTALLAS=[],zonas=[];

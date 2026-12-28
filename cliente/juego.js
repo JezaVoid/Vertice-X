@@ -310,9 +310,11 @@ const datosCelular=(a,orden)=>{const van=orden.filter(x=>!x.ausente);return[van.
   mapa();
   pintaSemaforo();
   if(fase==='fin'&&(pint-=dt)<0){pint=.5;resultados()}
-  if(nJug===3&&$('tablaViva'))$('tablaViva').innerHTML=orden.map((a,n)=>'<div>'+(n+1)+'. '+nombreDe(a)+'</div>').join('');
+  const tv=nJug===3&&$('tablaViva');
+  if(tv){const t=orden.map((a,n)=>'<div>'+(n+1)+'. '+nombreDe(a)+'</div>').join('');if(tv._t!==t)tv.innerHTML=tv._t=t}
   // detrás de Personalizar no se dibuja; en menús y podio basta con 30 cuadros por segundo
   if($('perso')&&$('perso').classList.contains('ver'))return;
+  if(fase==='menu'&&$('circuitos')&&$('circuitos').style.display==='flex')return;
   const calma=!document.body.classList.contains('repitiendo')&&(fase==='menu'||(fase==='fin'&&window.podioVisible&&podioVisible()));
   lento+=dt;if(calma&&lento<1/31)return;
   const dtv=calma?Math.min(lento,.25):dt;lento=0;

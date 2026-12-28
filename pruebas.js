@@ -28,15 +28,23 @@ for(let pista=0;pista<19;pista++){
     if(N_AUTOS!==10||juntos||!S.autos.every(a=>a.fin!==null))mal.push(p)}
   comprueba(!mal.length,'10 autos salen sin encimarse y todos llegan ('+(mal.join()||'19 pistas')+')')}
 
-// rivales que se adaptan: ajuste pequeño, con tope y sin historial no cambia nada
-{const{factorRitmo}=require('./sim/ia.js');
-  comprueba(factorRitmo([])===1&&factorRitmo(null)===1&&factorRitmo([1,1,1])===1.025&&factorRitmo([-9])===.975&&factorRitmo([1,-1])===1,'el ajuste de rivales tiene tope de 2.5 %')}
 
 // lluvia: cuesta más frenar y los rivales terminan igual
 {const frena=ll=>{const S=nueva(0,true),a=S.autos[0];S.lluvia=ll;S.largar(3,1);for(let n=0;n<60*9;n++)S.avanza(DT,[{s:0,a:1,f:0,manual:true}]);const v=a.v;let n=0;while(a.v>v-20&&n<600){S.avanza(DT,[{s:0,a:0,f:1,manual:true}]);n++}return n};
   comprueba(frena(true)>frena(false),'con lluvia se frena en más tiempo');
   for(const p of [0,8]){const S=nueva(p,false);S.lluvia=true;S.largar(3,1);for(let n=0;n<60*520&&!S.autos.every(a=>a.fin!==null);n++){S.avanza(DT);S.eventos.length=0}
     comprueba(S.autos.every(a=>a.fin!==null),'con lluvia todos terminan (pista '+p+')')}}
+
+// nivel oculto de cada jugador y habilidad de los rivales
+{const{perfilBot,repartoBots,rendimiento,nivelNuevo,promedioNivel}=require('./sim/ia.js');
+  comprueba(perfilBot(0).errores>perfilBot(100).errores&&perfilBot(40).limite>perfilBot(20).limite&&perfilBot(-5).limite===perfilBot(0).limite,'la habilidad sube de forma continua y con tope');
+  comprueba(nivelNuevo(undefined,100)===53&&nivelNuevo(50,0)===42&&nivelNuevo(50,60)===53&&nivelNuevo(50,null)===50,'el nivel cambia poco a poco y sin carrera no cambia');
+  const g=[{humano:true},...Array.from({length:9},()=>({}))];repartoBots(g,50);
+  comprueba(g[0].hab===undefined&&g.slice(1).filter(a=>a.hab>50).length===3&&g.slice(1).every(a=>Math.abs(a.hab-50)<=12),'tres rivales más rápidos y el resto parejos o más lentos');
+  const campo=(vuelta,fin)=>[{humano:true,mejor:vuelta,fin,n:2,i:0,golpes:0},...[1,2,3].map(k=>({hab:50,mejor:60,fin:120+k,n:2,i:0}))],de=c=>rendimiento(c,c[0]);
+  comprueba(de(campo(57,110))>60&&de(campo(66,140))<30&&de(campo(undefined,null))===null,'rápido sube, lento baja y sin vuelta no cuenta');
+  comprueba(promedioNivel([])===45&&promedioNivel([20,80])===50&&promedioNivel([undefined,65])===55,'en grupo se promedia; quien no tiene nivel cuenta como medio');
+}
 
 // dificultad: cada nivel termina claramente antes que el anterior
 for(const p of [0,5,8]){const [f,n,d]=[0,1,2].map(nivel=>{const S=nueva(p,false);S.largar(3,nivel);for(let k=0;k<60*600&&!S.autos.every(a=>a.fin!==null);k++){S.avanza(DT);S.eventos.length=0}
@@ -74,7 +82,7 @@ console.log('reglas');
   a.c.recibe({t:'cfg',cfg:{vueltas:1}});for(const j of [a,b])j.c.recibe({t:'estado',listo:true,cargado:0});a.c.recibe({t:'empezar'});
   a.c.recibe({t:'preparado'});b.c.recibe({t:'preparado'});
   comprueba(a.ultimo('salida')&&b.ultimo('salida').apaga===a.ultimo('salida').apaga,'los dos reciben la misma salida');
-  corre(8);for(let n=0;n<60*5;n++){a.c.recibe({t:'mando',n,a:99,manual:true});corre(1/60)}
+  corre(10);for(let n=0;n<60*5;n++){a.c.recibe({t:'mando',n,a:99,manual:true});corre(1/60)}
   const f=a.ultimo('foto');comprueba(f.fase==='carrera'&&f.autos[0][6]===0&&Math.hypot(f.autos[0][3],f.autos[0][4])>20&&f.ack>200,'el servidor mueve el auto con los mandos recibidos');
   const token=b.ultimo('sala').token;b.c.cierra();corre(10);
   const b2=jugador();b2.c.recibe({t:'volver',code,token});comprueba(b2.ultimo('sala')&&b2.ultimo('sala').yo===1&&b2.ultimo('salida').regreso,'vuelve a su lugar antes de 30 s');
@@ -218,11 +226,13 @@ console.log('reglas');
   hasta(()=>c.n('salida'),[c]);c.c.recibe({t:'salir'});await new Promise(r=>setTimeout(r,50));
   comprueba(c.ult('rango')&&c.ult('rango').abandono&&c.ult('rango').despues<c.ult('rango').antes&&!R.salas.size,'abandonar cuenta como último lugar');
   await rangos.borra('Ana');comprueba(!(await rangos.tabla('Ana')).yo,'al borrar la cuenta se borra su rango');
+  const h1=await rangos.sumaNivel('Zoe',100),h2=await rangos.leeNivel('zoe');await rangos.borra('Zoe');
+  comprueba(h1===53&&h2===53&&await rangos.leeNivel('Zoe')===null&&!(await rangos.tabla('Zoe')).yo,'el nivel oculto se guarda aparte de la tabla y se borra con la cuenta');
   // bots: cada rango da tiempos distintos
-  const THREE=require('three'),{crearCarrera,ESTILOS}=require('./sim/reglas.js'),{ia}=require('./sim/ia.js'),src=require('fs').readFileSync('lib/salas.js','utf8');
-  const BOTS=eval(src.match(/const BOTS=(\[.*\]);/)[1]);let semilla=1;const azar=()=>(semilla=(semilla*16807)%2147483647)/2147483647;
-  const tiempos=BOTS.map(bots=>[1,5,6,8,10,12].reduce((tot,pista)=>{semilla=7+pista;const S=crearCarrera({THREE,pista,azar,pilotos:ESTILOS.map((estilo,i)=>({estilo,carril:i%2?3:-3}))});
-    S.bots=bots;S.sinImpulso=true;S.largar(2,bots.dif);for(let i=0;i<60*400&&S.autos.some(a=>a.fin===null);i++)S.avanza(1/60);
+  const THREE=require('three'),{crearCarrera,ESTILOS}=require('./sim/reglas.js'),{ia}=require('./sim/ia.js');const{repartoBots}=require('./sim/ia.js');
+  let semilla=1;const azar=()=>(semilla=(semilla*16807)%2147483647)/2147483647,BOTS=[0,25,50,75,100];
+  const tiempos=BOTS.map(hab=>[1,5,6,8,10,12].reduce((tot,pista)=>{semilla=7+pista;const S=crearCarrera({THREE,pista,azar,pilotos:ESTILOS.map((estilo,i)=>({estilo,carril:i%2?3:-3}))});
+    repartoBots(S.autos,hab,true);S.sinImpulso=true;S.largar(2,1);for(let i=0;i<60*400&&S.autos.some(a=>a.fin===null);i++)S.avanza(1/60);
     return tot+S.autos.reduce((n,a)=>n+(a.fin??400),0)/60},0));
   console.log('  promedio por rango:',tiempos.map(x=>x.toFixed(1)).join(' > '));
   comprueba(tiempos.every((x,i)=>!i||x<tiempos[i-1]),'cada rango es más rápido que el anterior');
@@ -307,6 +317,14 @@ console.log('reglas');
   const{atiende}=require('./lib/cuentas.js'),datos={},leidas=[],almacen=almacenDe(datos,leidas);
   const tk={};for(const a of['Ana','Beto'])tk[a]=(await atiende(almacen,'registro',{alias:a,pin:'654321'})).cuerpo.token;
   const u=JSON.parse(datos[Object.keys(datos)[0]]).valor;
+  {const{anotaCarrera}=require('./lib/cuentas.js'),cobra=async id=>(await atiende(almacen,'carrera',{alias:'Beto',token:tk.Beto,premio:{id,n:10,pos:1,fin:true,vr:true,limpio:true}})).cuerpo.ganados;
+    comprueba(await cobra('sala-inventada')===0,'no paga una carrera en línea que el servidor no vio');
+    anotaCarrera('sala-vista',{n:2,pos:2,fin:true,vr:false,limpio:false});
+    comprueba(await cobra('sala-vista')===100,'en línea paga con el resultado del servidor, no con el del navegador')
+    let h=Date.now()+86400000,total=0;const local=async(id,espera)=>(await atiende(almacen,'carrera',{alias:'Beto',token:tk.Beto,premio:{id,n:10,pos:1,fin:true,vr:true,limpio:true}},h+=espera)).cuerpo.ganados;
+    total+=await local('l0',0);comprueba(await local('l1',60000)===0,'una carrera local antes de 3 minutos no paga');
+    for(let i=2;i<9;i++)total+=await local('l'+i,180000);
+    comprueba(total===1000,'las carreras locales pagan como máximo 1000 al día')}
   comprueba(u.pin===crypto.scryptSync('654321',u.sal,32).toString('hex')&&(await atiende(almacen,'entrar',{alias:'Ana',pin:'654321'})).estado===200,'scrypt asíncrono da lo mismo que antes');
   tk.Ana=(await atiende(almacen,'entrar',{alias:'Ana',pin:'654321'})).cuerpo.token;
 
