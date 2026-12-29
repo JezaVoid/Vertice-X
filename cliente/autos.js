@@ -111,7 +111,11 @@ function efectoGolpe({a,f,x,z,muro}){
     const q=J.slice(0,nJug).find(p=>p.a===a),ya=performance.now();if(q&&ya-(q.tGolpe||0)>600){q.tGolpe=ya;avisaCelular(q,{vib:25})}return}
   for(let j=0;j<Math.min(8,f/3);j++)fx(f>12?'pieza':'chispa',x,h+.7,z,h);
   const p=J.slice(0,nJug).find(p=>p.a===a);
-  if(p){p.temblor=Math.min(1,f/25);const ya=performance.now();
+  if(p){
+    // m: metros de sacudida según los km/h del impacto; un roce no suma al temblor que ya hay
+    const kmh=f*3.6,[m,dura]=kmh<40?[.03,.15]:kmh<=100?[.06,.25]:[.1,.35],tb=p.temblor;
+    if(!tb||!(tb.t>0)||m>=tb.m*tb.t/tb.dura)p.temblor={m,dura,t:dura};
+    const ya=performance.now();
     if(ya-(p.tGolpe||0)>250){p.tGolpe=ya;avisaCelular(p,{vib:vibraGolpe(f,muro)})}}
   if(son&&(p||a.p.distanceTo(yo.p)<30))son.golpe(p?f:f*.4);
 }

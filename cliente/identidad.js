@@ -120,7 +120,7 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 
 /* celular: control de carrera, blanco y rojo con pedales */
 #pad{background:${B};color:${K};grid-template-columns:2.9fr minmax(130px,1.35fr) 3.9fr!important}
-#pad.zurdo{grid-template-columns:3.9fr minmax(130px,1.35fr) 2.9fr!important}
+
 #pad .pedal{display:block;background:#f4f4f6;font-family:${T};font-weight:900;overflow:hidden}
 .forma,.cara{position:absolute;pointer-events:none;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
 #f .forma{left:9%;right:9%;top:16%;bottom:6%;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M13 0H87Q93 0 93.500 6L100 92Q100 100 92 100H8Q0 100 0 92L6.500 6Q7 0 13 0Z'/%3E%3C/svg%3E")}
@@ -134,8 +134,14 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 #f .letras{color:${B}}#a .letras{color:${K}}#f .cara{color:${B}}#a .cara{color:${K}}
 .letras span{font-size:clamp(18px,6vmin,28px)}#pad .letras b{font-size:clamp(38px,15vmin,72px);line-height:1.05}#pad #f .letras b{font-size:clamp(32px,12vmin,52px)}
 #pad .letras em{font:700 13px ${X};font-style:normal;padding:0}
-#drs{position:absolute;left:8%;right:8%;top:2%;height:9%;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#d5d5da;color:#55565f;font:800 clamp(13px,4.4vmin,18px) ${X};pointer-events:none}
-#drs.listo{background:${K};color:${B};border-bottom:5px solid ${R}}#drs.activo{background:#0a9d45;color:#fff}
+/* el DRS va arriba del freno, separado por un hueco para no frenar sin querer */
+#pad{grid-template-rows:minmax(0,35fr) minmax(0,10fr) minmax(0,52fr);row-gap:0!important}
+#pad #drs{grid-column:1;grid-row:1;border-radius:16px;background:#d5d5da;color:#55565f;font:800 clamp(16px,5.4vmin,24px) ${X};touch-action:none}
+#pad #drs.listo{background:${K};color:${B};border-bottom:5px solid ${R};font-size:clamp(26px,9vmin,40px)}#pad #drs.activo{background:#0a9d45;color:#fff;font-size:clamp(26px,9vmin,40px)}
+#pad #drs{position:relative;overflow:hidden;border:5px solid ${K}!important}#pad #drs.activo::after{content:'';position:absolute;left:0;bottom:0;height:12px;background:#06652c;width:100%;animation:drsVacia 2.5s linear forwards}
+@keyframes drsVacia{to{width:0}}
+#pad #f{grid-column:1;grid-row:3}#pad #centro{grid-column:2;grid-row:1/-1}#pad #a{grid-column:3;grid-row:1/-1}
+#f .cara::after{bottom:3%}#f .letras{inset:18% 0 9%}
 #centro{color:${K};position:relative;text-align:center}
 #centro::before{content:'';height:8px;flex:none;background:repeating-conic-gradient(${K} 0 25%,${B} 0 50%) 0 0/8px 8px}
 #cstat{line-height:1.15}#cstat:empty{display:none}

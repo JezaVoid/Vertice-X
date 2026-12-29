@@ -44,13 +44,13 @@ Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD p
 - Retos: se ven en el perfil del celular.
 
 ## Torneo, reto y niveles
-- Torneo de fiesta: Carrera local, en "Modo de juego". Tres carreras de 2 vueltas.
+- Minitorneo: después de la sala, en "Tipo de carrera". 3 o 4 carreras de 2 vueltas; mapas al azar, por temática o variados. Puntos 10-8-6-5-4-3-2-1; podio al final. Clima y hora al azar.
 - Reto del día: en el menú principal. Cuentan las vueltas desde la segunda y sin sanciones. En Netlify la tabla es para todos; en tu computadora, local. No está a prueba de trampas.
 - Niveles: 300 de experiencia por nivel. Desbloquean visores, cascos, trajes y celebraciones (visores, cascos y trajes se eligen en la pestaña Piloto del celular; la celebración, en Auto).
 
 ## Salida, rebufo y final
 - Rebufo: hasta 45 m detrás de otro auto en recta; se carga en 1 segundo, baja mucho la resistencia del aire y vibra el celular.
-- DRS: en las rectas, dos toques rápidos al acelerador. Se cierra al frenar o al terminar la recta.
+- DRS: en las rectas, un toque al botón DRS del celular (con teclado, Q o dos toques al acelerador). Dura 2.5 s y tarda 7.5 s en volver. Se corta al frenar o al salir de la recta (valores en `sim/fisica.js`, `DRS`).
 - Cuando el primero cruza la meta hay 35 segundos para llegar; quien no llega queda donde estaba.
 - La repetición de la llegada se salta con toque, Enter o el botón de aceptar del celular. No sale en el reto del día.
 
@@ -180,8 +180,8 @@ No subas esas claves a GitHub. Sin ellas todo funciona igual, guardando en archi
 
 ## Regla del proyecto
 Todo cambio (visual, nombres, controles, menús, mecánicas, sonidos y reglas) se aplica en TODOS los modos y conexiones, salvo que se diga lo contrario.
-Modos: carrera rápida, local, campeonato, torneo de fiesta, reto del día, tutorial, sala privada, casual y competitivo.
-Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), torneo de fiesta (2 vueltas), competitivo (2 vueltas, clasificación y sin impulso), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.
+Modos: carrera rápida, local, campeonato, minitorneo, reto del día, tutorial, sala privada, casual y competitivo.
+Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), minitorneo (2 vueltas), competitivo (2 vueltas, clasificación y sin impulso), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.
 
 ## Autos Oleaje, Yunque Monte y Prisma R
 Son los modelos 45 a 47 y viven en cliente/autos-nuevos.js. Usan las ruedas y la pintura del garaje; no tienen opciones de cofre ni faros.

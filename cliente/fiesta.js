@@ -70,82 +70,129 @@ function cierra(){
   if(window.anotaRitmo)anotaRitmo(orden);
   hecho={premios:premios.map(([t,a,d])=>[t,n(a),d,a]),rivales};
   if(torneo&&torneo.activo&&torneo.suma<=torneo.r){
-    orden.forEach((a,pos)=>torneo.pts[idx(a)]+=PUNTOS[pos]);torneo.suma=torneo.r+1;pon(sessionStorage,'torneo',torneo);
+    torneo.gan=torneo.gan||autos.map(()=>0);torneo.ult=torneo.ult||autos.map((a,i)=>i);
+    orden.forEach((a,pos)=>{const i=idx(a);torneo.pts[i]+=PUNTOS_T[pos]||0;torneo.ult[i]=pos;if(!pos)torneo.gan[i]++});torneo.suma=torneo.r+1;pon(sessionStorage,'torneo',torneo);
     // se guarda para poder cerrar el juego y seguir en la próxima carrera
-    pon(localStorage,'torneoGuardado',torneo.r<2?{v:1,torneo:{...torneo,r:torneo.r+1},nJug,nombres,autos:elegidos,estilos,dif:$('dif').value}:null);
+    pon(localStorage,'torneoGuardado',torneo.r<torneo.pistas.length-1?{v:1,torneo:{...torneo,r:torneo.r+1},nJug,nombres,autos:elegidos,estilos,dif:$('dif').value}:null);
   }
   const gana=orden.find(a=>idx(a)<nJug);
   if(orden[0]===gana&&!(torneo&&torneo.activo))celebra(celebracionDe(gana));
 }
 window.premiosDe=p=>hecho?[...hecho.premios.map(([t,n,d])=>'🏅 '+t+': '+n),...(hecho.rivales[p.i]?[hecho.rivales[p.i]]:[])]:null;
 
-// ----- 2. torneo de fiesta -----
+// ----- 2. minitorneo -----
+const PUNTOS_T=[10,8,6,5,4,3,2,1];
+const TEMAS={Bosque:['Colinas de Kent','Montes de Eifel','Bosque de Baden','Cumbres Alpinas'],
+  'Montaña':['Faldas del Fuji','Barrancas del Cobre','Cumbres Alpinas','Montes de Eifel'],
+  'Sol y calor':['Desierto de Sonora','Barrancas del Cobre','Costa de Provenza','Bahía de Río'],
+  'Mediterráneo':['Parque de Lombardía','Colinas de Emilia','Costa de Provenza','Llanuras del Sarthe']};
+// variado: uno de cada grupo, así no se repite la estética
+const ESTETICAS=[['Colinas de Kent','Montes de Eifel','Bosque de Baden','Bosque Umbrío'],['Faldas del Fuji','Cumbres Alpinas','Barrancas del Cobre'],
+  ['Desierto de Sonora','Costa de Provenza'],['Bahía de Río','Gran Ciudad'],['Parque de Lombardía','Colinas de Emilia','Llanos de Northampton','Llanuras del Sarthe'],['Ocho de Mie','Santuario del Viento']];
+const num=n=>NOMBRE_PISTA.indexOf(n);
+console.assert([...Object.values(TEMAS),...ESTETICAS].flat().every(n=>num(n)>0),'minitorneo: hay un circuito mal escrito');
+const revuelve=l=>{const x=[...l];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
+function elige(n,modo,tema){
+  if(modo==='tema')return revuelve(TEMAS[tema]).slice(0,n).map(num);
+  if(modo==='variado')return revuelve(ESTETICAS).slice(0,n).map(g=>num(revuelve(g)[0]));
+  return revuelve(NOMBRE_PISTA.map((x,i)=>i).slice(1)).slice(0,n); // sin el de práctica
+}
+console.assert(['azar','tema','variado'].every(m=>Object.keys(TEMAS).every(t=>[3,4].every(n=>new Set(elige(n,m,t)).size===n))),'minitorneo: faltan mapas o se repiten');
 let torneo=lee(sessionStorage,'torneo');
 // un torneo empezado con 6 pilotos sigue: los nuevos entran con 0 puntos
 const completa=t=>{if(t&&Array.isArray(t.pts)){while(t.pts.length<N_AUTOS)t.pts.push(0);t.pts.length=N_AUTOS}return t};completa(torneo);
-if(torneo&&(!torneo.activo||nJug<2)){torneo=null;pon(sessionStorage,'torneo',null)}
-const circuitos=()=>NOMBRE_PISTA.slice(1).map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('');
-const caja=nuevo('div',{id:'cajaFiesta'});caja.style.cssText='display:grid;gap:8px';
-caja.innerHTML='<label>Modo de juego <select id="modoFiesta"><option value="0">Carrera suelta</option><option value="1">Torneo de fiesta (3 carreras)</option></select></label><div id="pistasFiesta" style="display:none;gap:6px">'+[1,2,3].map(k=>'<label>Carrera '+k+' <select id="tp'+k+'"><option value="-1">Al azar</option>'+circuitos()+'</select></label>').join('')+'</div>';
-antes($('p-local'),caja);
-$('modoFiesta').value=lee(sessionStorage,'modoFiesta')||'0';
-const verPistas=()=>$('pistasFiesta').style.display=$('modoFiesta').value==='1'?'grid':'none';
-$('modoFiesta').onchange=()=>{pon(sessionStorage,'modoFiesta',$('modoFiesta').value);verPistas()};verPistas();
-function sortea(elegidas){
-  const usadas=elegidas.filter(p=>p>0);
-  return elegidas.map(p=>{if(p>0)return p;let n;do n=1+Math.floor(Math.random()*(NOMBRE_PISTA.length-1));while(usadas.includes(n));usadas.push(n);return n});
-}
-function arranca(elegidas){
-  torneo={activo:true,r:0,suma:0,pts:autos.map(()=>0),pistas:sortea(elegidas),elegidas};
+if(torneo&&!(torneo.activo&&Array.isArray(torneo.pistas))){torneo=null;pon(sessionStorage,'torneo',null)}
+function arranca(pistas){
+  torneo={activo:true,r:0,suma:0,pts:autos.map(()=>0),gan:autos.map(()=>0),ult:autos.map((a,i)=>i),pistas};
   pon(sessionStorage,'torneo',torneo);
   $('vueltas').value='2';viaja(torneo.pistas[0],'resumen');
 }
-// el torneo conserva los mismos competidores en sus 3 carreras
+// el torneo conserva los mismos competidores en todas sus carreras
 window.nombresTorneo=()=>{if(!torneo)return null;if(!torneo.nombres){torneo.nombres=nombresNuevos();pon(sessionStorage,'torneo',torneo)}return torneo.nombres};
 if(torneo&&torneo.nombres)ponNombres(torneo.nombres);
-const quiereTorneo=()=>nJug>1&&$('modoFiesta').value==='1'&&!torneo;
-const valido_=g=>!!g&&g.v===1&&g.nJug>1&&g.nJug<=4&&g.torneo&&g.torneo.r<3&&Array.isArray(g.torneo.pts)&&Array.isArray(g.torneo.pistas)&&g.torneo.pistas.length===3&&Array.isArray(g.autos)&&Array.isArray(g.estilos);
+const valido_=g=>!!g&&g.v===1&&g.nJug>=1&&g.nJug<=4&&g.torneo&&Array.isArray(g.torneo.pts)&&Array.isArray(g.torneo.pistas)&&[3,4].includes(g.torneo.pistas.length)&&g.torneo.r<g.torneo.pistas.length&&Array.isArray(g.autos)&&Array.isArray(g.estilos);
 const guardado=()=>{const g=lee(localStorage,'torneoGuardado');return valido_(g)?(completa(g.torneo),g):null};
+
+// pantalla del minitorneo: cuántas carreras, cómo se eligen y qué mapas salieron
+const eleccion={n:3,modo:'azar',tema:'Bosque'};let lista=[];
+const fila=()=>nuevo('div',{className:'cuantos'});
+const opcion=(padre,texto,clave,valor)=>{const b=nuevo('button',{type:'button',textContent:texto});b.dataset.v=String(valor);b.style.cssText='font-size:16px;min-width:0;padding:8px 14px;width:auto';
+  b.onclick=()=>{b.blur();sonido();eleccion[clave]=valor;sortear()};padre.append(b)};
+const cuantas=fila(),modos=fila(),temas=fila(),mapas=nuevo('div',{id:'miniMapas'});
+for(const n of[3,4])opcion(cuantas,n+' carreras','n',n);
+for(const[v,t]of[['azar','Al azar'],['tema','Por temática'],['variado','Variado']])opcion(modos,t,'modo',v);
+for(const t in TEMAS)opcion(temas,t,'tema',t);
+mapas.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px';
+const foto=p=>typeof VISTAS!=='undefined'&&VISTAS[p]?nuevo('img',{alt:'',src:'data:image/jpeg;base64,'+VISTAS[p],style:'width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px'}):'';
+function sortear(){
+  lista=elige(eleccion.n,eleccion.modo,eleccion.tema);seguro=false;
+  for(const[c,k]of[[cuantas,'n'],[modos,'modo'],[temas,'tema']])for(const b of c.children)b.classList.toggle('si',b.dataset.v===String(eleccion[k]));
+  temas.style.display=eleccion.modo==='tema'?'':'none';
+  mapas.textContent='';lista.forEach((p,i)=>mapas.append(nuevo('div',{style:'font-weight:700;font-size:14px;text-align:center;background:#fff;color:#15181c;border-radius:8px;padding:4px'},foto(p),nuevo('div',{textContent:(i+1)+'. '+NOMBRE_PISTA[p]}))));
+}
+let seguro=false; // empezar otro torneo borra el guardado: pide una segunda pulsación
+const otra=nuevo('button',{type:'button',id:'otroSorteo',className:'plano',textContent:'Sortear de nuevo'});otra.onclick=()=>{otra.blur();sonido();sortear()};
+const empieza=nuevo('button',{type:'button',id:'empiezaMini',className:'sig fin'});
+empieza.onclick=()=>{empieza.blur();sonido();if(guardado()&&!seguro){seguro=true;return}arranca(lista)};
+$('miniCuerpo').style.cssText='display:grid;gap:10px';$('miniCuerpo').append(cuantas,modos,temas,mapas,otra);
+$('p-mini').querySelector('.pie').append(empieza);
+sortear();
+
 const continua=nuevo('button',{type:'button',id:'sigueTorneo',className:'plano'});
 continua.onclick=()=>{const g=guardado();if(!g)return;
-  for(const[k,v]of[['torneo',g.torneo],['jugadores',g.nJug],['autos',g.autos],['estilos',g.estilos],['modoFiesta','1']])pon(sessionStorage,k,v);
+  for(const[k,v]of[['torneo',g.torneo],['jugadores',g.nJug],['autos',g.autos],['estilos',g.estilos]])pon(sessionStorage,k,v);
   pon(localStorage,'nombres',g.nombres);try{localStorage.setItem('dif',g.dif)}catch(e){}viaja(g.torneo.pistas[g.torneo.r],'resumen')};
-caja.append(continua);
-const pintaContinua=()=>{const g=guardado();continua.style.display=g&&!torneo?'':'none';if(g)continua.textContent='Continuar torneo guardado (carrera '+(g.torneo.r+1)+' de 3, '+g.nJug+' jugadores)'};
-pintaContinua();setInterval(pintaContinua,500);
-let seguro=false; // empezar otro torneo borra el guardado: pide una segunda pulsación
-const salaBase=$('sigSala').onclick;
-$('sigSala').onclick=()=>quiereTorneo()&&guardado()&&!seguro?(seguro=true):quiereTorneo()?arranca([1,2,3].map(k=>+$('tp'+k).value)):torneo?viaja(torneo.pistas[torneo.r],'resumen'):salaBase();
+antes($('p-tipo'),continua);
+const pintaContinua=()=>{const g=guardado();continua.style.display=g&&!torneo?'':'none';if(g)continua.textContent='Continuar torneo guardado (carrera '+(g.torneo.r+1)+' de '+g.torneo.pistas.length+', '+g.nJug+(g.nJug>1?' jugadores)':' jugador)');
+  empieza.textContent=!g?'Empezar torneo':seguro?'¿Seguro? Toca otra vez':'Empezar torneo (borra el guardado)'};
+pintaContinua();setInterval(pintaContinua,300);
+for(const id of['sigSala','sigRapida']){const base=$(id).onclick;$(id).onclick=()=>torneo?viaja(torneo.pistas[torneo.r],'resumen'):base()}
 // entre carreras del torneo no hace falta volver a marcar LISTO
-window.textoSala=()=>torneo?'Seguir el torneo':!quiereTorneo()?'':!guardado()?'Empezar torneo':seguro?'¿Seguro? Toca otra vez':'Empezar torneo (borra el guardado)';
+window.textoSala=()=>torneo?'Seguir el torneo':'';
 window.sinListo=()=>!!torneo&&torneo.r>0&&J.slice(0,nJug).every(p=>conectado(p.i));
+window.enTorneo=()=>!!torneo;
 function fin_(){pon(sessionStorage,'torneo',null);torneo=null;$('podio').style.display='none'}
-const tablaTorneo=()=>autos.map((a,i)=>({a,p:torneo.pts[i]})).sort((x,y)=>y.p-x.p);
+// empate: más primeros lugares; si sigue, mejor puesto en la última carrera
+const tablaTorneo=()=>autos.map((a,i)=>({a,i,p:torneo.pts[i],g:torneo.gan?.[i]||0,u:torneo.ult?.[i]??i})).sort((x,y)=>y.p-x.p||y.g-x.g||x.u-y.u);
+const limpio=a=>nombreDe(a).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c));
+function tablaPuntos(){
+  const celda=(t,c)=>nuevo('td',{textContent:t,className:c||''});
+  const filas=tablaTorneo().map((x,k)=>nuevo('tr',{className:(k?'':'gana ')+(x.i<nJug?'humano':'')},celda((k+1)+'º'),celda(limpio(x.a),'piloto'),celda('+'+(PUNTOS_T[x.u]||0)),celda(x.p+' pts')));
+  return nuevo('div',{className:'tabla'},nuevo('table',{},nuevo('thead',{},nuevo('tr',{},...['Pos.','Piloto','Carrera','Total'].map(t=>nuevo('th',{textContent:t})))),nuevo('tbody',{},...filas)));
+}
 const podio=nuevo('div',{id:'podio'});document.body.append(podio);
 function muestraPodio(){
-  const t=tablaTorneo(),puesto=k=>nuevo('div',{textContent:(k+1)+'º '+nombreDe(t[k].a).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c))+'\n'+t[k].p+' pts',style:'height:'+[150,110,84][k]+'px'});
+  const t=tablaTorneo(),puesto=k=>nuevo('div',{textContent:(k+1)+'º '+limpio(t[k].a)+'\n'+t[k].p+' pts',style:'height:'+[150,110,84][k]+'px'});
   const revancha=nuevo('button',{type:'button',id:'revancha',textContent:'Revancha'}),salir=nuevo('button',{type:'button',id:'salirTorneo',textContent:'Terminar torneo'});
-  revancha.onclick=()=>arranca(torneo.elegidas);
+  revancha.onclick=()=>arranca(torneo.pistas);
   salir.onclick=()=>{fin_();ir_('principal')};
-  podio.textContent='';podio.append(nuevo('h2',{textContent:'Campeón: '+nombreDe(t[0].a).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c))}),nuevo('div',{className:'cajas'},puesto(1),puesto(0),puesto(2)),nuevo('div',{className:'cajas'},revancha,salir));
+  const resto=nuevo('div',{textContent:t.slice(3).map((x,k)=>(k+4)+'º '+limpio(x.a)+' '+x.p).join(' · '),style:'text-align:center'});
+  podio.textContent='';podio.append(nuevo('h2',{textContent:'Campeón: '+limpio(t[0].a)}),nuevo('div',{className:'cajas'},puesto(1),puesto(0),puesto(2)),resto,nuevo('div',{className:'cajas'},revancha,salir));
   podio.style.display='flex';
   if(window.podioTorneo){const c=podio.querySelector('.cajas');for(const e of c.children)e.style.height='auto';c.style.alignItems='center';podioTorneo(t.map(x=>x.a),c)}
   celebra(celebracionDe(t[0].a));
 }
 const ir_=()=>{menu();const b=$('aPrincipal');if(b)b.click()};
 const boton=nuevo('button',{type:'button',id:'sigTorneo',className:'sig'});
-boton.onclick=()=>{if(!torneo)return;if(torneo.r>=2)return muestraPodio();torneo.r++;pon(sessionStorage,'torneo',torneo);viaja(torneo.pistas[torneo.r],'resumen')};
+boton.onclick=()=>{if(!torneo)return;if(torneo.r>=torneo.pistas.length-1)return muestraPodio();torneo.r++;pon(sessionStorage,'torneo',torneo);viaja(torneo.pistas[torneo.r],'resumen')};
 $('p-resultados').querySelector('.pie').prepend(boton);
 
 // ----- 3. resultados -----
 window.premiosEnResultados=()=>{
   if(!hecho)return;
+  if(torneo){
+    // entre carreras solo la tabla de puntos y el mapa que sigue; el podio queda para el final
+    const res=$('res'),n=torneo.pistas.length,sig=torneo.pistas[torneo.r+1];
+    res.querySelector('h2').textContent='Minitorneo: carrera '+(torneo.r+1)+' de '+n;
+    res.querySelector('.tabla')?.replaceWith(tablaPuntos());
+    if(sig!==undefined){const x=nuevo('div',{id:'sigueMapa'},nuevo('div',{textContent:'Sigue: '+NOMBRE_PISTA[sig]}),foto(sig));x.style.cssText='grid-column:1;align-self:center;background:#fff;color:#15181c;border-radius:8px;padding:8px;font-weight:700;text-align:center';const i=x.querySelector('img');if(i)i.style.width='min(220px,100%)';res.append(x)}
+    return;
+  }
   // los nombres con estilo necesitan cajas más anchas en el podio
   const cajas=$('res').querySelector('h2+div');if(cajas)for(const c of cajas.children)c.style.width='130px';
   const extra=nuevo('div',{id:'premios'});extra.style.cssText='margin-top:8px;font-size:15px;line-height:1.6';
   for(const[t,n,d]of hecho.premios)extra.append(nuevo('div',{textContent:'🏅 '+t+': '+n+' ('+d+')'}));
   hecho.rivales.forEach((r,i)=>{if(r)extra.append(nuevo('div',{textContent:(nJug>1?quien(i)+'. ':'')+r}))});
-  if(torneo)extra.append(nuevo('div',{style:'margin-top:6px;font-weight:700',textContent:'Torneo, carrera '+(torneo.r+1)+' de 3: '+tablaTorneo().map((x,k)=>(k+1)+'. '+nombreDe(x.a).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c))+' '+x.p).join(' · ')}));
   if(reto)extra.append(nuevo('div',{textContent:textoReto()}));
   $('res').append(extra);
 };
@@ -201,7 +248,7 @@ const enResumen=nuevo('div',{id:'infoModo'});enResumen.style.cssText='font-size:
 function pintaReto(){
   let t='';
   if(reto)t=textoReto()+'\n4 vueltas, con '+MODELOS[R0.mo].nombre+'. Cuentan desde la segunda y sin sanciones.\n'+(enLinea?'Tabla de hoy':'Tabla de hoy en esta computadora')+': '+(tabla.length?tabla.slice(0,5).map((x,i)=>(i+1)+'. '+x.alias+' '+fmt(x.t)).join(' · '):'sin tiempos');
-  else if(torneo)t='Torneo de fiesta: carrera '+(torneo.r+1)+' de 3';
+  else if(torneo)t='Minitorneo: carrera '+(torneo.r+1)+' de '+torneo.pistas.length;
   enResumen.style.whiteSpace='pre-line';if(enResumen.textContent!==t)enResumen.textContent=t;
 }
 if(reto){$('vueltas').value='4';refresca()}
@@ -224,7 +271,7 @@ window.simular=dt=>{
 setInterval(()=>{
   const fin=fase==='fin';
   boton.style.display=fin&&torneo?'':'none';
-  if(torneo)boton.textContent=torneo.r>=2?'Ver podio final':'Siguiente carrera';
+  if(torneo)boton.textContent=torneo.r>=torneo.pistas.length-1?'Ver podio final':'Siguiente carrera';
   // durante el torneo, los botones de revancha y cambiar circuito no aplican
   if(torneo&&fin)$('emp').style.display='none';else $('emp').style.display='';
   if(torneo&&fin){$('aSala').style.display='none';for(const b of $('p-resultados').querySelectorAll('.pie button'))if(b.textContent==='Cambiar circuito')b.style.display='none'}

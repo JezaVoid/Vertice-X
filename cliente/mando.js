@@ -122,7 +122,7 @@
   function ponMando(si){
     anfitrion=si;$('mQuien').textContent='Jugador '+puesto+(si?' · Anfitrión':'');pest=si?'pantalla':pest==='pantalla'?'piloto':pest;
   }
-  d.querySelectorAll('[data-b]').forEach(e=>e.onpointerdown=ev=>{ev.preventDefault();pulsa(+e.dataset.b)});
+  d.querySelectorAll('[data-b]').forEach(e=>e.onpointerdown=ev=>{ev.preventDefault();if(sala&&e.id==='mInicia')$('mListo').onclick();else pulsa(+e.dataset.b)});
   // botón LISTO siempre a la vista, en cualquier pestaña
   $('mListo').onclick=()=>{if(navigator.vibrate)navigator.vibrate(15);inp.ok=inp.ok?0:1;guarda();pinta()};
   d.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{pest=e.dataset.p;pinta()});
@@ -145,6 +145,8 @@
     $('mPantalla').style.display=!yo||$('mRes').childElementCount?'flex':'none';
     $('mPantalla').style.flex=yo?'none':'1';
     pintaSimple();
+    d.classList.toggle('sala',sala&&pest==='pantalla');
+    if(sala){$('mInicia').innerHTML=inp.ok?'✓<br>LISTO':'✔<br>LISTO';$('mInicia').classList.toggle('si',!!inp.ok)}
     filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
@@ -207,7 +209,7 @@
     inp.mo=x.mo;inp.co=x.co;inp.est=x.est.slice();inp.pil=x.pil.slice();guarda();
   }
   // ----- menús sencillos: solo la cruceta y una pestaña discreta de sonido -----
-  let simple=0,mapa=null;
+  let simple=0,mapa=null,sala=false; // sala: la sala de jugadores en el celular del anfitrión (cruceta y LISTO, con sus pestañas)
   const vMapa=document.createElement('div');vMapa.id='mMapa';vMapa.innerHTML='<img alt=""><b></b>';$('mDer').prepend(vMapa);
   let pideVistas=false;
   function pintaMapa(n,nombre){
@@ -239,6 +241,11 @@
 #mando.simple #mCruz{width:min(100%,calc(150*var(--h)));grid-template-rows:repeat(3,calc(28*var(--h)))}
 #mando.simple #mCruz button{font-size:34px}#mando.simple #mOk,#mando.simple #mAtras{font-size:22px!important}
 #mando.simple.sinAtras #mAtras{visibility:hidden}
+#mando.sala #mCuerpo,#mando.sala #mListo{display:none}
+#mando.sala #mDer{grid-column:1/-1;grid-row:3/-1;justify-content:center;align-items:center}
+#mando.sala #mCruz{width:min(100%,calc(150*var(--h)));grid-template-rows:repeat(3,calc(23*var(--h)))}
+#mando.sala #mCruz button{font-size:34px}#mando.sala #mOk,#mando.sala #mAtras{font-size:22px!important}
+#mando.sala #mCruz #mInicia{visibility:visible;font-size:22px}#mando.sala #mCruz #mInicia:not(.si){background:#e1261c}
 #mando.simple.sonando #mDer{display:none}#mando.simple.sonando #mCuerpo{display:flex;grid-column:1/-1;grid-row:1/-1;margin-top:48px}#mando.simple.sonando #mSon{opacity:1}`;
   document.head.append(es);
   function pintaSimple(){
@@ -275,6 +282,7 @@
     if(antes==='carrera'&&m.res){inp.ok=0;guarda()}
     if(antes==='carrera'&&anfitrion)pest='pantalla';
     simple=anfitrion&&(m.estado==='menu'||m.estado==='pausa')?m.simple||0:0;
+    sala=anfitrion&&m.estado==='menu'&&!!m.sala&&!m.vota;
     pintaMapa(simple?m.mapa:null,m.mapaN);
     d.classList.toggle('conInicio',!!(simple&&m.inicia));
     if(simple&&m.inicia)$('mInicia').innerHTML=m.inicia===2?'🏁<br>Volver a la carrera':'🏁<br>Iniciar carrera';

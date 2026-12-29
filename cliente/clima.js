@@ -24,7 +24,8 @@ let puesto='',hemiBase=0,rayo=4,destello=0;
 function aplica(){
   // en línea manda el servidor; el reto del día siempre es igual para todos y en seco
   const t=window.tiempoFijo||(S3.sinImpulso?{clima:'soleado',hora:'circuito'}:
-    {clima:sel.value==='azar'?sorteado.clima:sel.value,hora:$('hora').value==='azar'?sorteado.hora:$('hora').value});
+    // carrera normal y minitorneo: al azar en cada carrera; el campeonato respeta lo guardado
+    (!enCamp()?{...sorteado}:{clima:sel.value==='azar'?sorteado.clima:sel.value,hora:$('hora').value==='azar'?sorteado.hora:$('hora').value}));
   const r=window.reglasLocales?.();if(r&&!window.tiempoFijo){if(r.lluvia)t.clima='lluvia';if(r.noche)t.hora='noche'}
   const llueve=mojado(t.clima),clave=t.clima+t.hora+$('graf').value;
   S3.lluvia=llueve;if(clave===puesto)return;puesto=clave;window.tiempo=t;gotas.visible=llueve;

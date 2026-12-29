@@ -125,10 +125,10 @@ if(ctl){
   // el volante responde igual en todos los celulares; 1 = giro completo a 43°, 1.15 = a 37°
   const SENSIBILIDAD=1.15;
   let raw=0,centro=null,dir=0,pantalla=null;
-  const guardar=k=>{try{localStorage.setItem(k,k==='zur'||k==='rev'?($(k).checked?'1':''):$(k).value)}catch(e){}};
-  const zurdo=()=>{$('pad').classList.toggle('zurdo',!!$('zur').checked);$('pad').classList.toggle('reves',!!$('rev').checked);document.body.classList.toggle('reves',!!$('rev').checked)};
-  for(const k of ['man','zur','rev']){try{const x=localStorage.getItem(k);if(x!==null){if(k==='zur'||k==='rev')$(k).checked=!!x;else $(k).value=x}}catch(e){}$(k).oninput=$(k).onchange=()=>{guardar(k);zurdo()}}
-  zurdo();
+  const guardar=k=>{try{localStorage.setItem(k,k==='rev'?($(k).checked?'1':''):$(k).value)}catch(e){}};
+  const gira=()=>{$('pad').classList.toggle('reves',!!$('rev').checked);document.body.classList.toggle('reves',!!$('rev').checked)};
+  for(const k of ['man','rev']){try{const x=localStorage.getItem(k);if(x!==null){if(k==='rev')$(k).checked=!!x;else $(k).value=x}}catch(e){}$(k).oninput=$(k).onchange=()=>{guardar(k);gira()}}
+  gira();
   const pedales={f:{dedo:null,meta:0,v:0},a:{dedo:null,meta:0,v:0}};
   const soltar=()=>{for(const p of Object.values(pedales)){p.dedo=null;p.meta=p.v=0}inp.a=inp.f=inp.r=0};
   const vertical=matchMedia('(orientation:portrait)');
@@ -149,9 +149,11 @@ if(ctl){
   addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(g&&g.x!=null)raw=Math.atan2(g.y,g.x)});
   const listo=()=>{$('goTxt').textContent='Centrar volante';$('punto').style.display='block'};
   // datos que manda la computadora: puesto, de cuántos, km/h y estado del DRS
-  const LETRERO=[['','DRS solo en recta'],['listo','DRS listo · 2 toques'],['activo','DRS activado']];
+  const LETRERO=[['','DRS solo en recta'],['listo','DRS · TOCA'],['activo','DRS activado']];
   const tablero=([pos,de,kmh,drs])=>{$('cPos').textContent=pos+'º';$('cPos').title='de '+de;$('cVel').textContent=kmh;
-    const[c,t]=LETRERO[drs]||LETRERO[0];if($('drs').textContent!==t){$('drs').textContent=t;$('drs').className=c}};
+    const[c,t]=drs<0?['espera','DRS en '+-drs+' s']:LETRERO[drs]||LETRERO[0];if($('drs').textContent!==t){$('drs').textContent=t;$('drs').className=c}};
+  // un toque pide el DRS una sola vez: q se mantiene un momento para que llegue aunque se pierda un envío
+  $('drs').onpointerdown=e=>{e.preventDefault();if($('drs').className!=='listo'||inp.q)return;inp.q=1;if(navigator.vibrate)navigator.vibrate(15);setTimeout(()=>inp.q=0,300)};
   window.fijaHorizontal=()=>{const raiz=document.documentElement;
     if(raiz.requestFullscreen)raiz.requestFullscreen().then(()=>screen.orientation.lock($('rev').checked?'landscape-secondary':'landscape-primary')).catch(()=>{})};
   $('go').onclick=async()=>{
@@ -200,7 +202,7 @@ if(ctl){
       el.querySelector('i').style.height=Math.round(p.v*100)+'%';el.querySelector('b').textContent=Math.round(x*100)+'%';
     }
     inp.m=+$('man').value;inp.s=inp.dv=dir;$('punto').style.left=50+dir*45+'%';
-    const t=centro===null?'':dir>.04?'gira a la izquierda':dir<-.04?'gira a la derecha':'centrado';if($('giro').textContent!==t)$('giro').textContent=t;
+    const t=centro===null?'':dir>.04?'gira a la derecha':dir<-.04?'gira a la izquierda':'centrado';if($('giro').textContent!==t)$('giro').textContent=t;
     // en los menús el celular no manda nada de conducción
     if(window.enMenu)inp.a=inp.f=inp.r=inp.s=0;
     if(ws&&ws.readyState===1)envia();

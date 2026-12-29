@@ -27,7 +27,7 @@ document.head.append(css);
 const guarda=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},lee=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
 const nuevoEl=(tag,attr={},...hijos)=>{const e=Object.assign(document.createElement(tag),attr);e.append(...hijos);return e};
 const boton=(texto,clase,accion,id)=>{const b=nuevoEl('button',{className:clase,innerHTML:texto});if(id)b.id=id;b.onclick=()=>{b.blur();sonido();accion()};return b};
-const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',resumen:'sala',ajustes:'principal',ayuda:'principal',enlinea:'principal',logros:'principal',resultados:'principal'};
+const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',ayuda:'principal',enlinea:'principal',logros:'principal',resultados:'principal'};
 const etiqueta=id=>$(id).parentElement;
 const piezas={vueltas:etiqueta('vueltas'),dif:etiqueta('dif'),linea:etiqueta('linea'),hora:etiqueta('hora'),clima:etiqueta('clima'),nitidez:etiqueta('nitidez'),graf:etiqueta('graf'),volumen:etiqueta('volumen'),auto:etiqueta('auto')};
 const adapta=nuevoEl('select',{id:'adapta'},nuevoEl('option',{value:'1',textContent:'Sí'}),nuevoEl('option',{value:'0',textContent:'No'}));
@@ -59,7 +59,7 @@ function pintaCamp(){
 }
 const huecoRapida=nuevoEl('div',{}),huecoLocal=nuevoEl('div',{}),huecoRes=nuevoEl('div',{}),huecoResumen=nuevoEl('div',{});
 for(const h of [huecoRapida,huecoLocal])h.style.cssText='display:grid;gap:10px';
-const sigSala=boton('Continuar','sig fin',()=>abrirCircuito(),'sigSala');
+const sigSala=boton('Continuar','sig fin',()=>ir('tipo'),'sigSala');
 const otroCircuito=boton('Cambiar circuito','plano',()=>abrirCircuito());
 
 menuEl.append(oculto,
@@ -71,9 +71,14 @@ menuEl.append(oculto,
     op('Logros','Títulos y placas',()=>ir('logros'),'opLogros'),
     op('Ajustes','Sonido, gráficos y ayudas',()=>ir('ajustes'),'opAjustes'),
     op('Cómo jugar','Controles y reglas',()=>ir('ayuda'),'opAyuda')),
-  seccion('rapida','Carrera rápida',$('miAuto'),huecoRapida,$('conecta'),pie(atras(),boton('Elegir circuito','sig fin',()=>abrirCircuito(),'sigRapida'))),
+  seccion('rapida','Carrera rápida',$('miAuto'),huecoRapida,$('conecta'),pie(atras(),boton('Continuar','sig fin',()=>ir('tipo'),'sigRapida'))),
   seccion('local','Carrera local',nuevoEl('p',{textContent:'¿Cuántos jugadores?'}),cuantos,huecoLocal,pie(atras(),boton('Ir a la sala','sig fin',()=>ir('sala'),'sigLocal'))),
   seccion('sala','Sala de jugadores',nuevoEl('p',{textContent:'Cada jugador escanea su código, elige auto y toca LISTO en su celular.'}),$('sala'),pie(atras(),sigSala)),
+  seccion('tipo','Tipo de carrera',
+    op('Carrera normal','Una carrera en el circuito que elijas',()=>abrirCircuito(),'opNormal'),
+    op('Minitorneo','3 o 4 carreras, con puntos',()=>ir('mini'),'opMini'),
+    pie(atras())),
+  seccion('mini','Minitorneo',nuevoEl('div',{id:'miniCuerpo'}),pie(atras())),
   seccion('resumen','Todo listo',huecoResumen,$('elegirPista'),resumenDatos,pie(atras(),$('emp'))),
   seccion('ajustes','Ajustes',piezas.volumen,piezas.graf,piezas.nitidez,piezas.auto,nuevoEl('label',{},'Rivales que se adaptan a tu ritmo ',adapta),pie(atras())),
   seccion('logros','Logros',nuevoEl('div',{id:'logrosCuerpo'}),pie(atras())),
@@ -94,8 +99,8 @@ function pintaPantalla(){
   if(pant==='resultados'){huecoRes.append($('res'));P.resultados.querySelector('.pie').prepend($('emp'))}
   if(pant==='resumen'){huecoResumen.append($('res'));$('res').hidden=!enCamp();P.resumen.querySelector('.pie').append($('emp'));pintaResumen()}else $('res').hidden=pant!=='resultados';
   if(pant==='resumen'&&enCamp()&&camp.r===0)huecoResumen.append(piezas.dif);else if(pant==='resumen'&&piezas.dif.parentNode===huecoResumen)oculto.append(piezas.dif);
-  if(pant==='rapida')huecoRapida.append(piezas.vueltas,piezas.dif,piezas.linea,piezas.hora,piezas.clima);
-  if(pant==='local'){huecoLocal.append(piezas.vueltas,piezas.dif,piezas.linea,piezas.hora,piezas.clima);jugadores(nJug<2?2:nJug)}
+  if(pant==='rapida')huecoRapida.append(piezas.vueltas,piezas.dif,piezas.linea);
+  if(pant==='local'){huecoLocal.append(piezas.vueltas,piezas.dif,piezas.linea);jugadores(nJug<2?2:nJug)}
   for(const n in P)P[n].classList.toggle('activa',n===pant);
   if(pant==='logros')window.pintaLogros?.();
   $('aSala').style.display=nJug>1?'':'none';
@@ -109,7 +114,7 @@ function ir(n){
 }
 window.irPantalla=n=>ir(n);
 function volver(){
-  let n=atrasDe[pant];if(pant==='resumen'&&nJug===1)n='rapida';if(enCamp()&&pant==='resumen')n='principal';
+  let n=atrasDe[pant];if(pant==='tipo'&&nJug===1)n='rapida';if(pant==='resumen'&&nJug===1)n='rapida';if(enCamp()&&pant==='resumen')n='principal';
   if(pant==='resultados'){menu()}ir(n);
 }
 function abrirCircuito(){if(enCamp())return ir('resumen');$('elegirPista').onclick()}
@@ -167,7 +172,7 @@ setInterval(()=>{
   if(menuEl.style.display==='none')return;
   if(pant==='resumen')pintaResumen();
   const faltan=nJug>1?J.slice(0,nJug).filter(p=>!listo(p.i)).length:0;
-  sigSala.disabled=faltan>0;sigSala.textContent=faltan?esperando():(window.textoSala&&textoSala())||'Elegir circuito';
+  sigSala.disabled=faltan>0;sigSala.textContent=faltan?esperando():(window.textoSala&&textoSala())||'Continuar';
 },300);
 
 // al volver de cambiar de circuito o entre carreras del campeonato se retoma donde se iba

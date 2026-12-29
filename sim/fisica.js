@@ -22,12 +22,17 @@ function golpear(S,a,d,f,x,z,muro){
   S.eventos.push({tipo:'golpe',a,f,x,z,muro:!!muro});
 }
 
+// DRS: impulso corto y luego espera; empuje en m/s²
+const DRS={dura:2.5,espera:7.5,empuje:1.5};
 function mover(S,a,c,dt){
   const{pts,N,paso,dir,vc,ref}=S;
   let cerca=1e9;{const de=a.i;for(let k=-30;k<=30;k++){const j=(de+k+N)%N,d=pts[j].distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}}}
   if(cerca>900)pts.forEach((p,j)=>{const d=p.distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}});
   const dist=Math.sqrt(cerca),fuera=dist>9.5,piano=dist>7.4&&!fuera;
   const zona=(S.zonas||(S.zonas=pts.map((p,i)=>dir(i).angleTo(dir((i+25)%N))<.12)))[a.i];if(!zona||c.f>.1||S.sinDRS)a.recta=false;
+  if(a.drsE>0){a.drsE-=dt;a.recta=false}
+  if(a.recta){a.drsT=(a.drsT||0)+dt;if(a.drsT>=DRS.dura)a.recta=false}
+  if(!a.recta&&a.drsT){a.drsT=0;a.drsE=DRS.espera}
   const fX=Math.sin(a.h),fZ=Math.cos(a.h);let u=a.vx*fX+a.vz*fZ,w=a.vx*fZ-a.vz*fX;
   // con potencia ×ventaja y resistencia ÷ventaja², la velocidad punta sube justo en esa proporción
   const ventaja=1+VENTAJA*(a.impulso||0),pot=740*(1-.35*a.dano)*ventaja;
@@ -35,9 +40,9 @@ function mover(S,a,c,dt){
   const agarre=agarreDe(a)*1.12*(fuera?.45:piano?.85:1)*(S.lluvia?.74:1),bloqueo=!a.abs&&c.f>.8&&u>20;
   const patina=c.a>.5&&Math.abs(c.s)>.5&&u>5&&u<42?(2-a.tc)/2:0;
   // pedal por altura: cada posición tiene su velocidad tope (a fondo, sin límite)
-  const tope=c.porAltura&&c.a>0&&c.a<.98?(12+80*c.a)*(1+.1*(a.reb||0))*ventaja:Infinity;
+  const tope=c.porAltura&&c.a>0&&c.a<.98?(12+80*c.a)*(1+.1*(a.reb||0))*(a.recta?1.1:1)*ventaja:Infinity;
   const gas=tope===Infinity?c.a:Math.max(0,Math.min(1,(tope-u)/8)),retiene=Math.min(9,Math.max(0,u-tope)*.6);
-  u+=(gas*Math.min(12,pot/Math.max(u,1))-retiene-Math.min(c.f*(S.lluvia?.75:1)*(25+25*u/92)*(bloqueo?.7:1)*(1-.2*a.dano),u/Math.max(dt,.001))-(u>0?.5+(1-c.a)*1.5:0)-u*Math.abs(u)*((a.recta?.00072:.0009)+a.dano*.0005)*(1-.3*(a.reb||0))/(ventaja*ventaja)-(fuera?u*.8:0)-Math.abs(c.s)*u*u*.0012)*dt;
+  u+=(gas*Math.min(12,pot/Math.max(u,1))+(a.recta?DRS.empuje*c.a:0)-retiene-Math.min(c.f*(S.lluvia?.75:1)*(25+25*u/92)*(bloqueo?.7:1)*(1-.2*a.dano),u/Math.max(dt,.001))-(u>0?.5+(1-c.a)*1.5:0)-u*Math.abs(u)*((a.recta?.00072:.0009)+a.dano*.0005)*(1-.3*(a.reb||0))/(ventaja*ventaja)-(fuera?u*.8:0)-Math.abs(c.s)*u*u*.0012)*dt;
   // las subidas quitan velocidad y las bajadas la dan
   if(u>3&&S.altura){const e=S.altura(a.p.x+fX*3,a.p.z+fZ*3,a.i+1)-S.altura(a.p.x,a.p.z,a.i);u-=Math.max(-.14,Math.min(.14,e/3))*6*dt}
   u=Math.max(0,u);

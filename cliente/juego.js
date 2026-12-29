@@ -56,12 +56,12 @@ function mandoDe(p,dt){
   const f=freno||(cel?r.f:0),manual=cel?!!r.m:!(solo&&$('auto').checked);
   const gas=gasTecla?1:cel?r.a||0:0;
   const q=cel?r.q:0,v=cel?r.r:0;
-  // dos toques rápidos al acelerador (menos de 0,4 s) abren el modo recta; la física lo cierra fuera de la recta o al frenar
+  // sin celular (teclado), dos toques rápidos al acelerador (menos de 0,4 s) abren el modo recta; la física lo cierra fuera de la recta o al frenar
   const pisa=gas>.1,ahora=performance.now();let doble=false;
   if(pisa&&!p.antG){doble=ahora-p.toque<400;p.toque=doble?0:ahora}
   p.antG=pisa;
   const m={a:manual?gas:f>.05?0:1,f,s:solo?teclaS:0,manual,
-    modoRecta:(q&&!p.antQ)||(solo&&pideRecta)||(doble&&!p.a.recta),volver:(v&&!p.antR)||(solo&&pideVolver),
+    modoRecta:(q&&!p.antQ)||(solo&&pideRecta)||(doble&&!cel&&!p.a.recta),volver:(v&&!p.antR)||(solo&&pideVolver),
     // con el celular, la altura del dedo fija qué tan rápido va el auto
     porAltura:cel&&manual&&!gasTecla};
   p.antQ=q;p.antR=v;
@@ -111,7 +111,7 @@ const CAMARA={distancia:7.5,altura:3.2,fov:68,
   esperaCurva:1.1,entradaCurva:1.2,    // segundos girando antes de mirar al lado, y lo que tarda en entrar
   miraAdelante:9,miraAltura:.9,miraCurva:5,anticipo:18, // inclinación y mirada hacia la curva
   fovVelocidad:8,fovAcelerar:3,fovFrenar:3,
-  derrapeMax:1.2,temblorMax:.35,
+  derrapeMax:1.2,
   suaveGiro:8,suaveDistancia:2.5,suaveFov:3,suaveLateral:4,limiteLateral:11.8,alturaMin:1.2};
 const CURVA=pts.map((p,i)=>wrap(rumbo((i+CAMARA.anticipo)%N)-rumbo(i)));
 const nuevaCamara=()=>({h:0,d:CAMARA.distancia,mira:0,lado:0,fov:CAMARA.fov,acel:0,v:0,t:0,h0:0,girando:0,x:0,z:0,lista:false});
@@ -149,7 +149,8 @@ function camara(dt,p){
   if(m>C.limiteLateral**2){const r=C.limiteLateral/Math.sqrt(m);x=pts[j].x+(x-pts[j].x)*r;z=pts[j].z+(z-pts[j].z)*r}
   // vibración por choque: breve, sin acumularse en la posición
   let sx=0,sy=0;
-  if(p.temblor>.01){const a=p.temblor*C.temblorMax;sx=Math.sin(E.t*71)*a;sy=Math.sin(E.t*93)*a*.6;p.temblor*=Math.exp(-7*dt)}else p.temblor=0;
+  const tb=p.temblor;
+  if(tb&&tb.t>0){const a=tb.m*(tb.t/tb.dura)*(window.fuerzaEfectos?fuerzaEfectos():1);sx=Math.sin(E.t*71)*a;sy=Math.sin(E.t*93)*a*.6;tb.t-=dt}
   // la cámara sigue las subidas y bajadas sin meterse bajo el suelo
   const hy=sube(yo);
   cam.position.set(x+ix*sx,Math.max(altura(x,z,j)+C.alturaMin,hy+C.altura+(E.d-C.distancia)/C.alejaVelocidad*C.subeVelocidad+sy),z+iz*sx);
@@ -181,8 +182,8 @@ function avisosDe(p){
   // recta disponible: aviso en pantalla y una sola vibración por recta; no si está frenando o la recta ya se acaba
   const curva=k=>dir(yo.i).angleTo(dir((yo.i+k)%N));
   if(curva(25)>.2)p.avisoRecta=false;
-  else if(fase==='carrera'&&!yo.recta&&yo.v>20&&!(p.c.f>.1)&&curva(45)<.12){
-    pon('Modo recta listo: toca 2 veces el acelerador','#4ade80');
+  else if(fase==='carrera'&&!yo.recta&&!(yo.drsE>0)&&yo.v>20&&!(p.c.f>.1)&&curva(45)<.12){
+    pon('DRS listo: '+(Date.now()-remotos[p.i].t<900?'toca el botón DRS':'toca 2 veces el acelerador'),'#4ade80');
     if(!p.avisoRecta){p.avisoRecta=true;avisaCelular(p,{vib:[35,50,35]});if(nJug===1&&son)son.toca('efectos',990,.05,.1)}
   }
   if(yo.castigo)pon('Sanción +'+yo.castigo+' s','','san');
@@ -231,7 +232,7 @@ function velocimetro(el,p){
   const kmh=Math.round(yo.v*3.6),m=marchaDe(yo.v),g=yo.v<1?'N':m.g,gas=c.a>0;
   const d={kmh,g,arco:Math.round((rpm(yo.v)-4000)/80),luces:yo.v<1?0:Math.round(m.dentro*8),cambio:m.g<8&&m.dentro>.9,
     rapido:kmh>=250,
-    drs:yo.recta?'activo':yo.v>20&&yo.ult.zona&&!S3.sinDRS?'listo':''};
+    drs:yo.recta?'activo':yo.v>20&&yo.ult.zona&&!S3.sinDRS&&!(yo.drsE>0)?'listo':''};
   const v=el.v_,cambia=k=>v[k]!==d[k];
   if(cambia('kmh'))q('.kmh').textContent=d.kmh;
   if(cambia('g')){q('.marcha text').textContent=d.g;const x=q('.marcha');x.classList.remove('salta');if(v.g!==undefined){void x.getBoundingClientRect();x.classList.add('salta')}}
@@ -275,7 +276,7 @@ function dibuja(p,dt,orden,[x,y,w,h]){
 const rpm=v=>{if(v<1)return 4000;const{g,dentro}=marchaDe(v);return Math.round((g===1?4000+dentro*8000:8800+dentro*3200)/100)*100};
 let lento=0,tCel=0;
 // [puesto, de cuántos, km/h, DRS: 2 activado, 1 listo, 0 solo en recta]
-const datosCelular=(a,orden)=>{const van=orden.filter(x=>!x.ausente);return[van.indexOf(a)+1,van.length,Math.round(a.v*3.6),a.recta?2:a.v>20&&a.ult.zona&&!S3.sinDRS?1:0]};
+const datosCelular=(a,orden)=>{const van=orden.filter(x=>!x.ausente);return[van.indexOf(a)+1,van.length,Math.round(a.v*3.6),a.recta?2:a.drsE>0&&!S3.sinDRS?-Math.ceil(a.drsE):a.v>20&&a.ult.zona&&!S3.sinDRS?1:0]};
 {const yo={v:50,recta:false,ult:{zona:true}},d=datosCelular(yo,[{},yo,{ausente:true}]);console.assert(d.join()==='2,2,180,1','datos del celular',d)}
 (function loop(now){
   requestAnimationFrame(loop);

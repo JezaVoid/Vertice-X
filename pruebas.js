@@ -56,6 +56,17 @@ for(const p of [2,5,8]){const [f,n,d]=[0,1,2].map(nivel=>{const S=nueva(p,false)
 {const punta=imp=>{const S=nueva(0,true),a=S.autos[0];S.largar(3,1);S.fase='carrera';a.recta=false;let v=0;for(let n=0;n<60*40;n++){a.impulso=imp;a.i=0;a.p.copy(S.pts[0]);const d=S.dir(0);a.h=Math.atan2(d.x,d.z);const u=Math.hypot(a.vx,a.vz);a.vx=d.x*u;a.vz=d.z*u;require('./sim/fisica.js').mover(S,a,{s:0,a:1,f:0},DT);v=a.v}return v};
   const r=punta(1)/punta(0);comprueba(r>1.055&&r<1.065,'el último alcanza 6 % más ('+((r-1)*100).toFixed(1)+' %)')}
 
+// DRS: 2.5 s de impulso, 7.5 s de espera y una ventaja moderada en la recta
+{const corre=abre=>{const S=nueva(0,true),a=S.autos[0];S.largar(3,1);S.fase='carrera';const d=S.dir(0);let m=0,activo=0,otra=0,u=60;
+  for(let n=0;n<60*11;n++){a.i=0;a.p.copy(S.pts[0]);a.h=Math.atan2(d.x,d.z);a.vx=d.x*u;a.vz=d.z*u;if(abre&&(n===0||n===60*5))a.recta=true;
+    require('./sim/fisica.js').mover(S,a,{s:0,a:1,f:0},DT);u=a.v;if(a.recta){activo++;if(n>=60*5)otra++}if(n<60*4)m+=u*DT}
+  if(abre){a.recta=true;require('./sim/fisica.js').mover(S,a,{s:0,a:1,f:0},DT)}
+  return{m,activo:activo*DT,otra,listo:a.recta}};
+  const con=corre(true),sin=corre(false);
+  console.log(`  DRS: dura ${con.activo.toFixed(2)} s, gana ${(con.m-sin.m).toFixed(1)} m`);
+  comprueba(Math.abs(con.activo-2.5)<.05&&con.otra===0&&con.listo,'el DRS dura 2.5 s, no vuelve antes de la espera y después sí');
+  comprueba(con.m-sin.m>3&&con.m-sin.m<15,'la ventaja del DRS es moderada')}
+
 // reglas
 console.log('reglas');
 {const S=nueva(0,true),yo=S.autos[0],pasos=(seg,m)=>{for(let n=0;n<seg*60;n++)S.avanza(DT,[m])};

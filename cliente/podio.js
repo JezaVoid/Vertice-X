@@ -68,6 +68,7 @@ const ordenFinal=()=>[...autos].sort((a,b)=>a.fin!==null&&b.fin!==null?a.fin-b.f
 // en los resultados reemplaza a los bloques de colores; la tabla se queda
 window.podioEnResultados=()=>{
   const bloques=$('res').querySelector('h2+div');if(!bloques)return;
+  if(window.enTorneo?.()){bloques.remove();return}
   // con el podio final del torneo abierto, el lienzo se queda allí
   if(getComputedStyle($('podio')).display!=='none')return;
   const orden=ordenFinal();muestra(orden);
