@@ -35,7 +35,9 @@ function hueco(S,a,n){
 }
 function ia(S,a){
   const{pts,N,paso,dir,off,lat,vc,autos,nivel,azar}=S;
-  const bot=!a.humano&&a.hab!=null?g.perfilBot(a.hab):null;
+  // el perfil solo se vuelve a calcular si cambia la habilidad (antes: un objeto nuevo por bot en cada paso)
+  if(!a.humano&&a.hab!=null&&a.habPerfil!==a.hab){a.habPerfil=a.hab;a.bot=g.perfilBot(a.hab)}
+  const bot=!a.humano&&a.hab!=null?a.bot:null;
   if(!a.humano){if(a.fallo>0){a.fallo-=1/60;return{s:a.desvio,a:1,f:0,b:false,o:false}}if(a.v>30&&azar()<(bot?bot.errores:a.perfil==='preciso'?0:[.0014,.0005,.0001][nivel])){a.fallo=.35;a.desvio=(azar()-.5)*.5}}
   const obj=(a.i+6+Math.floor(a.v/5))%N;
   const n=bot||NIVELES[nivel];

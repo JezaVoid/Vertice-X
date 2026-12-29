@@ -64,7 +64,7 @@
     {t:'Mis conjuntos',v:()=>(hueco+1)+(guardados(puesto)[hueco]?' ●':' ○'),mover:s=>hueco=(hueco+s+3)%3},
     {t:'',v:()=>'Guardar en el '+(hueco+1),azar:()=>guardaConjunto(puesto,hueco,inp.pil)},
     {t:'',v:()=>'Ponerme el '+(hueco+1),azar:()=>{const p=guardados(puesto)[hueco];if(p)inp.pil=p}}];
-  const deAuto=k=>({articulo:articuloDe('est',k),t:OPC_AUTO[k][0],v:()=>OPC_AUTO[k][1][inp.est[k]],mover:s=>inp.est[k]=giraOpc(OPC_AUTO[k][1],inp.est[k],s)});
+  const deAuto=k=>({articulo:articuloDe('est',k),t:OPC_AUTO[k][0],v:()=>OPC_AUTO[k][1][leQueda(inp.mo,k,inp.est[k])?inp.est[k]:0],mover:s=>inp.est[k]=giraPieza(inp.mo,k,inp.est[k],s)});
   const azar=n=>Math.floor(Math.random()*n);
   const dado=hacer=>({t:'',v:()=>'🎲 Aleatorio',azar:hacer});
   // sonido de mi pantalla: [general, motor, efectos, comentarista, contador]
@@ -80,7 +80,7 @@
     sonido:[volumen('Volumen general',0),volumen('Motor',1),volumen('Efectos',2),volumen('Comentarista',3),
       {t:'',libre:1,v:()=>sonidoAhora()[0]?'🔇 Silenciar':'🔊 Activar sonido',azar:()=>{const g=sonidoAhora()[0];if(g)antesMudo=g;ponSonido(0,g?0:antesMudo)}}],
     piloto:[...Object.entries(TABS_PILOTO).flatMap(([k,[n,claves]])=>seccion(n,claves.map(dePiloto),{vista:k})),...seccion('Guardar y deshacer',extras(clavesPiloto))],
-    auto:[...seccion('Auto',[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m.cat===c)}},
+    auto:[...seccion('Auto',[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m&&m.cat===c)}},
       {t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
       {articulo:()=>TIENDA.articulo('c',inp.co,0),t:'Color principal',v:()=>NOMBRE_PINTURA[inp.co],mover:s=>inp.co=giraOpc(PINTURAS,inp.co,s)},
       ...[0,1,2,3,4,9,10,11,12,13,14,15,16,17].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},]),...seccion('Ruedas',[5,6,7,8].map(deAuto)),dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,5,6,7,8,9])inp.est[k]=azar(OPC_AUTO[k][1].length)})]};

@@ -72,17 +72,19 @@ function autoConEstilo(modelo,color,num=7,est){
   a.banda=banda;
   if(marca){const t=MARCAS_P[marca],tinta=base===0xeeeeee||base===0xffd60a?'#111318':'#ffffff';
     const sin=[a.alaT,a.fino,a.volante,a.yelmo],nuevo=est[10]>0;
-    if(ABIERTOS.has(modelo)){const placa=!nuevo&&ladoDe(a.alaT,1,1.08,-1.98,0)>.9;
+    if(!CARROCERIAS[modelo]){const placa=!nuevo&&ladoDe(a.alaT,1,1.08,-1.98,0)>.9;
       for(const s of [-1,1])if(placa)rotulo(t,.66,.3,'#111318','#ffffff',a.c,s*1.035,1.08,-1.98,0,s*Math.PI/2);
-        else rotulo(t,.66,.2,'#111318','#ffffff',a.c,s*(ladoDe(a.c,1,.5,-.9,.7,sin)+.015),.5,-.9,0,s*Math.PI/2)}
+        else{ // el patrocinador reemplaza al letrero del pontón, donde no choca con el número ni con la llanta
+          for(const o of[...a.c.children])if(o.material&&o.material.map&&Math.sign(o.position.x)===s&&Math.abs(o.position.z-.2)<.01){a.c.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
+          rotulo(t,.66,.17,'#111318','#ffffff',a.c,s*(ladoDe(a.c,1,.46,.2,.92,sin)+.015),.46,.2,0,s*Math.PI/2)}}
     // entre las dos llantas y delante del número, para que no se meta en el hueco ni lo tape
-    else{let w=0;for(const i of [-.24,-.12,0,.12,.24])for(const k of [.52,.6,.68])w=Math.max(w,ladoDe(a.c,1,k,1.02+i,0,sin));// el patrocinador reemplaza al letrero que traía el auto y ocupa su altura
+    else{let w=0;for(const i of [-.24,-.12,0,.12,.24])for(const k of [.52,.6,.68])w=Math.max(w,ladoDe(a.c,1,k,.9+i,0,sin));// el patrocinador reemplaza al letrero que traía el auto y ocupa su altura
       let y=.6,x=Math.min(1.085,(w||1.07)+.018);
       for(const o of[...a.c.children])if(o.material&&o.material.map&&Math.abs(o.position.x)>.8&&Math.abs(o.position.z-.95)<.01){y=o.position.y;x=Math.max(x,Math.abs(o.position.x));a.c.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
-      for(const i of[-.24,0,.24])for(const k of[-.06,0,.06]){const p=toca(a.g,[3,y+k,1.02+i],[-1,0,0]);if(p&&p.x<1.36)x=Math.max(x,p.x+.006)}
-      for(const s of [-1,1])rotulo(t,.5,.17,null,tinta,a.c,s*x,y,1.02,0,s*Math.PI/2)}
+      for(const i of[-.24,0,.24])for(const k of[-.06,0,.06]){const p=toca(a.g,[3,y+k,.9+i],[-1,0,0]);if(p&&p.x<1.36)x=Math.max(x,p.x+.006)}
+      for(const s of [-1,1])rotulo(t,.5,.17,null,tinta,a.c,s*x,y,.9,0,s*Math.PI/2)}
     // en la cola solo si hay un alerón donde pintarlo; el patrocinador reemplaza al letrero que traía
-    if(!(nuevo&&ABIERTOS.has(modelo))&&a.alaT.children.some(o=>o.isMesh)){
+    if(!(nuevo&&!CARROCERIAS[modelo])&&a.alaT.children.some(o=>o.isMesh)){
       for(const o of [...a.alaT.children])if(o.material&&o.material.map){a.alaT.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
       const z=a.alaT.position.z,y=a.alaT.position.y,p=topeDe(a.alaT,0,z-.08,y+.07),q=topeDe(a.alaT,0,z+.08,y+.07);
       rotulo(t,.7,.2,'#f4f4f4','#111318',a.alaT,0,Math.max((p+q)/2,topeDe(a.alaT,0,z,y+.07))-y+.012,0,-Math.PI/2+Math.atan((p-q)/.16),Math.PI)}}

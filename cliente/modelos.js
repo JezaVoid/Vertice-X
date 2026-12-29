@@ -34,8 +34,70 @@ function pintar(m,u,clave){
   };
   m.customProgramCacheKey=()=>'auto'+clave;
 }
+// Piezas que no le quedan a cada auto: sin techo, ya la trae de serie o no se vería (revisado auto por auto).
+// Lo guardado no se borra: solo no se dibuja ni se ofrece.
+const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'23.1':[4,8,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36]};
+window.leQueda=(m,k,v)=>{const d=CARROCERIAS[m]||{};
+  if(!v)return true;
+  if(d.fijo&&[4,10,11,12].includes(k))return false;
+  if((k===22||k===23)&&(ABIERTOS.has(m)||d.propio))return false;
+  if(k===22&&(d.compresor||d.toma||d.capo))return false;
+  if(k===12&&v===1&&(d.sinTecho||d.domo||d.toma_techo))return false;
+  if(k===12&&v===2&&(d.tomas||d.bocas))return false;
+  return !(NO_SE_VE[k+'.'+v]||[]).includes(m)};
+window.hayPieza=(m,k)=>OPC_AUTO[k][1].some((n,v)=>v&&leQueda(m,k,v));
+window.giraPieza=(m,k,v,s)=>{const n=OPC_AUTO[k][1].length;do v=(v+s+n)%n;while(!leQueda(m,k,v));return v};
+// Cuña de la nariz: la cara de atrás copia el frente real del auto, así no queda una placa suelta.
+function punta(c,y,morro,sin){
+  const W=.72,xs=[-W,-W/2,0,W/2,W],frente=x=>{const p=toca(c,[x,y,8],[0,0,-1],sin);return p&&p.z>morro-.7?p.z:morro-.05};
+  const p=xs.map(x=>{const q=frente(x);return{a:[x,y+.07,q-.05],b:[x,y-.07,q-.05],l:[x,y-.07,q+.08+.28*(1-Math.abs(x)/W)]}}),v=[];
+  const t=(...q)=>q.forEach(n=>v.push(...n));
+  for(let i=0;i<4;i++){const m=p[i],n=p[i+1];t(m.a,m.l,n.l);t(m.a,n.l,n.a);t(m.b,n.l,m.l);t(m.b,n.b,n.l)}
+  t(p[0].a,p[0].b,p[0].l);t(p[4].a,p[4].l,p[4].b);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Array(v.length/3*2).fill(0),2));g.computeVertexNormals();return g;
+}
+// Números y letreros pegados a la lámina como vinil: cada punto de la imagen baja hasta la superficie real.
+function pegaLetreros(a){
+  const fuera=new Set([a.alaT,a.fino,a.volante,a.yelmo,a.stop,a.llama,...a.ruedas.map(r=>r.r)]),carro=[];
+  const letrero=o=>o.isMesh&&o.material.map&&o.geometry.type==='PlaneGeometry';
+  a.g.updateWorldMatrix(true,true);
+  (function ver(o){if(fuera.has(o))return;if(o.isMesh&&!letrero(o))carro.push(o);o.children.forEach(ver)})(a.g);
+  const tris=[];
+  for(const m of carro){const g=m.geometry,p=g.attributes.position,ind=g.index;if(!p)continue;
+    const N=ind?ind.count:p.count;for(let i=0;i<N;i+=3){const t=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(p,ind?ind.getX(i+k):i+k).applyMatrix4(m.matrixWorld));tris.push({t,caja:new THREE.Box3().setFromPoints(t)})}}
+  const plano=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}); // hay piezas de la carrocería pintadas por los dos lados
+  for(const o of a.c.children.filter(letrero)){
+    const{width:w,height:h}=o.geometry.parameters,n=new THREE.Vector3(0,0,1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+    const NX=10,NY=4,g=new THREE.PlaneGeometry(w,h,NX,NY),p=g.attributes.position,q=new THREE.Vector3(),esc=o.getWorldScale(new THREE.Vector3()).z;
+    const lim=new THREE.Box3().setFromObject(o).expandByScalar(.26),pos=[];
+    for(const{t,caja}of tris)if(lim.intersectsBox(caja))for(const v of t)pos.push(v.x,v.y,v.z);
+    const cercaG=new THREE.BufferGeometry();cercaG.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    const vecino=new THREE.Mesh(cercaG,plano);
+    const caida=[];
+    // en el garaje cada punto mira también alrededor, para que ningún filo delgado corte la imagen
+    const dx=w/NX/2,dy=h/NY/2,cerca=window.AUTO_LIGERO?[[0,0]]:[[0,0],[dx,0],[-dx,0],[0,dy],[0,-dy],[0,dy/2],[0,-dy/2]];
+    for(let i=0;i<p.count;i++){let alto=null;
+      for(const[ex,ey]of cerca){q.set(p.getX(i)+ex,p.getY(i)+ey,0).applyMatrix4(o.matrixWorld);
+        rayo.set(q.addScaledVector(n,.25),n.clone().negate());const t=rayo.intersectObject(vecino)[0];
+        if(t&&Math.abs(t.distance-.25)<.14)alto=Math.max(alto===null?-1:alto,.25-t.distance)}
+      caida.push(alto)}
+    const hay=caida.filter(x=>x!==null).sort((x,y)=>x-y);if(!hay.length){g.dispose();continue}
+    const medio=hay[hay.length>>1],z=caida.map(x=>(x===null?medio:x)+.008);
+    cercaG.dispose();
+    if(hay[hay.length-1]-hay[0]>.07){g.dispose();continue} // debajo hay escalones (monoplaza): un vinil no se dobla ahí
+    if(window.AUTO_LIGERO){g.dispose(); // en carrera no gasta triángulos: la lámina plana se inclina igual que la superficie
+      let sx=0,sy=0,xx=0,yy=0,s=0;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);sx+=x*z[i];sy+=y*z[i];xx+=x*x;yy+=y*y;s+=z[i]}
+      const bx=sx/xx,by=sy/yy,c=s/p.count;let sobra=0;for(let i=0;i<p.count;i++)sobra=Math.max(sobra,z[i]-c-bx*p.getX(i)-by*p.getY(i));
+      const l=o.geometry.attributes.position;for(let i=0;i<l.count;i++)l.setZ(i,(c+sobra+bx*l.getX(i)+by*l.getY(i))/esc);
+      o.geometry.computeVertexNormals();continue}
+    for(let i=0;i<p.count;i++)p.setZ(i,z[i]/esc);
+    g.computeVertexNormals();o.geometry.dispose();o.geometry=g;
+  }
+}
 window.construirAuto=function(modelo,color,num=7,est){
+  if(!MODELOS[modelo])modelo=0; // auto retirado que venga guardado o de una versión anterior
   if(!estiloValido(est))est=estiloBase();
+  est=est.map((v,k)=>leQueda(modelo,k,v)?v:0);
   const [aleron,nariz,tomas,cal]=est.slice(10);
   if(est[18])color=hexDe(est[18]);
   PIEZAS.cofre=est[22];PIEZAS.faros=est[23];PIEZAS.sinAleron=aleron>0;
@@ -47,7 +109,7 @@ window.construirAuto=function(modelo,color,num=7,est){
   a.g.traverse(o=>{if(o.isMesh&&!o.material.map&&o.material.isMeshPhongMaterial&&o.material.color.getHex()===base){P=o.material;if(!P.userData.pintado){P.userData.pintado=1;pintar(P,u,est[3])}}});
   P=P||phong(color,90);
   a.mugre=u;
-  const l=lote(),z=cubito,F=ABIERTOS.has(modelo),d=F?null:CARROCERIAS[modelo],cola=F?-1.98:d.base[0][0],cy=F?0:d.base[0][3],
+  const l=lote(),z=cubito,F=!CARROCERIAS[modelo],d=F?null:CARROCERIAS[modelo],cola=F?-1.98:d.base[0][0],cy=F?0:d.base[0][3],
     morro=F?3.15:d.base[d.base.length-1][0],ty=F?0:d.techo[2],tm=F?0:(d.techo[0]+d.techo[1])/2;
   // las piezas se apoyan en la superficie real de cada auto
   const sin=[a.alaT,a.fino,a.volante,a.yelmo];
@@ -62,8 +124,13 @@ window.construirAuto=function(modelo,color,num=7,est){
     l.pon(z(F?.045:.06,arriba-bajo,largo),P,0,(arriba+bajo)/2,zz);
     if(F)l.pon(z(.05,.06,.5),mCarbono,0,arriba,zz-.25)}
   // en los cerrados la punta queda por debajo de los faros
-  if(nariz===1){const c=new THREE.ConeGeometry(F?.11:.3,F?.6:.55,8);l.pon(c,P,0,F?.4:d.faros==='escamoteables'?.46:Math.min(.46,d.base[d.base.length-1][3]-.36),morro+(F?.25:.2),Math.PI/2,0,0,F?1:2.4,1,.55)}
-  if(nariz===2)for(const s of[-1,1])for(const h of[0,.16]){const zz=F?2.55-h:morro-.35-h,ancho=F?.5:.36,y=F?tope(0,zz,.5)-.05-h*.6:.42+h,x=Math.min(F?.34:zz<2.45?.7:1.06,lado(y,zz,F?.1:.9)+ancho/2-.06);l.pon(z(ancho,.035,.24),mCarbono,s*x,y,zz,0,0,s*(-.22))}
+  // en los cerrados la punta queda por debajo de los faros y nace de la trompa, siguiendo su forma
+  if(nariz===1){if(F)l.pon(new THREE.ConeGeometry(.11,.6,8),P,0,.4,morro+.25,Math.PI/2,0,0,1,1,.55);
+    else l.pon(punta(a.c,Math.max(d.base[d.base.length-1][2]+.07,d.faros==='escamoteables'?.46:Math.min(.46,d.base[d.base.length-1][3]-.36)),morro,sin),P,0,0,0)}
+  if(nariz===2)for(const s of[-1,1])for(const h of[0,.16]){const ancho=F?.5:.36;let zz=F?2.55-h:morro-.35-h,y=F?tope(0,zz,.5)-.05-h*.6:.42+h,w=null;
+    if(!F)busca:for(const dz of[0,.15,.3,.45])for(const dy of[0,.1,-.08]){const v=[-.12,0,.12].map(k=>lado(y+dy,zz-dz+k,null)).filter(x=>x!==null);if(v.length){w=Math.min(...v);y+=dy;zz-=dz;break busca}}
+    const x=F?Math.min(.34,lado(y,zz,.1)+ancho/2-.06):Math.min(1.2,(w===null?.8:w)+.06);
+    l.pon(z(ancho,.035,.24),mCarbono,s*x,y,zz,0,0,s*(-.22))}
   if(tomas===1){const zz=F?-.28:tm+.1,y=(F?Math.min(1.5,tope(0,zz,.9)+.14):ty+.16);l.pon(z(.3,.16,.55),P,0,y,zz,.06);l.pon(z(.24,.1,.02),mNegro,0,y+.01,zz+.285);l.pon(z(.1,.14,.3),P,0,y-.12,zz-.06)}
   if(tomas===2)for(const s of[-1,1]){const zz=F?.15:-.42;let y=.74,w=lado(y,zz,null);if(w===null){y=.46;w=lado(y,zz,.5)}const x=s*Math.min(F?.74:1.12,w+.08);l.pon(z(.2,.17,.62),P,x,y,zz,0,s*.1,0);l.pon(z(.15,.11,.02),mNegro,x+s*.03,y,zz+.32)}
   if(aleron===3){const zz=cola+.14,base=Math.max(tope(0,zz,0),tope(.45,zz,0))||(F?.6:cy);l.pon(z(F?1.3:1.7,.12,.42),P,0,base+.05,zz,.42);for(const s of[-1,1])poste(s*.35,zz,base+.05,base,.08,.12)}
@@ -73,7 +140,7 @@ window.construirAuto=function(modelo,color,num=7,est){
     if(F)for(const s of[-1,1])rotulo(t,.8,.34,'#f4f4f4','#111318',a.c,s*Math.min(.945,Math.max(...[-.8,-.45,-.1].map(k=>lado(.47,k,0)))+.015||.945),.47,tomas===2?-.58:-.45,0,s*Math.PI/2);
     else{let w=0,piso=0;
       // el número grande reemplaza al chico que traía el auto
-      for(const o of[...a.c.children])if(o.material&&o.material.map&&Math.abs(o.position.x)>.8&&Math.abs(o.position.y-.62)<.01&&Math.abs(o.position.z-.1)<.01){piso=Math.max(piso,Math.abs(o.position.x)+.026);a.c.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
+      for(const o of[...a.c.children])if(o.userData.texto===t&&Math.abs(o.position.x)>.2){piso=Math.max(piso,Math.abs(o.position.x)+.026);a.c.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
       const lat=tomas===2,zn=lat?.42:.15; // con tomas laterales el número se achica y avanza
       for(const i of[-.55,-.27,0,.27,.55])for(const k of[.45,.66,.88])w=Math.max(w,lado(k,zn+i*(lat?.75:1),0));let x=Math.max(piso,Math.min(1.095,(w||1.08)+.022));
       // con fondo, va por encima de franjas y zócalos para que nada lo tape
@@ -83,6 +150,7 @@ window.construirAuto=function(modelo,color,num=7,est){
   a.stop=new THREE.Mesh(z(F?.34:1.5,F?.09:.07,.05),new THREE.MeshBasicMaterial({color:'#4a0d0a'}));a.stop.position.set(0,F?.62:cy-.02,cola-(F?.14:.06));a.c.add(a.stop);
   const llama=new THREE.Mesh(new THREE.ConeGeometry(.16,.85,8),new THREE.MeshBasicMaterial({color:FUEGO[est[26]][0],transparent:true,opacity:.9,depthWrite:false}));
   llama.rotation.x=-Math.PI/2;llama.position.set(0,F?.62:.42,cola-.55);llama.add(new THREE.Mesh(new THREE.ConeGeometry(.08,.55,8),new THREE.MeshBasicMaterial({color:FUEGO[est[26]][1]})));llama.children[0].position.y=-.12;llama.visible=false;a.c.add(llama);a.llama=llama;
+  pegaLetreros(a);
   compacta(a);
   a.fx={forma:est[24],cant:est[25],color:FUEGO[est[26]][0],tam:[1,.65,1.5][est[27]]};
   return a;
@@ -93,16 +161,16 @@ function juntaLetreros(c){
   const lista=c.children.filter(o=>o.isMesh&&o.material.map&&o.material.map.image&&o.material.map.image.getContext&&o.geometry.type==='PlaneGeometry');
   if(lista.length<2)return;
   const hoja=document.createElement('canvas');hoja.width=256;hoja.height=lista.reduce((t,o)=>t+o.material.map.image.height+4,0);
-  const k=hoja.getContext('2d'),pos=[],uv=[];let y=0;
+  const k=hoja.getContext('2d'),pos=[],nor=[],uv=[];let y=0;
   for(const o of lista){
     const im=o.material.map.image;k.drawImage(im,0,y);
     o.updateMatrix();
     const g=o.geometry.toNonIndexed();g.applyMatrix4(o.matrix);
-    pos.push(...g.attributes.position.array);
+    pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);
     const t=g.attributes.uv;for(let i=0;i<t.count;i++)uv.push(t.getX(i),1-(y+(1-t.getY(i))*im.height)/hoja.height);
     y+=im.height+4;g.dispose();o.geometry.dispose();o.material.map.dispose();
   }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeBoundingSphere();
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeBoundingSphere();
   const m=lista[0].material;const unido=m.clone();unido.map=new THREE.CanvasTexture(hoja);unido.map.anisotropy=8;
   for(const o of lista){c.remove(o);o.material.dispose()}
   c.add(new THREE.Mesh(g,unido));
@@ -163,7 +231,7 @@ function juntaRuedas(a){
 // Los colores lisos pasan a los vértices, así piezas de distinto color comparten material.
 const lisos=new Map();
 // libera lo propio de un auto que se quita; los materiales y formas que usan todos se quedan
-const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRin,gFranja,gDisco];
+const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRin,gRinL,gFranja,gFranjaL,gDisco,gDiscoL,gLlantaL];
 window.liberaAuto=g=>{
   const propios=new Set(),todos=new Set([...DE_TODOS,...lisos.values()]);
   g.traverse(o=>{if(o.geometry)propios.add(o.geometry);for(const m of [].concat(o.material||[])){propios.add(m);if(m.map)propios.add(m.map)}});

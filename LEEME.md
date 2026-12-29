@@ -182,3 +182,15 @@ No subas esas claves a GitHub. Sin ellas todo funciona igual, guardando en archi
 Todo cambio (visual, nombres, controles, menús, mecánicas, sonidos y reglas) se aplica en TODOS los modos y conexiones, salvo que se diga lo contrario.
 Modos: carrera rápida, local, campeonato, torneo de fiesta, reto del día, tutorial, sala privada, casual y competitivo.
 Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), torneo de fiesta (2 vueltas), competitivo (2 vueltas, clasificación y sin impulso), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.
+
+## Autos Oleaje, Yunque Monte y Prisma R
+Son los modelos 45 a 47 y viven en cliente/autos-nuevos.js. Usan las ruedas y la pintura del garaje; no tienen opciones de cofre ni faros.
+
+## Autos retirados y rediseño
+Se retiraron 9 modelos repetidos (14, 17, 22, 29, 30, 34, 35, 38 y 44). Quedan 39, más Centella, Bala y Tizón (48 a 50, en cliente/autos-nuevos.js): 42. En MODELOS su lugar queda vacío para no recorrer los números; al agregar autos nuevos, agrégalos al final.
+Para recorrer categorías usa map/filter (saltan los huecos); con findIndex hay que revisar `m&&`.
+En carrera cada auto debe quedar en 4000 triángulos o menos (ver REDONDAS en cliente/autos.js).
+
+## Personalización
+- Cada auto solo ofrece y dibuja las piezas que le quedan (`leQueda` en cliente/modelos.js). Lo guardado no se borra.
+- Números y letreros se pegan a la lámina (`pegaLetreros`); la nariz copia el frente del auto.

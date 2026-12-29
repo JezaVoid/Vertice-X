@@ -4,7 +4,7 @@
 let pilotos=[0,1,2,3].map(pilotoBase);
 try{const x=JSON.parse(sessionStorage.getItem('pilotos')).map(completaPiloto);if(x&&x.length===4&&x.every(pilotoValido))pilotos=x}catch(e){}
 window.pilotoDe=i=>pilotos[i];
-window.ponPiloto=(i,p)=>{if(!pilotoValido(p))return;pilotos[i]=p.slice();try{sessionStorage.setItem('pilotos',JSON.stringify(pilotos))}catch(e){}};
+window.ponPiloto=(i,p)=>{if(!pilotoValido(p))return;pilotos[i]=p.slice();guardaSiCambia('pilotos',JSON.stringify(pilotos));};
 const css=document.createElement('style');css.textContent=`.foco{outline:4px solid #ffd60a!important;outline-offset:2px}
 .puesto .figuras{display:flex;width:100%;gap:4px}.puesto .figuras canvas{min-width:0;width:50%;aspect-ratio:240/190;height:auto;background:#222831;border-radius:6px}.puesto .figuras canvas.previa{width:50%;height:auto}`;
 document.head.append(css);
@@ -44,7 +44,7 @@ function ponerCascos(){
 
 function leerPilotos(){
   for(let i=0;i<4;i++){const r=remotos[i];if(conectado(i)&&pilotoValido(r.pil)&&cambioCelular('p'+i,r.pil.join()))pilotos[i]=r.pil.slice()}
-  try{sessionStorage.setItem('pilotos',JSON.stringify(pilotos))}catch(e){}
+  guardaSiCambia('pilotos',JSON.stringify(pilotos));
   // con un jugador, el auto elegido en el celular manda cuando cambia
   const r=remotos[0];
   if(nJug===1&&conectado(0)&&MODELOS[r.mo]&&PINTURAS[r.co]&&cambioCelular('solo',r.mo+'/'+r.co+'/'+r.est)){if(estiloValido(r.est)){miEstilo=fundeEstilo(miEstilo,r.est);if(mio[1]!==r.co)miEstilo[18]=0;try{localStorage.setItem('miEstilo',JSON.stringify(miEstilo))}catch(e){}}cambiaMio(r.mo,r.co)}
@@ -74,7 +74,7 @@ function anfitrion(){
   // un corte corto no le quita el mando; tras recargar se le espera un momento
   if(jefe>=0&&(Date.now()-remotos[jefe].t<4000||!remotos[jefe].t&&Date.now()-desde<5000))return jefe;
   const n=[0,1,2,3].find(conectado);jefe=n===undefined?-1:n;
-  try{sessionStorage.setItem('anfitrion',jefe)}catch(e){}
+  guardaSiCambia('anfitrion',''+jefe);
   return jefe;
 }
 window.anfitrionCel=anfitrion;

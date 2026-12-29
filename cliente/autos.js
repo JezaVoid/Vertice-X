@@ -8,7 +8,12 @@ function cambiarAuto(i,modelo,color,est){
   S.add(a.g);
   return true;
 }
-window.ligero=f=>{window.AUTO_LIGERO=true;try{return f()}finally{window.AUTO_LIGERO=false}};
+// en carrera las piezas redondas llevan menos lados (presupuesto: 4000 triángulos por auto)
+const REDONDAS={CylinderGeometry:(a,b,h,n=8,...r)=>[a,b,h,Math.min(n,n>5?6:3),...r],
+  TorusGeometry:(a,b,n=8,m=6,...r)=>[a,b,Math.min(n,3),Math.min(m,Math.max(6,Math.ceil(m*.45))),...r],
+  SphereGeometry:(a,n=8,m=6,...r)=>[a,Math.min(n,10),Math.min(m,6),...r]};
+window.ligero=f=>{const antes={};for(const[k,recorta]of Object.entries(REDONDAS)){const O=antes[k]=THREE[k];THREE[k]=class extends O{constructor(...v){super(...recorta(...v))}}}
+  window.AUTO_LIGERO=true;try{return f()}finally{window.AUTO_LIGERO=false;Object.assign(THREE,antes)}};
 const cubo=new THREE.BoxGeometry(1,1,1);
 const tipos={humo:['#ddd',.5,.7,2],chispa:['#ffb000',.12,.35,-6],polvo:['#a58a5c',.4,.6,1],fuego:['#ff5a00',.3,.12,0],pieza:['#222',.35,1,-9]};
 for(const k in tipos)tipos[k].m=new THREE.MeshBasicMaterial({color:tipos[k][0],transparent:true,opacity:k==='humo'?.5:1});
@@ -45,7 +50,8 @@ function posturaAuto(a,dt,s,f,piano){
   m.g=g;m.f0=fase;m.golpe*=Math.exp(-7*dt);
   // lejos de todas las cámaras no se calcula (antes de que cambie al modelo simple)
   const corte=nJug>2?32:65;
-  if(!J.slice(0,nJug).some(q=>q.a===a||q.cam.position.distanceToSquared(a.p)<corte*corte)){
+  let cerca=false;for(let i=0;i<nJug&&!cerca;i++)cerca=J[i].a===a||J[i].cam.position.distanceToSquared(a.p)<corte*corte;
+  if(!cerca){
     c.rotation.x=c.rotation.z=c.position.y=0;c.scale.set(1,1,1);a.yelmo.rotation.z=0;m.x.x=m.x.v=m.z.x=m.z.v=m.y.x=m.y.v=m.golpe=0;return}
   const efectos=window.fuerzaEfectos?fuerzaEfectos():1,temblor=m.golpe*Math.sin(m.golpe*38)*efectos,hueco=ABIERTOS.has(a.modelo)?.55:.35; // menos recorrido para que la carrocería no toque las llantas
   // cabeceo: + hunde la trompa al frenar, - la levanta al acelerar
@@ -87,7 +93,7 @@ function animar(a,dt){
   if(a.v>70&&Math.random()<.35)at('chispa',0,.15,-2);
   if(llamas)at('fuego',0,.6,-2.3);
   // luz de freno, llama del escape, polvo y rayones
-  a.stop.material.color.set(f>.1&&a.v>3?'#ff2a1f':'#4a0d0a');
+  a.stop.material.color.setHex(f>.1&&a.v>3?0xff2a1f:0x4a0d0a); // número y no texto: no crea basura
   a.llama.visible=llamas;if(llamas){const t=e.tam*.6;a.llama.scale.set(t,(.7+Math.random()*.6)*t,t)}
   const u=a.mugre;
   if(fase==='menu'||fase==='intro'||fase==='luces')u.uPolvo.value=0;

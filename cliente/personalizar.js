@@ -45,18 +45,18 @@ const filaColor=(t,k)=>[t,()=>estilo()[k]?hexDe(estilo()[k]):colorActual(k),null
 const filaNumero=()=>['Número (00 a 99)',()=>estilo()[21]?NUMERO_LIBRE[estilo()[21]]:'',s=>pon(21,(Math.max(0,estilo()[21]-1)+s+100)%100+1),'numero',v=>{if(/^\d{1,2}$/.test(v))pon(21,+v+1)}];
 // elegir un color predefinido quita el libre de esa zona
 const deZona=(k,libre)=>{const f=deEstilo(k),mueve=f[2];f[2]=s=>{mueve(s);pon(libre,0)};return f};
-const deEstilo=k=>[OPC_AUTO[k][0],()=>OPC_AUTO[k][1][estilo()[k]],s=>{const e=estilo().slice();e[k]=gira(e[k],OPC_AUTO[k][1].length,s);cambia(null,e);if(k===16&&son)son.claxon(e[k])}];
+const deEstilo=k=>[OPC_AUTO[k][0],()=>OPC_AUTO[k][1][leQueda(auto()[0],k,estilo()[k])?estilo()[k]:0],s=>{const e=estilo().slice();e[k]=giraPieza(auto()[0],k,e[k],s);cambia(null,e);if(k===16&&son)son.claxon(e[k])}];
 const dePil=k=>[OPC_PILOTO[k][0],()=>OPC_PILOTO[k][1][pilotoDe(jug)[k]],s=>cambiaPil(mueveOpcion(piloto(),k,s))];
 // 4 pestañas; dentro, secciones que se abren de una en una. Las del piloto se llaman como en TABS_PILOTO
 const delPiloto=(...n)=>n.map(k=>[TABS_PILOTO[k][0],()=>TABS_PILOTO[k][1].map(dePil)]);
 const PESTANAS={
-  Auto:[['Modelo',()=>[['Categoría',()=>CATEGORIAS[MODELOS[auto()[0]].cat],s=>{const c=gira(MODELOS[auto()[0]].cat,CATEGORIAS.length,s);cambia([MODELOS.findIndex(m=>m.cat===c),auto()[1]])}],
+  Auto:[['Modelo',()=>[['Categoría',()=>CATEGORIAS[MODELOS[auto()[0]].cat],s=>{const c=gira(MODELOS[auto()[0]].cat,CATEGORIAS.length,s);cambia([MODELOS.findIndex(m=>m&&m.cat===c),auto()[1]])}],
       ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[auto()[0]].cat);cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
       filaNumero(),...[3,2].map(deEstilo)]],
-    ['Detalles',()=>[4,13,14,15,16,17].map(deEstilo)],
+    ['Detalles',()=>[4,13,14,15,16,17].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
     ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
       deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
-    ['Piezas',()=>[10,...(abierto()?[]:[22,23]),11,12,5,7].map(deEstilo)],
+    ['Piezas',()=>[10,11,12,22,23,5,7].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
     ['Más',()=>[]]],
   Piloto:delPiloto('cuerpo','cara','pelo','gestos'),
   Traje:delPiloto('traje','casco'),

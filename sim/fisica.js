@@ -4,12 +4,16 @@
 // velocidad punta extra del último lugar (6 %); en medio es proporcional al puesto
 const VENTAJA=.06;
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-const agarreDe=a=>(17+28*Math.min(a.v/92,1)**2)*[1.08,1,.93][a.comp]*(1-.3*a.desg)*(1-.35*a.dano)*(a.recta?.75:1);
+const agarreDe=a=>(17+28*Math.min(a.v/92,1)**2)*COMP[a.comp]*(1-.3*a.desg)*(1-.35*a.dano)*(a.recta?.75:1);
 
 // círculos de choque: las cuatro llantas, la carrocería y las puntas del alerón delantero
 const HIT=[[-1.15,-1.3,.46],[-1.15,1.8,.46],[1.15,-1.3,.46],[1.15,1.8,.46],[0,2.4,.4],[0,1.4,.55],[0,0,.85],[0,-1.5,.75],[-.8,2.45,.3],[.8,2.45,.3]];
-function puntosChoque(a){
-  const s=Math.sin(a.h),c=Math.cos(a.h);return HIT.map(([lx,lz,r])=>[a.p.x+c*lx+s*lz,a.p.z-s*lx+c*lz,r,lz]);
+// sin crear listas nuevas en cada paso (la basura de memoria causa tirones): chocar reutiliza siempre las mismas dos
+const lista=()=>HIT.map(()=>[0,0,0,0]),PA=lista(),PB=lista(),TRAMOS=[1.7,0,-1.5],COMP=[1.08,1,.93];
+function puntosChoque(a,o=lista()){
+  const s=Math.sin(a.h),c=Math.cos(a.h);
+  for(let i=0;i<HIT.length;i++){const lx=HIT[i][0],lz=HIT[i][1],q=o[i];q[0]=a.p.x+c*lx+s*lz;q[1]=a.p.z-s*lx+c*lz;q[2]=HIT[i][2];q[3]=lz}
+  return o;
 }
 
 // los choques se sienten (rebote, sonido, vibración) pero no dañan el auto
@@ -23,7 +27,7 @@ function mover(S,a,c,dt){
   let cerca=1e9;{const de=a.i;for(let k=-30;k<=30;k++){const j=(de+k+N)%N,d=pts[j].distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}}}
   if(cerca>900)pts.forEach((p,j)=>{const d=p.distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}});
   const dist=Math.sqrt(cerca),fuera=dist>9.5,piano=dist>7.4&&!fuera;
-  const zona=dir(a.i).angleTo(dir((a.i+25)%N))<.12;if(!zona||c.f>.1||S.sinDRS)a.recta=false;
+  const zona=(S.zonas||(S.zonas=pts.map((p,i)=>dir(i).angleTo(dir((i+25)%N))<.12)))[a.i];if(!zona||c.f>.1||S.sinDRS)a.recta=false;
   const fX=Math.sin(a.h),fZ=Math.cos(a.h);let u=a.vx*fX+a.vz*fZ,w=a.vx*fZ-a.vz*fX;
   // con potencia ×ventaja y resistencia ÷ventaja², la velocidad punta sube justo en esa proporción
   const ventaja=1+VENTAJA*(a.impulso||0),pot=740*(1-.35*a.dano)*ventaja;
@@ -45,7 +49,7 @@ function mover(S,a,c,dt){
   if(!c.s&&u>10)a.h+=Math.atan2(w,u)*Math.min(1,dt*3);
   a.vx=x*u+z*w;a.vz=z*u-x*w;a.v=Math.hypot(a.vx,a.vz);
   a.h+=a.giro*dt;a.giro*=Math.exp(-3*dt);a.h-=a.rueda*.12*Math.min(a.v/40,1)*dt;
-  for(const d of [1.7,0,-1.5]){const x=a.p.x+Math.sin(a.h)*d,z=a.p.z+Math.cos(a.h)*d;let b=a.i,m=1e9;
+  for(const d of TRAMOS){const x=a.p.x+Math.sin(a.h)*d,z=a.p.z+Math.cos(a.h)*d;let b=a.i,m=1e9;
     for(let k=-6;k<=6;k++){const j=(a.i+k+N)%N,q=(x-pts[j].x)**2+(z-pts[j].z)**2;if(q<m){m=q;b=j}}
     const l=Math.sqrt(m);if(l<=11.9)continue;
     const nx=(x-pts[b].x)/l,nz=(z-pts[b].z)/l,choque=a.vx*nx+a.vz*nz,blanda=vc[b]<45;
@@ -69,9 +73,9 @@ function chocar(S,solo){
   for(let vez=0;vez<3;vez++)for(let n=0;n<autos.length;n++)for(let m=n+1;m<autos.length;m++){
     const a=autos[n],b=autos[m];if(a.ausente||b.ausente||(solo&&a!==solo&&b!==solo)||a.p.distanceToSquared(b.p)>49)continue;
     if(S.puente&&Math.abs(S.puente(a.i)-S.puente(b.i))>3)continue; // uno pasa por el puente y otro por debajo
-    let hondo=0,nx,nz,da,db,x,z;const B=puntosChoque(b);
-    for(const A of puntosChoque(a))for(const C of B){
-      const dx=A[0]-C[0],dz=A[1]-C[1],l=Math.hypot(dx,dz)||.01,h=A[2]+C[2]-l;
+    let hondo=0,nx,nz,da,db,x,z;const B=puntosChoque(b,PB);
+    for(const A of puntosChoque(a,PA))for(const C of B){
+      const dx=A[0]-C[0],dz=A[1]-C[1],l=Math.sqrt(dx*dx+dz*dz)||.01,h=A[2]+C[2]-l;
       if(h>hondo){hondo=h;nx=dx/l;nz=dz/l;da=A[3];db=C[3];x=A[0]-dx/2;z=A[1]-dz/2}}
     if(!hondo)continue;
     const A_=!solo||a===solo,B_=!solo||b===solo;

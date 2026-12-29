@@ -4,7 +4,7 @@ if(ws)ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.url){window.ENLACE=d.url;
 onpointerdown=()=>{window.sonido&&sonido();if(fase==='intro'&&T>.4)saltaIntro()};
 onkeyup=e=>{keys[e.key.toLowerCase()]=0};
 onkeydown=e=>{window.sonido&&sonido();const k=e.key.toLowerCase();keys[k]=1;if(e.repeat)return;if(k==='r')pideVolver=true;if(k==='t')yo.tc=(yo.tc+1)%3;if(k==='b')yo.abs=!yo.abs;if(k==='q')pideRecta=true;if(k==='l')$('linea').value=(+$('linea').value+2)%3;if(k==='enter'){e.preventDefault();avanzar()}if(k==='n')nivel=S3.nivel=(nivel+1)%3;if('123'.includes(k)&&(fase==='menu'||fase==='intro')){yo.comp=k-1;yo.franjas.color.set(COMP[yo.comp])}};
-const R=new THREE.WebGLRenderer({antialias:true});document.body.prepend(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});document.body.prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#bfdcee');S.fog=new THREE.Fog('#bfdcee',120,650);
 const cam=new THREE.PerspectiveCamera(65,1,.1,1000);
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};onresize();

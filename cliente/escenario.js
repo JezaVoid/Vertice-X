@@ -51,9 +51,9 @@ function franja(oa,ob,ya,yb,mt,largo,filtro,giro=1,salto=1){
   const punta=(o,k)=>typeof o==='function'?o(k):o,cabe=k=>!filtro||filtro(k,punta(oa,k),punta(ob,k),pts[k].clone().addScaledVector(lat[k],punta(oa,k)),pts[k].clone().addScaledVector(lat[k],punta(ob,k)));
   const borde=(j,o,y)=>{const k=j%N,p=pts[k].clone().addScaledVector(lat[k],punta(o,k));p.y=altura(p.x,p.z,k)+punta(y,k);return p};
   // cuántos pasos se pueden juntar sin que ningún borde se aparte más de 5 cm de la línea recta
-  const hasta=i=>{if(salto!=='recto')return Math.min(N,i+salto);let j=Math.min(N,i+1);
+  const hasta=i=>{if(salto!=='recto'&&salto!=='plano')return Math.min(N,i+salto);let j=Math.min(N,i+1);
     while(j<Math.min(N,i+4)){const n=j+1;let recto=true;
-      for(const [o,y] of [[oa,ya],[ob,yb]]){const a=borde(i,o,y),ab=borde(n,o,y).sub(a);for(let m=i+1;recto&&m<n;m++){const q=borde(m,o,y).sub(a);recto=q.addScaledVector(ab,-q.dot(ab)/ab.lengthSq()).length()<.05&&cabe(m%N)}}
+      for(const [o,y] of [[oa,ya],[ob,yb]]){const a=borde(i,o,y),ab=borde(n,o,y).sub(a);for(let m=i+1;recto&&m<n;m++){const q=borde(m,o,y).sub(a);recto=q.addScaledVector(ab,-q.dot(ab)/ab.lengthSq()).length()<(salto==='plano'?.01:.05)&&cabe(m%N)}}
       if(!recto||!cabe(n%N))break;j=n}
     return j};
   for(let i=0,antes=0;;antes=i,i=hasta(i)){const k=i%N,A=punta(oa,k),B=punta(ob,k),l=lat[k];
@@ -80,8 +80,8 @@ const curvaLenta=k=>vc[k]<62,fuera=k=>off[k]>0?-1:1;
 // ---- suelo, asfalto, huella de goma, líneas, pianos y grava ----
 suelo.material=pintado(lienzo(256,256,(k,w,h)=>{grano(TEMA.pasto[0],[TEMA.pasto[1],'#86b85a44','#2f5a2544'],2600)(k,w,h);k.fillStyle='#00000024';k.fillRect(0,0,w,h/2);k.fillStyle='#ffffff14';k.fillRect(0,h/2,w,h/2);(TEMA.especie==='sahuaro'?arena:pastoVivo)(k,w,h)},350,350),TEMA.pasto[0]);
 for(const m of suelo.children)m.material=suelo.material; // los bloques del suelo usan la misma textura
-const asfaltoM=pintado(lienzo(512,512,(k,w,h)=>{grano('#454951',['#41454d','#4b4f57','#50545b','#3f424a'],14000)(k,w,h);asfalto(k,w,h)},1,1),'#43474f');franja(-8,8,0,0,asfaltoM,9);
-const blanco=pintado(lienzo(64,64,(k,w,h)=>{k.fillStyle='#eef0f2';k.fillRect(0,0,w,h);gastado(k,w,h,45)}),'#eef0f2');franja(7.45,7.95,.022,.022,blanco,10);franja(-7.95,-7.45,.022,.022,blanco,10);
+const asfaltoM=pintado(lienzo(512,512,(k,w,h)=>{grano('#454951',['#41454d','#4b4f57','#50545b','#3f424a'],14000)(k,w,h);asfalto(k,w,h)},1,1),'#43474f');franja(-8,8,0,0,asfaltoM,9,0,1,'plano');
+const blanco=pintado(lienzo(64,64,(k,w,h)=>{k.fillStyle='#eef0f2';k.fillRect(0,0,w,h);gastado(k,w,h,45)}),'#eef0f2');franja(7.45,7.95,.022,.022,blanco,10,0,1,'plano');franja(-7.95,-7.45,.022,.022,blanco,10,0,1,'plano');
 // pianos con los colores del país (sin bandera: rojo y blanco)
 const colPiano=(TEMA.bandera||[]).filter(c=>!['#ffffff','#f4f5f0'].includes(c));
 const [piano1,piano2]=[colPiano[0]||'#d92b23',colPiano[1]||colPiano[0]||'#d92b23'];
@@ -106,7 +106,7 @@ for(const s of [-1,1]){
   for(const y of [1.6,2.1,2.6])franja(s*13.55,s*13.55,y,y+.09,mat('#8d949e'),10,libreMuro,1,'recto');
   for(let i=0;i<N;i+=3){const p=pts[i].clone().addScaledVector(lat[i],s*13.55);if(separacion(p.x,p.z)>12.4)postes.push({x:p.x,y:1.9,z:p.z,i})}
 }
-{const g=new THREE.CylinderGeometry(.085,.085,1.55,4,1,true).rotateY(Math.PI/4).toNonIndexed();g.computeVertexNormals();sembrar(g,mat('#767d87'),postes)}
+{const g=new THREE.CylinderGeometry(.085,.085,1.55,4,1,true).rotateY(Math.PI/4).toNonIndexed();g.computeVertexNormals();for(const m of sembrar(g,mat('#767d87'),postes))m.userData.cerca=200}
 // piezas de varios colores unidas en una; 'fijo' marca lo que no se tiñe con el color de cada copia
 function unirPlanta(partes){
   const pos=[],nor=[],col=[],fijo=[],c=new THREE.Color();
@@ -315,7 +315,7 @@ for(let intento=0;intento<meta_*8&&puestos<meta_;intento++){
 for(let n=0;n<Math.round(420*QUEDA);n++){const p=buscar(16,34);if(!p)continue;const e=.55+azar()*.8;
   if(n%8)arbustos.push({x:p.x,y:0,z:p.z,sx:e,sy:e,sz:e,ry:azar()*6,c:claro(VERDES[1][n%3]),flor:n%3===0?n%2:-1});else rocas.push({x:p.x,y:.25*e,z:p.z,sx:e,sy:e*.6,sz:e*1.2,ry:azar()*6,c:'#8a8f96'})}
 const hoja=()=>mat('#ffffff'),detalles=[];
-const NIVELES=[[55,95],[-1e9,70]]; // metros para pasar a simple y a imagen (normal; con 3 o 4 pantallas)
+const NIVELES=[[55,95],[-1e9,50]]; // metros para pasar a simple y a imagen (normal; con 3 o 4 pantallas)
 // imagen de una planta, pintada a partir de su modelo: la mitad izquierda es la copa (se tiñe) y la derecha lo fijo (tronco)
 function imagenPlanta(geo){
   const p=geo.attributes.position.array,n=geo.attributes.normal.array,c=geo.attributes.color.array,fijo=geo.attributes.fijo.array;
@@ -427,7 +427,7 @@ function ayudas(yo=autos[0]){
       let alfa=Math.min(1,n/5)*Math.min(1,(130-n)/45)*.92;
       if(modo===1&&!rojo&&!amar&&!marca)alfa=0;
       const freno=rojo||marca,r=freno||amar?1:.15,g=freno?.16:amar?.8:.92,b=freno?.16:amar?.02:.38;
-      for(const i of k?[k]:[0,N])for(const j of [0,1])colr.set([r,g,b,alfa],(i*2+j)*4);
+      for(let i=k,fin=k?k:N;;i=fin){for(let q=i*8;q<i*8+8;q+=4){colr[q]=r;colr[q+1]=g;colr[q+2]=b;colr[q+3]=alfa}if(i===fin)break}
     }
   }
   gL.attributes.color.needsUpdate=true;
@@ -437,6 +437,6 @@ function ayudas(yo=autos[0]){
 // arco de salida con semáforo y cajones de la parrilla
 const arco=new THREE.Group(),d0=dir(0);arco.position.copy(pts[0]).setY(altura(pts[0].x,pts[0].z,0));arco.rotation.y=Math.atan2(d0.x,d0.z);S.add(arco);
 for(const x of [-10,10])box(.7,7.5,.7,'#2b3138',x,3.7,0,arco);box(20.7,1.4,.8,'#15181c',0,7.4,0,arco);box(20.7,.25,.85,'#e1261c',0,8.2,0,arco);
-const focos=[-3,-1.5,0,1.5,3].map(x=>malla(new THREE.SphereGeometry(.45,12,10),new THREE.MeshBasicMaterial({color:'#33191a'}),x,7.4,-.55,arco));
+const focos=[-3,-1.5,0,1.5,3].map(x=>malla(new THREE.SphereGeometry(.45,8,6),new THREE.MeshBasicMaterial({color:'#33191a'}),x,7.4,-.55,arco));
 [2,3,4,5,6,7].forEach(n=>{const i=N-2-n*4+4,j=(i+N)%N,d=dir(j),p=pts[j].clone().addScaledVector(lado(j),n%2?3:-3),c=box(3,.01,.25,'#f2f4f3',p.x,altura(p.x,p.z,j)+.06,p.z,S);c.rotation.y=Math.atan2(d.x,d.z)});
 let giroMenu=2.4;

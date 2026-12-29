@@ -49,13 +49,14 @@ const valido=x=>Array.isArray(x)&&MODELOS[x[0]]&&PINTURAS[x[1]];
 try{const x=JSON.parse(sessionStorage.getItem('autos'));if(x&&x.length===4&&x.every(valido))elegidos=x}catch(e){}
 try{const x=JSON.parse(localStorage.getItem('miAuto'));if(valido(x))mio=x}catch(e){}
 let vistoCel={};try{vistoCel=JSON.parse(sessionStorage.getItem('vistoCel'))||{}}catch(e){}
+function guardaSiCambia(k,v){try{if(sessionStorage.getItem(k)!==v)sessionStorage.setItem(k,v)}catch(e){}}
 function cambioCelular(k,v){if(vistoCel[k]===v)return false;vistoCel[k]=v;try{sessionStorage.setItem('vistoCel',JSON.stringify(vistoCel))}catch(e){}return true}
 function leerElecciones(){
   // el celular solo se aplica cuando cambia algo: así vale el último cambio, venga de donde venga
   for(let i=0;i<nJug&&nJug>1;i++){const r=remotos[i];if(!conectado(i))continue;
     if(MODELOS[r.mo]&&PINTURAS[r.co]&&cambioCelular('a'+i,r.mo+'/'+r.co)){if(elegidos[i][1]!==r.co)estilos[i][18]=0;elegidos[i]=[r.mo,r.co]}
     if(estiloValido(r.est)&&cambioCelular('e'+i,r.est.join()))estilos[i]=fundeEstilo(estilos[i],r.est)}
-  try{sessionStorage.setItem('autos',JSON.stringify(elegidos));sessionStorage.setItem('estilos',JSON.stringify(estilos))}catch(e){}
+  guardaSiCambia('autos',JSON.stringify(elegidos));guardaSiCambia('estilos',JSON.stringify(estilos));
 }
 // pone en la pista el auto de cada quien; los rivales varían si alguien no lleva monoplaza
 function aplicarAutos(){
@@ -109,7 +110,7 @@ function pintaMio(){
 }
 $('miCat').innerHTML=opciones(CATEGORIAS.map((n,k)=>[k,n]));$('miColor').innerHTML=opciones(NOMBRE_PINTURA.map((n,k)=>[k,n]));
 function cambiaMio(mo,co){mio=[mo,co];try{localStorage.setItem('miAuto',JSON.stringify(mio))}catch(e){}pintaMio();if(fase==='menu')aplicarAutos()}
-$('miCat').onchange=()=>cambiaMio(MODELOS.findIndex(m=>m.cat===+$('miCat').value),mio[1]);
+$('miCat').onchange=()=>cambiaMio(MODELOS.findIndex(m=>m&&m.cat===+$('miCat').value),mio[1]);
 $('miMod').onchange=()=>cambiaMio(+$('miMod').value,mio[1]);
 $('miColor').onchange=()=>cambiaMio(mio[0],+$('miColor').value);
 pintaMio();

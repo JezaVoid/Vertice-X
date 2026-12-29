@@ -5,6 +5,7 @@ const PINTURAS=['#e63946','#1d4ed8','#f77f00','#7b2cbf','#06a77d','#eeeeee','#ff
 // los rivales 9 y 10 tienen colores propios, que no se ofrecen a los jugadores
 const COLOR_RIVAL=[...PINTURAS,'#ff4fa3','#38bdf8'];
 const NOMBRE_PINTURA=['Rojo','Azul','Naranja','Morado','Verde','Blanco','Amarillo','Grafito'];
+// los huecos (,,) son autos retirados: así los demás conservan su número (récords, fantasmas, reto del día)
 const MODELOS=[
   {cat:0,nombre:'Ápex V23'},{cat:0,nombre:'Leyenda 88'},
   {cat:1,nombre:'Tsubame'},{cat:1,nombre:'Kuroki'},
@@ -13,16 +14,17 @@ const MODELOS=[
   {cat:4,nombre:'Turismo TC'},{cat:4,nombre:'Cronos 81'},
   {cat:5,nombre:'Glaciar'},{cat:5,nombre:'Colina'},
   // se agregan al final: los números anteriores no cambian (récords, fantasmas y reto del día)
-  {cat:3,nombre:'Reliquia'},{cat:3,nombre:'Nocturno'},{cat:4,nombre:'Civil TC'},{cat:0,nombre:'Zumbido Kart'},
-  {cat:1,nombre:'Colibrí'},{cat:1,nombre:'Relámpago Azul'},{cat:0,nombre:'Saeta'},{cat:5,nombre:'Cóndor'},
-  {cat:3,nombre:'Titán'},{cat:3,nombre:'Halcón'},{cat:2,nombre:'Bisonte'},{cat:3,nombre:'Escorpión'},
+  {cat:3,nombre:'Reliquia'},{cat:3,nombre:'Nocturno'},,{cat:0,nombre:'Zumbido Kart'},
+  {cat:1,nombre:'Colibrí'},,{cat:0,nombre:'Saeta'},{cat:5,nombre:'Cóndor'},
+  {cat:3,nombre:'Titán'},{cat:3,nombre:'Halcón'},,{cat:3,nombre:'Escorpión'},
   {cat:1,nombre:'Cometa'},{cat:4,nombre:'Lince'},
   {cat:3,nombre:'Furia'},{cat:6,nombre:'Tiburón Baja'},
-  {cat:1,nombre:'Kitsune'},{cat:1,nombre:'Shogun'},{cat:1,nombre:'Rotor'},{cat:3,nombre:'Ocaso 80'},{cat:2,nombre:'Mantarraya'},{cat:5,nombre:'Duna'},
-  {cat:3,nombre:'Iguana'},{cat:3,nombre:'Sombra'},{cat:3,nombre:'Orca'},{cat:3,nombre:'Avispa'},{cat:4,nombre:'Granate'},
-  {cat:4,nombre:'Chispa'},{cat:4,nombre:'Cajón'},{cat:5,nombre:'Burbuja'},{cat:3,nombre:'Trébol'},{cat:3,nombre:'Trueno'},{cat:3,nombre:'Ventisca'}];
+  {cat:1,nombre:'Kitsune'},,,{cat:3,nombre:'Ocaso 80'},{cat:2,nombre:'Mantarraya'},{cat:5,nombre:'Duna'},
+  ,,{cat:3,nombre:'Orca'},{cat:3,nombre:'Avispa'},,
+  {cat:4,nombre:'Chispa'},{cat:4,nombre:'Cajón'},{cat:5,nombre:'Burbuja'},{cat:3,nombre:'Trébol'},{cat:3,nombre:'Trueno'},,
+  {cat:2,nombre:'Oleaje'},{cat:6,nombre:'Yunque Monte'},{cat:4,nombre:'Prisma R'},{cat:2,nombre:'Centella'},{cat:3,nombre:'Bala'},{cat:1,nombre:'Tizón'}]; // 45 a 47: ver autos-nuevos.js
 // autos sin techo: se ve el casco del piloto
-const ABIERTOS=new Set([0,1,15,18]);
+const ABIERTOS=new Set([0,1,15,18,45]);
 const COMP=['#ff2b2b','#ffd60a','#f5f5f5'];
 const phong=(c,brillo=70)=>new THREE.MeshPhongMaterial({color:c,shininess:brillo,specular:'#777777',side:THREE.DoubleSide});
 const pieza=(g,m,x,y,z,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
@@ -62,13 +64,14 @@ function rotulo(texto,w,h,fondo,tinta,padre,x,y,z,rx,ry,rz=0){
   if(fondo){k.fillStyle=fondo;k.fillRect(0,0,c.width,c.height)}
   k.fillStyle=tinta;k.font='italic 800 '+Math.round(c.height*.82)+'px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(texto,c.width/2,c.height*.54,c.width*.94);
   const t=new THREE.CanvasTexture(c);t.anisotropy=8;
-  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,polygonOffset:true,polygonOffsetFactor:-2}));
-  p.position.set(x,y,z);p.rotation.order='YXZ';p.rotation.set(rx,ry,rz);padre.add(p);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,transparent:true,polygonOffset:true,polygonOffsetFactor:-2}));
+  p.userData.texto=texto;p.position.set(x,y,z);p.rotation.order='YXZ';p.rotation.set(rx,ry,rz);padre.add(p);
 }
 const gLlanta=new THREE.LatheGeometry([[.29,-.29],[.42,-.29],[.47,-.23],[.485,-.12],[.485,.12],[.47,.23],[.42,.29],[.29,.29]].map(p=>new THREE.Vector2(p[0],p[1])),18);
 const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.TorusGeometry(.412,.012,3,18),gDisco=new THREE.TorusGeometry(.19,.055,4,14);
 // llanta de carrera: menos lados
-const gLlantaL=new THREE.LatheGeometry(gLlanta.parameters.points,14),gFranjaL=new THREE.TorusGeometry(.412,.012,3,14);
+const gRinL=new THREE.CylinderGeometry(.3,.3,.5,12,1,true),gDiscoL=new THREE.TorusGeometry(.19,.055,3,10);
+const gLlantaL=new THREE.LatheGeometry(gLlanta.parameters.points,12),gFranjaL=new THREE.TorusGeometry(.412,.012,3,12);
 function monoplaza(color,dos,num){
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
   const P=phong(color,90),Q=phong(dos,90),l=lote();
@@ -94,7 +97,7 @@ function monoplaza(color,dos,num){
     l.pon(casco([[.55,.02,.28,.5,.6],[1.0,.02,.28,.7,.6]]),Q,s*.86,0,0);
     for(const z of [-1.3,1.8]){l.pon(new THREE.TorusGeometry(.56,.028,4,10,Math.PI*.42),mCarbono,s*1.15,.485,z,0,-Math.PI/2,Math.PI*.28);
       barra(l,mCarbono,[s*1.15,1.045,z],[s*.8,1.04,z],.022);barra(l,mCarbono,[s*.8,1.04,z],[s*.5,.6,z],.022)}
-    for(let k=0;k<3;k++)l.pon(cubito(.03,.1,.34),Q,s*(.35+k*.14),.67-k*.012,-.75,0,s*.16,0)}
+    for(let k=0;k<(window.AUTO_LIGERO?0:3);k++)l.pon(cubito(.03,.1,.34),Q,s*(.35+k*.14),.67-k*.012,-.75,0,s*.16,0)}
   // halo y suspensión
   l.pon(new THREE.TorusGeometry(.4,.045,7,20,Math.PI),mNegro,0,.93,.28,Math.PI/2);
   barra(l,mNegro,[0,.74,1.05],[0,.95,.68],.045);for(const s of [-1,1])barra(l,mNegro,[s*.4,.93,.28],[s*.38,.72,-.2],.045);
@@ -125,7 +128,7 @@ function monoplaza(color,dos,num){
   lc.pon(new THREE.SphereGeometry(.23,20,16),Q,0,0,0,0,0,0,1,1,1.08);
   lc.pon(new THREE.SphereGeometry(.236,20,6,Math.PI*.14,Math.PI*.72,Math.PI*.36,Math.PI*.2),mVisor,0,0,0,0,0,0,1,1,1.09);
   lc.pon(new THREE.TorusGeometry(.228,.022,6,28),P,0,.07,0,Math.PI/2,0,0,1,1.08,1);
-  lc.pon(cubito(.05,.02,.3),P,0,.228,-.02);lc.pon(cubito(.16,.07,.06),P,0,-.15,.2);lc.crea(yelmo);
+  if(!window.AUTO_LIGERO){lc.pon(cubito(.05,.02,.3),P,0,.228,-.02);lc.pon(cubito(.16,.07,.06),P,0,-.15,.2);}lc.crea(yelmo);
   // números y patrocinadores
   rotulo(String(num),.3,.34,'#f4f4f4','#111318',c,0,.695,2.3,-Math.PI/2+.1,Math.PI);
   for(const s of [-1,1]){rotulo(String(num),.36,.3,'#f4f4f4','#111318',c,s*.93,.47,-.5,0,s*Math.PI/2);rotulo(s<0?'NOVA':'KRONO',.66,.17,null,color==='#eeeeee'?'#111318':'#ffffff',c,s*.935,.46,.2,0,s*Math.PI/2)}
@@ -138,15 +141,15 @@ function ponerRuedas(g,P,aro){
     const eje=new THREE.Group(),r=new THREE.Group();eje.position.set(x,.485,z);eje.add(r);g.add(eje);
     const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,n=lig?14:18;
     const t=pieza(lig?gLlantaL:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
-    w.pon(new THREE.TorusGeometry(.298,.016,3,n),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(gRin,aro,0,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.CircleGeometry(.3,n),mCarbono,s*.2,0,0,0,s*Math.PI/2);
+    if(!lig)w.pon(new THREE.TorusGeometry(.298,.016,3,n),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(lig?gRinL:gRin,aro,0,0,0,0,0,Math.PI/2);
+    w.pon(new THREE.CircleGeometry(.3,lig?10:n),mCarbono,s*.2,0,0,0,s*Math.PI/2);
     for(let k=0;k<6;k++){const a=k*Math.PI/3;w.pon(cubito(.03,.29,.055),aro,s*.25,Math.cos(a)*.15,Math.sin(a)*.15,a)}
     w.pon(new THREE.CylinderGeometry(.07,.07,.1,8),P,s*.27,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.TorusGeometry(.295,.018,lig?3:4,lig?16:20),aro,s*.262,0,0,0,Math.PI/2);
+    w.pon(new THREE.TorusGeometry(.295,.018,lig?3:4,lig?22:20),aro,s*(lig?.29*ancho+.006:.262),0,0,0,Math.PI/2);
     for(let k=0;k<(lig?0:5);k++){const a=k*Math.PI*2/5;w.pon(cubito(.03,.035,.035),aro,s*.3,Math.cos(a)*.1,Math.sin(a)*.1,a)}
     w.crea(r);
     const fx=s*.29*ancho+s*.004;
-    pieza(lig?gFranjaL:gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
+    pieza(lig?gFranjaL:gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(lig?gDiscoL:gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
     ruedas.push({eje,r,delantera:z>0});
   }
   return{ruedas,goma,disco,franjas};
@@ -217,7 +220,9 @@ function cerrado(id,color,dos,num){
       f.moveTo(-pr,.3);f.lineTo(pr,.3);f.lineTo(pr,ry);f.absarc(0,ry,pr,0,Math.PI,false);
       const geo=new THREE.ShapeGeometry(f,4);for(const s of [-1,1])l.pon(geo,mFondo,s*.8,0,w,0,Math.PI/2)}}
   l.pon(cuerpo.alto,P);if(cuerpo.bajo){l.pon(cuerpo.bajo,d.bicolor===2?Q:d.bicolor?mCarbono:P);l.pon(cubito(1.45,.34,3.5),mNegro,0,.56,.2)} // el fondo no se ve a través
-  if(!d.sinTecho)l.pon(casco(d.cab),mCristal);
+  if(d.domo){const esfera=(r,filas,ang,mt)=>l.pon(new THREE.SphereGeometry(r,12,filas,0,Math.PI*2,0,ang),mt,0,1.0,-.15,0,0,0,.98,.9,1.38);
+    esfera(1,5,Math.PI/2,mCristal);esfera(1.012,3,Math.PI*.3,P);for(const s of [-1,1])for(const z of RUEDA_Z)l.pon(new THREE.TorusGeometry(.66,.09,3,7,Math.PI),P,s*1.17,.49,z,0,Math.PI/2,0,1,1,2)}
+  else if(!d.sinTecho)l.pon(casco(d.cab),mCristal);
   else{const[,,v,base]=d.cab,[h0,h1,hy,hw]=d.techo,hz=(h0+h1)/2,piso=altoEn(-.2)+.03;
     for(const s of [-1,1]){barra(l,mRin,[s*.82,altoEn(base[0]),base[0]],[s*.72,v[3],v[0]],.035);barra(l,mCarbono,[s*hw,altoEn(hz)-.05,hz],[s*hw,hy,hz],.055);
       l.pon(cubito(.46,.06,.7),mNegro,s*.38,piso,-.2);l.pon(cubito(.4,.42,.12),mNegro,s*.38,piso+.2,-.58,-.2)}
@@ -231,9 +236,9 @@ function cerrado(id,color,dos,num){
   const dy=d.nuevo?Math.max(-.16,Math.min(0,Math.min(...[-.75,-.4,0,.4,.75,1.05].map(altoEn))-.8)):0;
   if(d.nuevo)d.cab=d.cab.map(([z,w,a,b,t])=>[z,w,Math.min(a,altoEn(z)-.05),b,t]); // el cristal entra en la carrocería, sin rendija
   const pegado=(y,z,x,m=.012,alto=0,largo=0)=>{let w=0;for(const i of [-1,-.5,0,.5,1])for(const k of [-1,0,1])w=Math.max(w,ladoDe(chapa,1,y+k*alto,z+i*largo,0));return w?Math.min(d.nuevo?9:x,w+m):x}; // las nuevas son más anchas que los topes de siempre
-  const[t0,t1,ty,tw]=d.techo;if(d.sinTecho);else if(d.nuevo)l.pon(casco([[t0,tw+.03,ty-.07,ty+.01,.82],[(t0+t1)/2,tw+.04,ty-.05,ty+.04,.82],[t1,tw,ty-.08,ty+.005,.82]]),P);
+  const[t0,t1,ty,tw]=d.techo;if(d.sinTecho||d.domo);else if(d.nuevo)l.pon(casco([[t0,tw+.03,ty-.07,ty+.01,.82],[(t0+t1)/2,tw+.04,ty-.05,ty+.04,.82],[t1,tw,ty-.08,ty+.005,.82]]),P);
   else l.pon(cubito(tw*2,.07,t1-t0),d.dos_tonos?mCarbono:P,0,ty,(t0+t1)/2);
-  for(const s of [-1,1]){if(!d.sinTecho)l.pon(cubito(.07,.5,.09),d.dos_tonos?mCarbono:P,s*tw,ty-.31,(t0+t1)/2-.1); // queda bajo el techo, sin asomar
+  for(const s of [-1,1]){if(!d.sinTecho&&!d.domo)l.pon(cubito(.07,.5,.09),d.dos_tonos?mCarbono:P,s*tw,ty-.31,(t0+t1)/2-.1); // queda bajo el techo, sin asomar
     l.pon(cubito(.24,.13,.16),P,s*(d.nuevo?1.2:1.02),d.nuevo?1.08:1.0,d.cab[3][0]-.25);
     l.pon(cubito(.19,.085,.012),mVisor,s*(d.nuevo?1.2:1.02),d.nuevo?1.08:1.0,d.cab[3][0]-.336); // espejo
     if(d.nuevo){const zm=d.cab[3][0]-.25;let y=1.0,w=0;for(;y>.55&&!(w=ladoDe(chapa,1,y,zm,0));y-=.08);barra(l,mNegro,[s*Math.min(.9,Math.max(0,w-.05)),y,zm],[s*1.14,1.07,zm],.03)}else
@@ -279,13 +284,17 @@ function cerrado(id,color,dos,num){
   if(d.lateral)for(const s of [-1,1])l.pon(cubito(.03,.12,d.nuevo?1.7:3.2),Q,s*pegado(.66+dy,.2,1.06,.012,.06,.85),.66+dy,.2);
   if(d.toma){l.pon(cubito(.6,.16,.8),P,0,altoEn(1.6)+.07,1.6);l.pon(cubito(.5,.1,.02),mNegro,0,altoEn(2.0)+.09,2.01)}
   if(d.tomas)for(const s of [-1,1]){l.pon(cubito(.05,.3,.7),mNegro,s*pegado(.6+dy,-.45,1.03,.005,.12,.3),.6+dy,-.45);l.pon(cubito(.5,.02,.5),mCarbono,s*.3,altoEn(-1.6)+.02,-1.6)}
+  if(d.lomo){const z0=cola[0]+.04,y0=cola[3]-.05;l.pon(casco([[z0,1.0,y0,y0+.14,.96],[t0+.05,tw+.06,ty-.45,ty+.015,.95]]),P); // lomo pintado hasta la cola
+    const m=Math.atan((ty-y0-.1)/(t0+.05-z0)),largo=(t0-z0)*.62,zm=(z0+t0)/2,ym=(y0+.14+ty+.015)/2+.012;
+    l.pon(cubito(.8,.02,largo),mVisor,0,ym,zm,-m);for(const x of [-.56,.56])l.pon(cubito(.14,.02,largo*1.45),Q,x,ym,zm,-m)}
+  if(d.bocas)for(const s of [-1,1]){l.pon(cubito(.3,.34,.8),P,s*1.24,.66,-.35);l.pon(cubito(.24,.26,.03),mNegro,s*1.25,.66,.06)}
   if(d.toma_techo){l.pon(cubito(.42,.14,.5),P,0,ty+.09,(t0+t1)/2+.15);l.pon(cubito(.32,.08,.02),mNegro,0,ty+.1,(t0+t1)/2+.41)}
   if(d.focos){l.pon(cubito(1.3,.05,.05),mCarbono,0,altoEn(2.9)+.02,3.05);for(const x of [-.48,-.16,.16,.48]){l.pon(new THREE.CylinderGeometry(.13,.13,.12,12),mCarbono,x,altoEn(2.9)+.14,3.02,Math.PI/2);l.pon(new THREE.CylinderGeometry(.1,.1,.02,12),mFaro,x,altoEn(2.9)+.14,3.09,Math.PI/2)}}
-  if(d.focosTecho){l.pon(cubito(1.25,.05,.05),mCarbono,0,ty+.1,t1-.05);for(const x of [-.5,.5])l.pon(cubito(.06,.12,.06),mCarbono,x,ty+.06,t1-.05);for(const x of [-.48,-.16,.16,.48]){l.pon(new THREE.CylinderGeometry(.14,.14,.12,12),mCarbono,x,ty+.22,t1-.03,Math.PI/2);l.pon(new THREE.CylinderGeometry(.11,.11,.02,12),mFaro,x,ty+.22,t1+.04,Math.PI/2)}}
+  if(d.focosTecho){const xs=d.dosFocos?[-.4,.4]:[-.48,-.16,.16,.48];l.pon(cubito(1.25,.05,.05),mCarbono,0,ty+.1,t1-.05);for(const x of [-.5,.5])l.pon(cubito(.06,.12,.06),mCarbono,x,ty+.06,t1-.05);for(const x of xs){l.pon(new THREE.CylinderGeometry(.14,.14,.12,12),mCarbono,x,ty+.22,t1-.03,Math.PI/2);l.pon(new THREE.CylinderGeometry(.11,.11,.02,12),mFaro,x,ty+.22,t1+.04,Math.PI/2)}}
   if(d.barro&&d.nuevo)for(const s of [-1,1])l.pon(cubito(.42,.46,.04),Q,s*.98,.42,Math.max(-1.95,cola[0]+.03));
   else if(d.barro)for(const s of [-1,1])for(const z of [-1.98,1.12]){l.pon(cubito(.42,.46,.04),Q,s*1.2,.42,z);barra(l,mCarbono,[s*.25,.55,Math.max(z,cola[0]+.08)],[s*1.1,.6,z],.03)}
   if(d.nuevo){
-    if(!d.sinTecho){ // marco de las ventanas
+    if(!d.sinTecho&&!d.domo){ // marco de las ventanas
       const[a,b,f,e]=d.cab;for(const s of [-1,1]){const p=q=>[s*q[1]*(.1+.7*q[4]),q[3]*.95+q[2]*.05+.004,q[0]];
         barra(l,P,p(a),p(b),.04);barra(l,P,p(f),p(e),.045);barra(l,mNegro,[s*b[1]*.99,(b[2]+b[3])/2,b[0]],[s*f[1]*.99,(f[2]+f[3])/2,f[0]],.022)}}
     if(d.branquias)for(const s of [-1,1])for(let k=0;k<4;k++)l.pon(cubito(.03,.035,.8-k*.08),mNegro,s*pegado(.52+k*.08+dy,-.3,1.14,.012,.02,.35),.52+k*.08+dy,-.3);
@@ -390,20 +399,14 @@ Object.assign(CARROCERIAS,{
   12:perfil([[-2.0,.72,.42,.92],[-.9,.8,.38,.96],[.4,.66,.38,.9],[2.6,.5,.4,.84],[3.1,.46,.42,.78]],[[-1.6,.62,.92,1.2],[-1.2,.66,.92,1.6],[-.35,.66,.9,1.6],[-.1,.62,.88,1.1]],[-1.2,-.35,1.64,.56],{redondos:true,faros:'redondos',aleron:'',parrilla:true}),
   // Nocturno: prototipo muy bajo con la cabina en burbuja adelantada
   13:perfil([[-2.3,1.08,.26,.78],[-1.0,1.12,.24,.84],[.4,1.0,.24,.62],[2.0,1.1,.24,.66],[3.3,.9,.24,.36]],[[-.6,.4,.7,.78],[.2,.52,.66,1.1],[1.0,.5,.62,1.06],[1.8,.36,.6,.62]],[.3,.9,1.12,.34],{faros:'finos',aleron:'cisne',splitter:true,tomas:true,lateral:true}),
-  // Civil: sedán de turismo de tres volúmenes
-  14:perfil([[-2.2,.94,.36,.96],[-1.3,1.02,.32,1.0],[1.0,1.02,.32,.92],[2.4,.98,.32,.8],[3.1,.9,.36,.66]],[[-1.2,.86,.96,1.04],[-.7,.84,.94,1.46],[.4,.84,.9,1.46],[1.3,.84,.88,.94]],[-.66,.36,1.48,.66],{redondos:true,faros:'rectos',aleron:'labio',franjas:true}),
   // Colibrí: cupé corto y ligero
   16:perfil([[-1.85,.9,.36,.94],[-1.0,.98,.32,.92],[.8,.96,.3,.82],[2.1,1.0,.3,.72],[2.95,.82,.34,.56]],[[-1.55,.76,.92,1.02],[-.8,.8,.9,1.42],[.1,.8,.86,1.4],[1.05,.8,.82,.88]],[-.75,.06,1.44,.6],{faros:'rectos',aleron:'techo',dos_tonos:true,lateral:true}),
-  // Relámpago Azul: deportivo de calle ancho con alerón alto
-  17:perfil([[-2.05,1.02,.34,1.0],[-1.2,1.1,.3,.98],[.6,1.02,.3,.9],[2.2,1.08,.3,.84],[3.15,.94,.3,.62]],[[-1.45,.84,.98,1.04],[-.6,.84,.94,1.4],[.3,.84,.9,1.4],[1.15,.84,.86,.92]],[-.55,.25,1.43,.62],{faros:'finos',aleron:'gt',splitter:true,toma:true,oscuro:true}),
   // Cóndor: compacto de rally, corto y alto
   19:perfil([[-1.75,1.02,.46,1.12],[-1.1,1.14,.42,1.1],[.9,1.08,.42,1.0],[2.2,1.1,.42,.9],[2.85,.94,.46,.72]],[[-1.72,.88,1.08,1.4],[-1.3,.86,1.08,1.66],[0,.86,1.02,1.66],[1.0,.86,.96,1.04]],[-1.25,-.02,1.7,.68],{faros:'redondos',aleron:'techo',focosTecho:true,barro:true,lateral:true,zocalo:true,oro:true}),
   // Titán: prototipo de resistencia, cola larga y redondeada
   20:perfil([[-2.6,.86,.34,.62],[-1.4,1.1,.28,.96],[0,.98,.28,.72],[1.6,1.1,.28,.86],[3.0,.72,.3,.46]],[[-1.2,.46,.8,.96],[-.3,.56,.74,1.16],[.5,.54,.7,1.12],[1.15,.44,.68,.74]],[-.2,.35,1.18,.4],{redondos:true,faros:'redondos',aleron:'labio',franjas:true,tomas:true}),
   // Halcón: deportivo de pista con la cola alta
   21:perfil([[-2.1,1.08,.34,1.06],[-1.2,1.14,.3,1.02],[.2,.98,.3,.82],[1.9,1.04,.3,.74],[3.2,.86,.3,.5]],[[-1.1,.74,.96,1.06],[-.35,.78,.86,1.34],[.45,.76,.82,1.32],[1.35,.74,.76,.82]],[-.3,.4,1.36,.54],{faros:'finos',aleron:'cisne',splitter:true,toma:false,franja:true,oscuro:true}),
-  // Bisonte: largo, ancho y cuadrado
-  22:perfil([[-2.3,1.08,.36,1.02],[-1.2,1.12,.32,1.04],[.8,1.1,.32,.98],[2.6,1.1,.32,.96],[3.35,1.04,.34,.9]],[[-1.55,.9,1.0,1.1],[-.85,.88,1.0,1.38],[-.1,.88,.96,1.38],[.45,.9,.96,1.02]],[-.8,-.14,1.4,.68],{redondos:true,faros:'redondos',aleron:'cola',toma:true,franja:true,parrilla:true}),
   // Escorpión: cuña muy baja con tomas laterales
   23:perfil([[-2.0,1.14,.3,.98],[-1.0,1.16,.26,.9],[.4,1.04,.26,.7],[2.0,1.06,.26,.58],[3.3,.72,.26,.36]],[[-.9,.72,.86,.94],[-.2,.72,.74,1.14],[.55,.7,.68,1.12],[1.9,.66,.6,.62]],[-.15,.5,1.16,.46],{faros:'finos',aleron:'fino',tomas:true,splitter:true,oscuro:true}),
   // Cometa: perfil de gota, futurista
@@ -437,10 +440,6 @@ Object.assign(CARROCERIAS,{
   10:nueva([[-2.05,1.08,.4,1.04],[-1.3,1.12,.38,1.04],[.6,1.04,.38,.96],[1.8,1.1,.38,.94],[3.15,.96,.4,.72]],[[-1.35,.86,1.02,1.08],[-.85,.9,1.0,1.5],[.25,.9,.96,1.5],[1.0,.88,.92,1.0]],[-.83,.23,1.52,.66],{faros:'rasgados',aleron:'gt',toma:true,barro:true,niebla:true,oro:true,rotulo:'KRONO'}),
   // Kitsune: cupé curvo con alerón grande
   28:nueva([[-2.1,1.06,.32,1.06],[-1.2,1.18,.3,1.14],[.4,.98,.3,.92],[1.9,1.12,.3,.92],[3.2,.82,.32,.54]],[[-1.85,.76,1.04,1.08],[-.8,.84,1.02,1.54],[.0,.84,.94,1.52],[1.15,.8,.86,.92]],[-.75,-.02,1.56,.56],{faros:'finos',aleron:'gt',splitter:true,lateral:true,parrilla:true,raya:true,rotulo:'TORQUE'}),
-  // Shogun: cupé ancho, calaveras redondas, alerón alto
-  29:nueva([[-2.15,1.12,.32,1.02],[-1.2,1.14,.28,1.02],[.6,1.08,.28,.94],[2.0,1.12,.28,.9],[3.2,1.02,.3,.72]],[[-1.4,.86,1.0,1.06],[-.85,.9,.98,1.46],[.2,.9,.94,1.46],[1.15,.88,.88,.94]],[-.83,.18,1.48,.66],{faros:'rectos',aleron:'gt',splitter:true,parrilla:true,redondas:true,rotulo:'NOVA'}),
-  // Rotor: cupé redondeado con faros escamoteables
-  30:nueva([[-2.05,1.04,.32,.9],[-1.2,1.12,.28,.98],[.5,1.0,.28,.84],[1.8,1.08,.28,.86],[3.2,.82,.3,.5]],[[-1.55,.78,.9,.96],[-.6,.86,.9,1.36],[.2,.86,.86,1.36],[1.2,.8,.8,.86]],[-.58,.18,1.38,.6],{faros:'escamoteables',aleron:'labio',splitter:true,redondas:true}),
   // Ocaso 80: cuña muy angular de rines dorados
   31:nueva([[-2.1,1.2,.3,1.1],[-1.1,1.2,.28,1.06],[.6,1.04,.28,.82],[2.0,1.12,.28,.6],[3.4,1.06,.3,.38]],[[-.95,.78,1.02,1.08],[-.3,.82,.92,1.32],[.3,.82,.84,1.32],[1.5,.8,.72,.76]],[-.28,.28,1.34,.58],{faros:'escamoteables',aleron:'gt',splitter:true,branquias:true,oro:true}),
   // Mantarraya: nariz larga, salpicaderas marcadas, escapes laterales
@@ -449,17 +448,10 @@ Object.assign(CARROCERIAS,{
   33:nueva([[-1.5,1.14,.42,1.12],[-.9,1.18,.38,1.1],[.6,.98,.36,.86],[1.8,1.1,.36,.82],[2.8,.86,.4,.52]],[[-.95,.96,1.08,1.14],[-.55,1.02,1.0,1.52],[.25,1.02,.9,1.52],[1.2,.78,.82,.88]],[-.53,.23,1.54,.72],{faros:'escamoteables',aleron:'labio',barro:true,niebla:true,banda:true,oro:true,rotulo:'AEROLUZ'})
 });
 Object.assign(CARROCERIAS,{
-  // Iguana: motor central, nariz corta, cabina adelantada y lomo alto atrás
-  34:nueva([[-2.05,1.08,.34,1.12],[-1.2,1.18,.3,1.18],[.3,.94,.3,.86],[1.9,1.1,.3,.82],[2.85,.78,.32,.6]],[[-1.0,.66,1.14,1.18],[-.2,.8,.94,1.46],[.6,.8,.9,1.42],[1.65,.74,.8,.86]],[-.17,.57,1.47,.52],{faros:'finos',aleron:'',splitter:true,tomas:true,zocalo:true}),
-  // Sombra: cuña larga y ancha, alerón grande y branquias
-  35:nueva([[-2.1,1.14,.3,1.02],[-1.2,1.18,.28,1.06],[.4,1.02,.28,.84],[2.0,1.14,.28,.82],[3.4,.96,.28,.46]],[[-1.55,.72,1.0,1.06],[-.7,.82,.94,1.34],[.1,.82,.9,1.34],[1.4,.78,.82,.88]],[-.67,.07,1.36,.56],{faros:'barra',aleron:'gt',splitter:true,branquias:true,toma_techo:true}),
   // Orca: auto de pista, frente ancho, cofre negro y alerón elevado
   36:nueva([[-2.3,1.18,.32,.9],[-1.3,1.2,.3,1.02],[.3,.94,.3,.82],[1.8,1.2,.3,.96],[3.1,1.18,.28,.62]],[[-1.3,.6,.96,1.02],[-.55,.72,.92,1.46],[.3,.72,.9,1.46],[1.2,.7,.84,.9]],[-.52,.27,1.48,.46],{faros:'cuadrados',aleron:'cisne',splitter:true,capo:true,tomas:true}),
   // Avispa: corto y redondo, tipo targa
   37:nueva([[-1.8,.9,.36,.96],[-1.2,1.06,.3,1.06],[.4,.96,.3,.92],[1.8,1.06,.3,.92],[2.7,.78,.36,.72]],[[-1.1,.74,1.02,1.08],[-.65,.82,.98,1.54],[.2,.82,.96,1.54],[.95,.76,.9,.98]],[-.6,.14,1.56,.56],{faros:'redondos',aleron:'',dos_tonos:true}),
-  // Granate: cupé de calle, alto, con cajuela y frente vertical
-  38:nueva([[-2.45,1.0,.36,1.12],[-1.2,1.08,.32,1.14],[.6,1.04,.32,1.04],[1.9,1.08,.32,1.0],[3.15,1.04,.34,.9]],[[-1.35,.86,1.1,1.16],[-1.0,.9,1.06,1.68],[.35,.9,1.04,1.68],[1.0,.88,.98,1.04]],[-.98,.33,1.7,.7],{faros:'dobles',aleron:'labio',parrilla:true,zocalo:true})
-  ,
   // Chispa: compacto corto y alto con alerón
   39:nueva([[-1.75,1.02,.36,1.12],[-1.1,1.1,.32,1.12],[.6,1.02,.3,1.0],[1.9,1.08,.3,.94],[2.55,.84,.36,.72]],[[-1.65,.84,1.08,1.14],[-1.4,.9,1.04,1.74],[.1,.9,1.0,1.72],[1.05,.86,.94,1.02]],[-1.38,.08,1.76,.62],{faros:'redondos',aleron:'gt',splitter:true,parrilla:true}),
   // Cajón: sedán de líneas rectas
@@ -469,9 +461,28 @@ Object.assign(CARROCERIAS,{
   // Trébol: descapotable clásico de nariz larga y redonda
   42:nueva([[-2.15,.76,.42,.8],[-1.3,1.04,.32,1.04],[-.3,.82,.3,.84],[1.8,1.02,.32,1.0],[3.15,.56,.4,.68]],[[-.9,.7,.86,.9],[-.5,.74,.82,1.3],[.35,.74,.82,1.34],[.75,.72,.82,.9]],[-.82,-.68,1.36,.5],{faros:'redondos',aleron:'',parrilla:true,sinTecho:true}),
   // Trueno: cupé clásico curvo con dos franjas
-  43:nueva([[-2.0,.84,.4,.92],[-1.3,1.12,.32,1.12],[-.2,.86,.3,.9],[1.8,1.04,.32,.92],[3.35,.56,.38,.54]],[[-1.75,.62,.98,1.02],[-.85,.74,.92,1.46],[-.15,.74,.86,1.44],[.65,.7,.84,.92]],[-.82,-.17,1.48,.5],{faros:'redondos',aleron:'',franjas:true}),
-  // Ventisca: sin techo, cuña baja con arco antivuelco
-  44:nueva([[-2.05,1.12,.32,1.02],[-1.2,1.18,.28,1.06],[.4,.94,.28,.72],[1.8,1.14,.28,.82],[3.2,.88,.3,.46]],[[-1.0,.8,.86,.94],[-.6,.84,.82,1.2],[.55,.82,.74,1.1],[1.15,.8,.72,.8]],[-.95,-.8,1.34,.66],{faros:'barra',aleron:'',splitter:true,tomas:true,sinTecho:true})
+  43:nueva([[-2.0,.84,.4,.92],[-1.3,1.12,.32,1.12],[-.2,.86,.3,.9],[1.8,1.04,.32,.92],[3.35,.56,.38,.54]],[[-1.75,.62,.98,1.02],[-.85,.74,.92,1.46],[-.15,.74,.86,1.44],[.65,.7,.84,.92]],[-.82,-.17,1.48,.5],{faros:'redondos',aleron:'',franjas:true})
+});
+// rediseño: nueve autos que se parecían a otros, con silueta propia
+Object.assign(CARROCERIAS,{
+  // Lince: sedán de tres volúmenes, cajuela larga y plana
+  25:nueva([[-2.45,1.08,.34,1.16],[-1.2,1.1,.3,1.16],[.7,1.04,.3,1.0],[2.2,1.08,.3,.9],[3.15,1.02,.32,.8]],[[-1.0,.88,1.12,1.18],[-.6,.86,1.08,1.68],[.45,.86,1.02,1.68],[1.15,.86,.96,1.04]],[-.58,.43,1.7,.66],{faros:'dobles',aleron:'',splitter:true,parrilla:true,lateral:true}),
+  // Kitsune: dos puertas corto, cola levantada en pico
+  28:nueva([[-1.7,1.14,.42,1.34],[-1.15,1.16,.3,1.08],[.4,.98,.3,.9],[1.9,1.1,.3,.86],[2.75,.82,.34,.56]],[[-1.05,.74,1.06,1.1],[-.4,.8,1.0,1.52],[.2,.8,.94,1.5],[1.1,.78,.86,.92]],[-.38,.18,1.53,.54],{faros:'finos',aleron:'labio',splitter:true,raya:true,rotulo:'TORQUE'}),
+  // Glaciar: compacto de rally alto y cuadrado, cola recta
+  10:nueva([[-1.75,1.12,.5,1.3],[-1.2,1.14,.46,1.28],[.8,1.1,.46,1.2],[2.2,1.1,.46,1.14],[2.8,1.06,.5,1.02]],[[-1.74,1.0,1.26,1.9],[-1.6,1.02,1.24,1.98],[.55,1.02,1.18,1.98],[1.05,.98,1.14,1.2]],[-1.58,.52,2.0,.84],{faros:'cuadrados',aleron:'no',focosTecho:true,dosFocos:true,barro:true,oro:true,parrilla:true,rotulo:'KRONO'}),
+  // Cronos 81: todo en ángulo recto, frente alto y plano, cabina chica
+  9:nueva([[-2.15,1.16,.34,1.14],[-1.2,1.16,.3,1.14],[.8,1.16,.3,1.04],[2.2,1.16,.3,1.04],[3.2,1.16,.32,1.04]],[[-.92,.96,1.1,1.14],[-.88,.98,1.1,1.5],[.42,.98,1.04,1.5],[.62,.96,1.0,1.06]],[-.86,.4,1.52,.86],{faros:'barra',aleron:'',lateral:true,parrilla:true}),
+  // Furia: muy bajo, cola muy ancha y tomas grandes
+  26:nueva([[-2.1,1.34,.26,.9],[-1.2,1.36,.22,.96],[.5,.94,.22,.64],[2.1,.98,.22,.54],[3.35,.78,.24,.34]],[[-1.0,.66,.9,.94],[-.35,.72,.74,1.14],[.35,.72,.66,1.12],[1.55,.66,.6,.64]],[-.33,.33,1.16,.48],{faros:'finos',aleron:'',splitter:true,bocas:true,rotulo:'AEROLUZ'}),
+  // Espectro 67: cofre largo, cabina atrás y lomo pintado en una línea hasta la cola
+  5:nueva([[-2.3,1.16,.36,1.22],[-1.3,1.18,.3,1.14],[.3,.98,.3,.9],[1.8,1.08,.3,.9],[3.35,1.06,.32,.84]],[[-1.6,.86,1.1,1.2],[-.55,.88,.98,1.62],[.15,.88,.94,1.6],[.85,.86,.9,.96]],[-.55,.12,1.61,.64],{faros:'rectos',aleron:'cola',franjas:true,lomo:true}),
+  // Cajón: vagoneta cuadrada
+  40:nueva([[-2.35,1.12,.34,1.08],[-1.2,1.12,.3,1.08],[.6,1.12,.3,1.04],[2.0,1.12,.3,1.02],[3.05,1.12,.32,.98]],[[-2.33,.98,1.06,1.68],[-2.25,.98,1.06,1.72],[.45,.98,1.04,1.72],[1.0,.94,1.02,1.08]],[-2.22,.42,1.74,.84],{faros:'dobles',aleron:'no'}),
+  // Colina: hatchback de rally, portón inclinado y alerón en el techo
+  11:nueva([[-1.7,1.14,.42,1.1],[-1.15,1.18,.4,1.08],[.4,1.02,.4,.94],[1.9,1.12,.4,.9],[2.95,.92,.44,.66]],[[-1.68,.86,1.06,1.14],[-.95,.9,1.02,1.62],[0,.9,.96,1.6],[1.15,.84,.9,.96]],[-.92,0,1.63,.66],{faros:'redondos',aleron:'techo',barro:true,oro:true,banda:true,rotulo:'NOVA'}),
+  // Burbuja: chiquito, cabina de domo y salpicaderas redondas
+  41:nueva([[-1.6,.7,.5,.86],[-1.15,1.12,.34,1.16],[.2,1.06,.3,1.06],[1.6,1.12,.34,1.0],[2.4,.62,.5,.66]],[[-1.3,.7,1.0,1.2],[-.7,.82,1.0,1.8],[.3,.82,.96,1.8],[1.15,.66,.9,.96]],[-.6,.2,1.93,.4],{faros:'redondos',aleron:'no',dos_tonos:true,domo:true})
 });
 // todos comparten el acabado nuevo, menos Reliquia, que lleva las ruedas al aire
 for(const k in CARROCERIAS)if(k!=='12')CARROCERIAS[k].nuevo=true;
@@ -520,6 +531,6 @@ function abierto(g,c,P,Q,color,dos,num,alaD,alaT,sube){
 // crea el modelo 3D de un auto del catálogo
 function carroceria(modelo,color,num=7,segundo){
   const dos=segundo||'#e1261c'; // sin secundario elegido, el rojo de siempre
-  const a=modelo===0?monoplaza(color,dos,num):modelo===1?retro(color,dos,num):modelo===15?kart(color,dos,num):modelo===18?saeta(color,dos,num):cerrado(modelo,color,dos,num);
+  const a=CARROCERIAS[modelo]&&CARROCERIAS[modelo].propio?CARROCERIAS[modelo].propio(color,segundo,num):modelo===0?monoplaza(color,dos,num):modelo===1?retro(color,dos,num):modelo===15?kart(color,dos,num):modelo===18?saeta(color,dos,num):cerrado(modelo,color,dos,num);
   a.color=color;return a;
 }

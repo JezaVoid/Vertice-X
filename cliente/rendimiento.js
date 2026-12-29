@@ -46,7 +46,7 @@ function recorta(p){
   // la niebla llega justo hasta donde se dibuja: lo lejano aparece poco a poco, no de golpe
   const lejos=Math.min(nieblaLejos,window.topeNiebla||Infinity,[400,520,700][q]*ligero);S.fog.far=lejos;
   for(const e of lejanos){const d=p.distanceTo(e.c)-e.r,v=e.o.userData.lejos;const h=e.o.userData.hasta; // brazos y banderas del público: solo de cerca y nunca con 3 o 4 pantallas
-    e.o.visible=d<lejos&&(!e.menor||q>0&&d<adorno)&&(!h||q>0&&nJug<3&&d<h);if(v){const L=nivelLejos(e.o.userData.corte?.[nJug>2?1:0]??70,d),mt=e.o.userData.materiales;e.o.geometry=nJug>1&&e.o.userData.dividida||v[L];if(mt)e.o.material=mt[L]}
+    e.o.visible=d<lejos&&!(nJug>2&&d>e.o.userData.cerca)&&(!e.menor||q>0&&d<adorno)&&(!h||q>0&&nJug<3&&d<h);if(v){const L=nivelLejos(e.o.userData.corte?.[nJug>2?1:0]??70,d),mt=e.o.userData.materiales;e.o.geometry=nJug>1&&e.o.userData.dividida||v[L];if(mt)e.o.material=mt[L]}
     if(e.o.userData.n)e.o.count=nJug>1?Math.round(e.o.userData.n*e.o.userData.queda):e.o.userData.n}
 }
 // autos lejanos: sin las piezas pequeñas
@@ -67,6 +67,20 @@ const TRAMOS=32,cintas=[];
   S.traverse(o=>{const g=o.geometry,m=o.material;
     if(!o.isMesh||o.isInstancedMesh||fuera.has(o)||o===suelo||o.parent===suelo||!o.frustumCulled||o.renderOrder<0||Array.isArray(m)||m.fog===false||!g.index||g.groups.length>1||veces.get(g)>1||!o.matrixWorld.equals(unidad))return;
     g.computeBoundingBox();const t=g.boundingBox.getSize(v);if(Math.max(t.x,t.z)>70)largos.push(o)});
+  // tiras iguales (pianos, líneas, alambres, muros de ambos lados) van en un solo dibujo
+  const iguales=new Map();
+  for(const o of largos){const m=o.material,g=o.geometry,
+    k=[m.type,m.map?m.uuid:[m.color.getHex(),m.emissive&&m.emissive.getHex(),m.opacity,m.transparent,m.vertexColors,m.polygonOffset,m.flatShading].join(),m.side,o.renderOrder,o.castShadow,o.receiveShadow,Object.keys(g.attributes).sort().join()].join();
+    (iguales.get(k)||iguales.set(k,[]).get(k)).push(o)}
+  largos.length=0;
+  for(const lista of iguales.values()){
+    const a=lista[0];if(lista.length<2||a.material.transparent){largos.push(...lista);continue}
+    const g=new THREE.BufferGeometry(),ix=[];let base=0;
+    for(const n of Object.keys(a.geometry.attributes)){const d=[];for(const o of lista)for(const x of o.geometry.attributes[n].array)d.push(x);g.setAttribute(n,new THREE.Float32BufferAttribute(d,a.geometry.attributes[n].itemSize))}
+    for(const o of lista){for(const i of o.geometry.index.array)ix.push(i+base);base+=o.geometry.attributes.position.count;o.parent.remove(o)}
+    g.setIndex(ix);g.computeBoundingSphere();
+    const u=new THREE.Mesh(g,a.material);u.castShadow=a.castShadow;u.receiveShadow=a.receiveShadow;u.renderOrder=a.renderOrder;S.add(u);largos.push(u);
+  }
   for(const o of largos){
     const g=o.geometry,ix=g.index.array,p=g.attributes.position,listas=[...Array(TRAMOS)].map(()=>[]),cajas=listas.map(()=>new THREE.Box3());
     for(let t=0;t<ix.length;t+=3){

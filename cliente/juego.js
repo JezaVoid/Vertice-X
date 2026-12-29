@@ -6,7 +6,7 @@ function vista(dt,p){
   if(fase==='menu'){giroMenu+=dt*.18;const a=giroMenu,s=Math.sin(a),c=Math.cos(a),lejos=$('portada').style.display==='flex'?2.6:0;
     cam.position.set(x+s*8,Math.max(hy,relieve(x+s*8,z+c*8))+2.6,z+c*8);cam.lookAt(x-c*lejos,hy+.8,z+s*lejos)}
   else camara(dt,p);
-  for(let i=0;i<5;i++)focos[i].material.color.set(fase==='luces'&&i<luz?'#ff2a1f':fase==='carrera'&&T<.7?'#22e06a':'#3a1214'); // el arco copia al semáforo
+  for(let i=0;i<5;i++)focos[i].material.color.setHex(fase==='luces'&&i<luz?0xff2a1f:fase==='carrera'&&T<.7?0x22e06a:0x3a1214); // el arco copia al semáforo
 }
 const sueltos=new Set([...parts.map(o=>o.m),marcas]);
 S.traverse(o=>{if(!o.isMesh||o===cielo||sueltos.has(o)||!(o.material.isMeshLambertMaterial||o.material.isMeshPhongMaterial))return;
