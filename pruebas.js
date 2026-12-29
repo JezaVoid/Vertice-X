@@ -7,7 +7,7 @@ const nueva=(pista,humano)=>crearCarrera({THREE,pista,azar:azar(),parrilla:[1,2,
 const DT=1/60;
 
 // carreras completas entre los pilotos del juego
-for(let pista=0;pista<19;pista++){
+for(let pista=0;pista<22;pista++){
   const S=nueva(pista,false);S.largar(3,1);let golpes=0,pases=0,orden=null,nan=false;
   for(let n=1;n<=60*420&&!S.autos.every(a=>a.fin!==null);n++){
     S.avanza(DT);
@@ -20,13 +20,13 @@ for(let pista=0;pista<19;pista++){
   comprueba(t.length===6&&!nan,'todos terminan sin errores de cálculo');
 }
 
-// parrilla completa de 8: sin autos encimados y todos llegan en las 15 pistas
+// parrilla completa de 8: sin autos encimados y todos llegan en todas las pistas
 {const{N_AUTOS,ESTILOS}=require('./sim/reglas.js'),mal=[];
-  for(let p=0;p<19;p++){const S=crearCarrera({THREE,pista:p,azar:azar(),pilotos:Array.from({length:N_AUTOS},(x,i)=>({estilo:ESTILOS[i],carril:i%2?3:-3}))});
+  for(let p=0;p<22;p++){const S=crearCarrera({THREE,pista:p,azar:azar(),pilotos:Array.from({length:N_AUTOS},(x,i)=>({estilo:ESTILOS[i],carril:i%2?3:-3}))});
     const juntos=S.autos.some(a=>S.autos.some(b=>a!==b&&a.p.distanceTo(b.p)<5));S.largar(1,1);
     for(let n=0;n<60*300&&!S.autos.every(a=>a.fin!==null);n++){S.avanza(DT);S.eventos.length=0}
     if(N_AUTOS!==8||juntos||!S.autos.every(a=>a.fin!==null))mal.push(p)}
-  comprueba(!mal.length,'8 autos salen sin encimarse y todos llegan ('+(mal.join()||'19 pistas')+')')}
+  comprueba(!mal.length,'8 autos salen sin encimarse y todos llegan ('+(mal.join()||'22 pistas')+')')}
 
 
 // lluvia: cuesta más frenar y los rivales terminan igual
@@ -152,7 +152,7 @@ console.log('reglas');
   comprueba(gana([2,5,5],()=>0)===5,'gana el más votado');
   comprueba(gana([3,7],n=>n-1)===7&&gana([3,7],()=>0)===3,'el empate se sortea');
   comprueba(gana([4,null,null],n=>n-1)===4,'quien no vota se suma a lo ya votado');
-  comprueba(gana([null,null],n=>n-1)===18,'sin votos sale cualquiera');
+  comprueba(gana([null,null],n=>n-1)===21,'sin votos sale cualquiera');
   const nuevo=()=>{const m=[];const c=R.conecta(o=>m.push(o));return{c,ultimo:q=>[...m].reverse().find(o=>o.t===q)}};
   const a=nuevo(),b=nuevo();a.c.recibe({t:'crear',pista:1,perfil:{}});const code=a.ultimo('sala').code;b.c.recibe({t:'unir',code,perfil:{}});
   a.c.recibe({t:'estado',listo:true,cargado:1});R.tic();comprueba(!a.ultimo('sala').voto,'no se vota hasta que todos estén listos');
@@ -365,9 +365,9 @@ console.log('reglas');
 
   // la pista calculada una sola vez no cambia al correr
   const THREE=require('three'),{crearPista}=require('./sim/pistas.js'),{crearCarrera,ESTILOS}=require('./sim/reglas.js');
-  let iguales=true;for(let n=0;n<19;n++){const d=crearPista(THREE,n),foto=()=>JSON.stringify([d.pts,d.lin,d.off,d.lat,d.vc,d.META,d.N,d.paso,d.cruce]),antesDe=foto();
+  let iguales=true;for(let n=0;n<22;n++){const d=crearPista(THREE,n),foto=()=>JSON.stringify([d.pts,d.lin,d.off,d.lat,d.vc,d.META,d.N,d.paso,d.cruce]),antesDe=foto();
     const S=crearCarrera({THREE,pista:n,datos:d,pilotos:ESTILOS.map((estilo,i)=>({estilo,carril:i%2?3:-3}))});S.largar(1,2);for(let i=0;i<60*40;i++)S.avanza(1/60);iguales=iguales&&foto()===antesDe}
-  comprueba(iguales,'correr no modifica los datos guardados de ninguna de las 15 pistas');
+  comprueba(iguales,'correr no modifica los datos guardados de ninguna pista');
 }
 
 console.log(fallos?`${fallos} pruebas fallaron`:'todas las pruebas pasaron');process.exitCode=fallos?1:0;

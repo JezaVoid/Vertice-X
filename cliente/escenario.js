@@ -288,12 +288,12 @@ const ESPECIES={
 // árboles típicos de cada país: otra especie y color
 const italia=n=>n%2?['paraguas','#4a7a32']:['cipres','#2c5e2e'],inglaterra=n=>['roble',['#56873a','#679440','#77a648'][n%3]],alemania=()=>['pino','#225640'],
   francia=n=>['alamo',n%2?'#9dbd45':'#e2ae3b'],japon=n=>['cerezo',['#f7b6cf','#ef8fb4','#fbd0df'][n%3]],
-  sahuaro=n=>['sahuaro',['#3f7a3f','#4d8a48'][n%2]],palmera=n=>['palmera',['#2f8a3a','#3fa046'][n%2]],sierraMex=()=>['pino','#35603a'];
-const PAIS={'Desierto de Sonora':sahuaro,'Barrancas del Cobre':sierraMex,'Bahía de Río':palmera,'Cumbres Alpinas':alemania,'Parque de Lombardía':italia,'Colinas de Emilia':italia,'Llanos de Northampton':inglaterra,'Colinas de Kent':inglaterra,'Montes de Eifel':alemania,'Bosque de Baden':alemania,'Llanuras del Sarthe':francia,'Costa de Provenza':francia,'Ocho de Mie':japon,'Faldas del Fuji':japon}[nombrePista()];
-const FLORES={'Desierto de Sonora':['#ffb000','#e8548a'],'Barrancas del Cobre':['#f2c230','#e2574c'],'Bahía de Río':['#ff5c7a','#ffd60a'],'Cumbres Alpinas':['#f4f4f4','#e2574c'],'Parque de Lombardía':['#e8d44a','#d9481f'],'Colinas de Emilia':['#e8d44a','#d9481f'],'Llanos de Northampton':['#f4f4f4','#7c5fd1'],'Colinas de Kent':['#f4f4f4','#7c5fd1'],'Montes de Eifel':['#e2574c','#f2c230'],'Bosque de Baden':['#e2574c','#f2c230'],'Llanuras del Sarthe':['#8d6cc9','#a98fdc'],'Costa de Provenza':['#8d6cc9','#a98fdc'],'Ocho de Mie':['#ef6fa5','#ffffff'],'Faldas del Fuji':['#ef6fa5','#ffffff']}[nombrePista()]||['#f4f4f4','#f2c230'];
+  sahuaro=n=>['sahuaro',['#3f7a3f','#4d8a48'][n%2]],palmera=n=>['palmera',['#2f8a3a','#3fa046'][n%2]],sierraMex=()=>['pino','#35603a'],nevados=n=>['pino',['#dcebf0','#3f6b62','#b7d3da'][n%3]];
+const PAIS={'Fiordos de Noruega':nevados,'Luces de Singapur':palmera,'Arenas de Egipto':palmera,'Desierto de Sonora':sahuaro,'Barrancas del Cobre':sierraMex,'Bahía de Río':palmera,'Cumbres Alpinas':alemania,'Parque de Lombardía':italia,'Colinas de Emilia':italia,'Llanos de Northampton':inglaterra,'Colinas de Kent':inglaterra,'Montes de Eifel':alemania,'Bosque de Baden':alemania,'Llanuras del Sarthe':francia,'Costa de Provenza':francia,'Ocho de Mie':japon,'Faldas del Fuji':japon}[nombrePista()];
+const FLORES={'Fiordos de Noruega':['#ffffff','#cfe6f5'],'Luces de Singapur':['#ff5c7a','#c76bd9'],'Arenas de Egipto':['#f2c230','#2a8f8a'],'Desierto de Sonora':['#ffb000','#e8548a'],'Barrancas del Cobre':['#f2c230','#e2574c'],'Bahía de Río':['#ff5c7a','#ffd60a'],'Cumbres Alpinas':['#f4f4f4','#e2574c'],'Parque de Lombardía':['#e8d44a','#d9481f'],'Colinas de Emilia':['#e8d44a','#d9481f'],'Llanos de Northampton':['#f4f4f4','#7c5fd1'],'Colinas de Kent':['#f4f4f4','#7c5fd1'],'Montes de Eifel':['#e2574c','#f2c230'],'Bosque de Baden':['#e2574c','#f2c230'],'Llanuras del Sarthe':['#8d6cc9','#a98fdc'],'Costa de Provenza':['#8d6cc9','#a98fdc'],'Ocho de Mie':['#ef6fa5','#ffffff'],'Faldas del Fuji':['#ef6fa5','#ffffff']}[nombrePista()]||['#f4f4f4','#f2c230'];
 const claro=c=>new THREE.Color(c).multiplyScalar(1.12).getStyle(); // los tonos bajos oscurecen: se compensa
 // bosques: grupos de árboles de una misma especie, con claros entre ellos
-const BOSQUE=pista===2||['Bosque de Baden','Montes de Eifel','Cumbres Alpinas'].includes(nombrePista());
+const BOSQUE=pista===2||['Bosque de Baden','Montes de Eifel','Cumbres Alpinas','Fiordos de Noruega'].includes(nombrePista());
 const QUEDA=BOSQUE?.95:.85,DIVIDIDA=BOSQUE?.9/.95:.7/.85; // parte que se planta, y de esa la que queda con pantalla dividida
 // cuadrícula para que dos árboles nunca queden encimados, aunque sean de grupos distintos
 const celdas=new Map(),SEP=BOSQUE?3.6:5;
@@ -313,7 +313,7 @@ for(let intento=0;intento<meta_*8&&puestos<meta_;intento++){
 }
 // arbustos en grupos: tres matas juntas, algunas con flores
 for(let n=0;n<Math.round(420*QUEDA);n++){const p=buscar(16,34);if(!p)continue;const e=.55+azar()*.8;
-  if(n%8)arbustos.push({x:p.x,y:0,z:p.z,sx:e,sy:e,sz:e,ry:azar()*6,c:claro(VERDES[1][n%3]),flor:n%3===0?n%2:-1});else rocas.push({x:p.x,y:.25*e,z:p.z,sx:e,sy:e*.6,sz:e*1.2,ry:azar()*6,c:'#8a8f96'})}
+  if(n%8)arbustos.push({x:p.x,y:0,z:p.z,sx:e,sy:e,sz:e,ry:azar()*6,c:nombrePista()==='Fiordos de Noruega'?'#d5e6ee':nombrePista()==='Arenas de Egipto'?'#b5a15a':claro(VERDES[1][n%3]),flor:n%3===0?n%2:-1});else rocas.push({x:p.x,y:.25*e,z:p.z,sx:e,sy:e*.6,sz:e*1.2,ry:azar()*6,c:'#8a8f96'})}
 const hoja=()=>mat('#ffffff'),detalles=[];
 const NIVELES=[[55,95],[-1e9,50]]; // metros para pasar a simple y a imagen (normal; con 3 o 4 pantallas)
 // imagen de una planta, pintada a partir de su modelo: la mitad izquierda es la copa (se tiñe) y la derecha lo fijo (tronco)

@@ -63,7 +63,7 @@ const enTierra=(x,y)=>TIERRAS.some(p=>dentro(x,y,p[0]));
 console.assert(!window.TIERRAS_REALES||(enTierra(12.5,42)&&enTierra(138,36)&&!enTierra(-30,30)),'el mapa tiene Italia y Japón en tierra y el Atlántico en agua');
 // dos o más sitios por país, separados para que los marcadores no se encimen
 const SITIOS={Italia:[[9.3,45.3],[15.6,39.8]],'Reino Unido':[[-1,51.6],[-3.6,56.5]],Alemania:[[6.5,50.6],[11.8,48.6]],Francia:[[.2,47.8],[5.6,43.6]],'Japón':[[137,35.2],[142,43.4]],
-  'México':[[-111,29.5],[-104,21]],Brasil:[[-43,-23]],Austria:[[16,47.2]],
+  'México':[[-111,29.5],[-104,21]],Brasil:[[-43,-23]],Austria:[[16,47.2]],Noruega:[[7,61]],Singapur:[[103.8,1.35]],Egipto:[[31,29.8]],
   'Vértice':[[-126,-24],[-135,-19],[-118,-19],[-133,-29],[-119,-30]]};
 const usados={},lugar=TODAS.map(c=>{const l=SITIOS[c.pais]||[[0,0]],n=usados[c.pais]=(usados[c.pais]||0)+1;return l[(n-1)%l.length]});
 const punto=([lon,lat],r)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new THREE.Vector3(Math.cos(a)*Math.sin(o)*r,Math.sin(a)*r,Math.cos(a)*Math.cos(o)*r)};

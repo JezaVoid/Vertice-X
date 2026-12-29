@@ -69,6 +69,8 @@ Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD p
 - Impulso por posición: el primero no recibe nada y el último hasta un 6 % de velocidad punta. Empieza a los 10 s y no se usa en el reto del día ni en competitivo. La constante es `VENTAJA` en `sim/fisica.js`.
 - Los choques no dañan el auto y las llantas no se gastan.
 - El Circuito de Práctica solo se usa en el tutorial.
+- 22 pistas: práctica y 21 de carrera. Las últimas: Fiordos de Noruega (con lluvia o tormenta nieva), Luces de Singapur y Arenas de Egipto (con lluvia o tormenta, arena).
+- 19 autos con carrocería de calle (`cliente/autos-reales.js`): solo visual; no ofrecen las piezas de garaje que no encajan.
 
 ## Decoración de las pistas
 

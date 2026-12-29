@@ -103,6 +103,9 @@ const hoja=lienzo(hojaM,hojaM,k=>{
       'Barrancas del Cobre':()=>{for(let y=28;y<80;y+=20)linea('#c9773faa',7,[...Array(9)].map((_,i)=>[14+i*20,y+(i%2?8:-8)]))},
       'Bahía de Río':()=>{for(let y=22;y<90;y+=22)linea('#f4f6f8aa',8,[...Array(17)].map((_,i)=>[8+i*11,y+Math.sin(i*.9)*9]))},
       'Cumbres Alpinas':()=>varios(40,(x,y)=>disco(x,y,3+rnd()*6,'#f4f9ffc0')),
+      'Fiordos de Noruega':()=>varios(30,(x,y)=>disco(x,y,3+rnd()*7,'#cfe9ffe0')),
+      'Luces de Singapur':()=>{for(let y=22;y<90;y+=24)linea(y%48?'#ff4fd8cc':'#36e6ffcc',8,[[14,y],[90,y],[104,y-10],[178,y-10]])},
+      'Arenas de Egipto':()=>{for(let x=30;x<190;x+=52)forma('#d9a441',[[x-22,76],[x,24],[x+22,76]])},
       'Ocho de Mie':()=>varios(28,(x,y,i)=>{k.fillStyle=['#ffb7d0','#ff86b2','#ffd9e6'][i%3];k.beginPath();k.ellipse(x,y,8,5,rnd()*3,0,7);k.fill()}),
       'Faldas del Fuji':()=>varios(46,(x,y)=>disco(x,y,4+rnd()*9,'#f4f9ffd0')),
       'Bosque Umbrío':()=>hojas(['#4f8a35','#8a6a2a','#b5782a']),
@@ -164,7 +167,7 @@ if(hoja){
 }
 
 // ----- horizonte: un paisaje pintado distinto según el país -----
-const tipo=real?{'Italia':'italia','Reino Unido':'inglaterra','Alemania':'alemania','Francia':'francia','Japón':'japon','México':real&&real.relieve>9?'cobre':'sonora','Brasil':'brasil','Austria':'austria'}[real.pais]:['colinas','colinas','bosque','aerodromo','ciudad'][pista];
+const tipo=real?{'Italia':'italia','Reino Unido':'inglaterra','Alemania':'alemania','Francia':'francia','Japón':'japon','México':real&&real.relieve>9?'cobre':'sonora','Brasil':'brasil','Austria':'austria','Noruega':'austria','Singapur':'ciudad','Egipto':'egipto'}[real.pais]:['colinas','colinas','bosque','aerodromo','ciudad'][pista];
 let semilla=77+pista;const al=()=>(semilla=(semilla*16807)%2147483647)/2147483647;
 const amb=AMBIENTES[nombrePista()]||{};
 const mezcla=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString();
@@ -235,6 +238,10 @@ function pintaPaisaje(k,W){
       reparte(60,x=>{const y=d(x)+12,h=22+al()*34,g=h*.14;k.strokeStyle='#56704a';k.lineWidth=g;k.beginPath();k.moveTo(x,y);k.lineTo(x,y-h);k.stroke();k.lineWidth=g*.7;
         k.beginPath();k.moveTo(x,y-h*.4);k.lineTo(x-h*.24,y-h*.4);k.lineTo(x-h*.24,y-h*.72);k.moveTo(x,y-h*.55);k.lineTo(x+h*.24,y-h*.55);k.lineTo(x+h*.24,y-h*.84);k.stroke()})}
     suelo(cobre?'#8f7445':'#c9854f');
+  }else if(tipo==='egipto'){ // dunas y pirámides lejanas
+    loma(22,34,14,mezcla(monte,bajo,.45));
+    for(const[fx,h]of[[.08,96],[.13,70],[.17,52],[.55,84],[.6,58],[.83,66]])tres(()=>{const x=W*fx,a=h*1.25,y=Y(h),b=Y(0);poli(k,[[x-a,b+20],[x,y],[x+a,b+20]],mezcla('#e0b066',bajo,.2));poli(k,[[x,y],[x+a,b+20],[x+a*.25,b+20]],mezcla('#a8783f',bajo,.2))});
+    loma(8,20,22,'#dbae6c');suelo('#e3bd7c');
   }else if(tipo==='brasil'){
     picos(9,240,45,45,lejos,mezcla(lejos,'#2c5470',.2));
     reparte(6,x=>{const a=45+al()*40,h=Y(mar+55+al()*70),base=Y(mar);k.save();k.beginPath();k.moveTo(x-a*1.3,512);k.lineTo(x-a*1.3,base);

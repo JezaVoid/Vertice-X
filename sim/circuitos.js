@@ -30,6 +30,12 @@ const CIRCUITOS=[
 {nombre:'Bahía de Río',pais:'Brasil',dificultad:2,estilo:'Fluido junto al mar',texto:'Curvas suaves entre cerros, playa y palmeras.',escala:1.45,relieve:9,
  puntos:P('0,0 160,5 290,35 380,100 450,190 535,225 610,190 625,110 575,45 590,-30 650,-90 640,-175 560,-215 460,-190 380,-135 300,-120 220,-160 150,-225 50,-245 -40,-210 -75,-140 -150,-120 -220,-140 -285,-110 -295,-45 -240,-5 -120,-5')},
 {nombre:'Cumbres Alpinas',pais:'Austria',dificultad:3,estilo:'Montaña',texto:'Curvas enlazadas entre picos nevados y casas de madera.',escala:1.45,relieve:14,
- puntos:P('0,0 170,0 260,25 300,95 270,165 200,190 165,245 195,310 280,335 345,385 330,460 250,485 160,450 90,385 10,365 -60,400 -140,405 -195,355 -175,285 -105,250 -95,185 -150,135 -230,115 -260,55 -215,5 -100,0')}];
+ puntos:P('0,0 170,0 260,25 300,95 270,165 200,190 165,245 195,310 280,335 345,385 330,460 250,485 160,450 90,385 10,365 -60,400 -140,405 -195,355 -175,285 -105,250 -95,185 -150,135 -230,115 -260,55 -215,5 -100,0')},
+{nombre:'Fiordos de Noruega',pais:'Noruega',dificultad:3,estilo:'Curvas largas junto al agua',texto:'Montañas nevadas, agua fría y un puente colgante.',escala:1.45,relieve:4,
+ puntos:P('0,0 0,150 0,260 30,320 90,350 170,345 240,378 320,390 385,350 395,280 350,230 290,200 275,140 310,90 380,60 420,0 400,-80 330,-120 240,-110 170,-150 80,-175 20,-130')},
+{nombre:'Luces de Singapur',pais:'Singapur',dificultad:4,estilo:'Urbano: rectas y curvas de 90°',texto:'Rascacielos, bahía y árboles gigantes que se encienden de noche.',escala:1.45,relieve:0,
+ puntos:P('0,0 0,180 0,300 12,338 50,350 120,350 180,350 218,338 230,300 230,230 242,195 278,183 370,183 408,171 420,135 420,40 420,-60 408,-98 370,-110 290,-110 205,-110 170,-122 158,-156 146,-190 112,-200 40,-200 12,-188 0,-155 0,-80')},
+{nombre:'Arenas de Egipto',pais:'Egipto',dificultad:2,estilo:'Curvas rápidas y recta larga',texto:'Pirámides, esfinge y un río con veleros entre las dunas.',escala:1.4,relieve:4,
+ puntos:P('0,0 0,220 0,420 20,480 80,510 150,490 190,440 250,420 320,450 390,430 420,360 390,290 320,260 300,200 340,140 400,100 420,20 380,-50 290,-70 220,-40 160,-70 110,-120 40,-115 5,-70')}];
 g.CIRCUITOS=CIRCUITOS;
 })(typeof module!=='undefined'?module.exports:window);

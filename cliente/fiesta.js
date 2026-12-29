@@ -83,12 +83,12 @@ window.premiosDe=p=>hecho?[...hecho.premios.map(([t,n,d])=>'🏅 '+t+': '+n),...
 // ----- 2. minitorneo -----
 const PUNTOS_T=[10,8,6,5,4,3,2,1];
 const TEMAS={Bosque:['Colinas de Kent','Montes de Eifel','Bosque de Baden','Cumbres Alpinas'],
-  'Montaña':['Faldas del Fuji','Barrancas del Cobre','Cumbres Alpinas','Montes de Eifel'],
-  'Sol y calor':['Desierto de Sonora','Barrancas del Cobre','Costa de Provenza','Bahía de Río'],
+  'Montaña':['Faldas del Fuji','Barrancas del Cobre','Cumbres Alpinas','Montes de Eifel','Fiordos de Noruega'],
+  'Sol y calor':['Desierto de Sonora','Barrancas del Cobre','Costa de Provenza','Bahía de Río','Arenas de Egipto'],
   'Mediterráneo':['Parque de Lombardía','Colinas de Emilia','Costa de Provenza','Llanuras del Sarthe']};
 // variado: uno de cada grupo, así no se repite la estética
 const ESTETICAS=[['Colinas de Kent','Montes de Eifel','Bosque de Baden','Bosque Umbrío'],['Faldas del Fuji','Cumbres Alpinas','Barrancas del Cobre'],
-  ['Desierto de Sonora','Costa de Provenza'],['Bahía de Río','Gran Ciudad'],['Parque de Lombardía','Colinas de Emilia','Llanos de Northampton','Llanuras del Sarthe'],['Ocho de Mie','Santuario del Viento']];
+  ['Desierto de Sonora','Costa de Provenza','Arenas de Egipto'],['Bahía de Río','Gran Ciudad','Luces de Singapur'],['Fiordos de Noruega'],['Parque de Lombardía','Colinas de Emilia','Llanos de Northampton','Llanuras del Sarthe'],['Ocho de Mie','Santuario del Viento']];
 const num=n=>NOMBRE_PISTA.indexOf(n);
 console.assert([...Object.values(TEMAS),...ESTETICAS].flat().every(n=>num(n)>0),'minitorneo: hay un circuito mal escrito');
 const revuelve=l=>{const x=[...l];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
