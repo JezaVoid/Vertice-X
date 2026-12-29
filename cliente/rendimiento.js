@@ -122,11 +122,16 @@ function simple(a){
     if(o===a.fino||o===a.llama||(o!==a.g&&!o.visible&&!sombras.includes(o)))return;
     if(sombras.includes(o)){manchas.push(o);return}
     const m=o.material;
-    if(o.isMesh&&!o.isInstancedMesh&&m===a.goma){ // rueda unida: sus colores van en los vértices; la goma, en negro
-      const g=o.geometry.clone().applyMatrix4(mm.multiplyMatrices(inversa,o.matrixWorld)),p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,t=g.attributes.uv;
-      for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));
-        if(t.getY(i)>.1)col.push(.09,.095,.1);else col.push(c.getX(i),c.getY(i),c.getZ(i))}
-      g.dispose();
+    if(o.isMesh&&!o.isInstancedMesh&&m===a.goma){ // de lejos la rueda es un cilindro con su rin: 60 caras en vez de cientos
+      const w=o.geometry.clone().applyMatrix4(mm.multiplyMatrices(inversa,o.matrixWorld)),c=w.attributes.color,t=w.attributes.uv,rin=[0,0,0];let k=0;
+      for(let i=0;i<t.count;i++)if(t.getY(i)<=.1){rin[0]+=c.getX(i);rin[1]+=c.getY(i);rin[2]+=c.getZ(i);k++}
+      w.computeBoundingBox();const z=w.boundingBox.getSize(new THREE.Vector3()),q=w.boundingBox.getCenter(new THREE.Vector3()),r=Math.max(z.y,z.z)/2,goma=[.09,.095,.1];
+      const piezas=[[new THREE.CylinderGeometry(r,r,z.x,10).rotateZ(Math.PI/2),goma]];
+      for(const lado of[-1,1])piezas.push([new THREE.CircleGeometry(r*.6,10).rotateY(lado*Math.PI/2).translate(lado*(z.x/2+.005),0,0),k?rin.map(x=>x/k):goma]);
+      for(const[base,color]of piezas){const g=base.toNonIndexed().translate(q.x,q.y,q.z),p=g.attributes.position,n=g.attributes.normal;
+        for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));col.push(...color)}
+        g.dispose();base.dispose()}
+      w.dispose();
     }else if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(m)&&!m.map&&!m.transparent&&m.color){
       o.geometry.computeBoundingSphere();mm.multiplyMatrices(inversa,o.matrixWorld);esc.setFromMatrixScale(mm);
       if(o.geometry.boundingSphere.radius*Math.max(esc.x,esc.y,esc.z)>(enRueda.has(o)?.2:.3)){

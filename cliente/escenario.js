@@ -129,7 +129,7 @@ function pilaLlantas(lados,perfil){
 const cercaLl=pilaLlantas(8,[[.5,.02],[.62,.22],[.5,.41],[.62,.6],[.5,.79],[.62,.98],[.5,1.17],[0,.95]]),
   lejosLl=pilaLlantas(6,[[.56,.02],[.6,.41],[.6,.79],[.54,1.17],[0,1.08]]),
   minimaLl=pilaLlantas(4,[[.6,.02],[.64,.41],[.64,.79],[.56,1.17]]);
-for(const m of sembrar(cercaLl,mPlanta(THREE.FrontSide),pilas,60)){m.userData.corte=[[40,150],[30,120]];m.userData.lejos=[m.geometry,...[lejosLl,minimaLl].map(q=>{const g=q.clone();g.boundingSphere=m.geometry.boundingSphere;return g})]}
+for(const m of sembrar(cercaLl,mPlanta(THREE.FrontSide),pilas,60)){m.userData.corte=[[25,100],[20,80]];m.userData.lejos=[m.geometry,...[lejosLl,minimaLl].map(q=>{const g=q.clone();g.boundingSphere=m.geometry.boundingSphere;return g})]}
 // ---- gradas y público ----
 const libre=p=>separacion(p.x,p.z)>15.5;
 const gente=[],TECHO=[],TRAMOS_GRADA=[[],[],[],[]],PANTALLAS=[],zonas=[];
