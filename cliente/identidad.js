@@ -88,6 +88,12 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 .pv .drs.listo rect,#vel .drs.listo rect{stroke:#4ade80}.pv .drs.activo rect,#vel .drs.activo rect{fill:#2563eb;stroke:#60a5fa}
 .pv .luces,.pv .drs{display:none}
 .vista .pa,#aviso{font-family:${T};text-shadow:0 2px 6px #000,0 0 2px #000}
+#reglasLocal input{width:22px;height:22px;vertical-align:middle;accent-color:#d60f1f}
+#aviso{font-size:22px;max-width:min(380px,40vw)}
+.ha .av{font-size:clamp(17px,2.6vh,26px)}
+.noacel,.ha .av.noacel,#aviso.noacel{background:#ffd60a;color:#17171A;text-shadow:none;border-radius:8px;padding:.25em .7em;font-weight:800}
+#aviso.noacel{left:50%;right:auto;bottom:auto;top:calc(9% + 250px);transform:translateX(-50%);max-width:none;white-space:nowrap;font-size:30px}
+#privacidad{list-style:disc;display:grid;gap:8px;font-size:17px;line-height:1.4;max-width:640px;color:#17171A;background:#fff;border-radius:10px;padding:14px 18px 14px 34px}
 #info{background:#fffffff0;color:${K};padding:4px 10px;${CORTE}}#info:empty{display:none}
 #intro{background:#fffffff0;color:${K};border-left-color:${R}}#intro b{font-family:${T};font-weight:900;font-size:clamp(34px,7vh,52px)}
 #tablaViva{color:${B};text-shadow:0 1px 3px #000}

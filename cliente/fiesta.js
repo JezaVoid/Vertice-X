@@ -200,7 +200,7 @@ window.premiosEnResultados=()=>{
 // ----- reglas de sala (modo local) -----
 const REGLAS=[['inv','Parrilla invertida'],['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
 const elegidas=lee(localStorage,'reglas')||{};
-const cajaReglas=nuevo('div',{id:'reglasLocal'});cajaReglas.style.cssText='display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;font-size:14px;background:#fff;color:#17171A;border-radius:10px;padding:8px 12px;margin:6px 0';
+const cajaReglas=nuevo('div',{id:'reglasLocal'});cajaReglas.style.cssText='display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;font-size:19px;background:#fff;color:#17171A;border-radius:10px;padding:8px 12px;margin:6px 0';
 cajaReglas.append(nuevo('b',{textContent:'Reglas:'}),...REGLAS.map(([id,texto])=>{const c=nuevo('input',{type:'checkbox',id:'regla_'+id,checked:!!elegidas[id]});
   c.onchange=()=>{elegidas[id]=c.checked;pon(localStorage,'reglas',elegidas)};return nuevo('label',{},texto+' ',c)}));
 antes($('p-resumen'),cajaReglas);

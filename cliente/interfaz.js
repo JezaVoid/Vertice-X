@@ -27,7 +27,7 @@ document.head.append(css);
 const guarda=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},lee=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
 const nuevoEl=(tag,attr={},...hijos)=>{const e=Object.assign(document.createElement(tag),attr);e.append(...hijos);return e};
 const boton=(texto,clase,accion,id)=>{const b=nuevoEl('button',{className:clase,innerHTML:texto});if(id)b.id=id;b.onclick=()=>{b.blur();sonido();accion()};return b};
-const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',ayuda:'principal',enlinea:'principal',logros:'principal',resultados:'principal'};
+const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',privacidad:'ajustes',ayuda:'principal',enlinea:'principal',logros:'principal',resultados:'principal'};
 const etiqueta=id=>$(id).parentElement;
 const piezas={vueltas:etiqueta('vueltas'),dif:etiqueta('dif'),linea:etiqueta('linea'),hora:etiqueta('hora'),clima:etiqueta('clima'),nitidez:etiqueta('nitidez'),graf:etiqueta('graf'),volumen:etiqueta('volumen'),auto:etiqueta('auto')};
 const adapta=nuevoEl('select',{id:'adapta'},nuevoEl('option',{value:'1',textContent:'Sí'}),nuevoEl('option',{value:'0',textContent:'No'}));
@@ -80,7 +80,8 @@ menuEl.append(oculto,
     pie(atras())),
   seccion('mini','Minitorneo',nuevoEl('div',{id:'miniCuerpo'}),pie(atras())),
   seccion('resumen','Todo listo',huecoResumen,$('elegirPista'),resumenDatos,pie(atras(),$('emp'))),
-  seccion('ajustes','Ajustes',piezas.volumen,piezas.graf,piezas.nitidez,piezas.auto,nuevoEl('label',{},'Rivales que se adaptan a tu ritmo ',adapta),pie(atras())),
+  seccion('ajustes','Ajustes',piezas.volumen,piezas.graf,piezas.nitidez,piezas.auto,nuevoEl('label',{},'Rivales que se adaptan a tu ritmo ',adapta),boton('Privacidad','plano',()=>ir('privacidad'),'verPrivacidad'),pie(atras())),
+  seccion('privacidad','Privacidad',nuevoEl('ul',{id:'privacidad'},...PRIVACIDAD.map(t=>nuevoEl('li',{textContent:t}))),pie(atras())),
   seccion('logros','Logros',nuevoEl('div',{id:'logrosCuerpo'}),pie(atras())),
   seccion('camp','Campeonato',notaCamp,sigueCamp,otroCamp,pie(atras())),
   seccion('enlinea','En línea',nuevoEl('div',{id:'enlineaCuerpo'}),pie(atras())),

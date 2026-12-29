@@ -54,7 +54,10 @@ function acceso(){
     if(accion==='registro'){invitado={alias:c.alias,puntos:0,compras:[],premios:invitado.premios,retos:invitado.retos,xp:invitado.xp}}
     sesion={token:c.token};toma(c);if(accion==='entrar')ponEquipo(c.equipo);cierra();
   }
-  const dice=pantalla('Tu cuenta',[a,p,boton('Iniciar sesión',()=>envia('entrar'),'pri','eEntrar'),boton('Registrarme',()=>envia('registro'),'','eRegistro'),boton('Regresar',inicio)]);
+  const dice=pantalla('Tu cuenta',[a,p,boton('Iniciar sesión',()=>envia('entrar'),'pri','eEntrar'),boton('Registrarme',()=>envia('registro'),'','eRegistro'),boton('Privacidad',privacidad,'','ePriv'),boton('Regresar',inicio)]);
+}
+function privacidad(){
+  pantalla('Privacidad',[...PRIVACIDAD.map(t=>el('small',{textContent:t})),boton('Regresar',acceso,'pri')]);
 }
 function perfil(){
   const u=yo();

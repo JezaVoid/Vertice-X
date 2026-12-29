@@ -253,6 +253,13 @@ function pintaSemaforo(){
 }
 // solo se toca la página cuando el texto cambia
 function pon(el,h){if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+// "No aceleres todavía": en las 3 primeras carreras de cada jugador y en la que sigue a una salida en falso
+let avisoSalida=[3,3,3,3];try{const g=JSON.parse(localStorage.getItem('avisoSalida'));if(Array.isArray(g)&&g.length===4)avisoSalida=g.map(Number)}catch(e){}
+function avisaSalida(p){
+  if(fase==='luces'){p.vioLuces=true;return avisoSalida[p.i]>0||p.a.castigo>0}
+  if(fase==='carrera'&&p.vioLuces){p.vioLuces=false;avisoSalida[p.i]=p.a.castigo?1:Math.max(0,avisoSalida[p.i]-1);try{localStorage.setItem('avisoSalida',JSON.stringify(avisoSalida))}catch(e){}}
+  return false;
+}
 function dibuja(p,dt,orden,[x,y,w,h]){
   const W=innerWidth,H=innerHeight,cm=p.cam,yo=p.a;
   vista(dt,p);
@@ -265,7 +272,9 @@ function dibuja(p,dt,orden,[x,y,w,h]){
   const texto=p.msgT>0?p.msg:fase==='carrera'?(T<1?'¡Ya!':curvaTxt):'';
   if(p.msgT>0)p.msgT-=dt;
   const hud=nJug===1?$('hud'):p.hud,av=nJug===1?$('aviso'):p.aviso,vl=nJug===1?$('vel'):p.vel,ya=performance.now();
-  pon(av,texto);
+  const salida=avisaSalida(p)&&!(p.msgT>0);
+  av.classList.toggle('noacel',salida);
+  pon(av,salida?'No aceleres todavía':texto);
   // el panel se refresca 10 veces por segundo
   if(fase!==p.faseHud||!hud.dataset.h||ya-(p.tHud||0)>=100){p.tHud=ya;p.faseHud=fase;pon(hud,marcador(p,orden));velocimetro(vl,p);if(nJug>1)hud.style.borderColor=COLORES[p.i]}
   if(R.setScissorTest){R.setViewport(x*W,H-(y+h)*H,w*W,h*H);R.setScissor(x*W,H-(y+h)*H,w*W,h*H);R.setScissorTest(nJug>1)}
