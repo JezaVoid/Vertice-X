@@ -60,7 +60,7 @@ function armar(d,color,segundo,num){
   c.add(alaD,alaT,volante,yelmo);
   const n=d.num||[1.3,.62,.1];for(const s of [-1,1])rotulo(String(num),.5,.36,'#f4f4f4','#111318',c,s*n[0],n[1],n[2],0,s*Math.PI/2);
   if(d.abierto){volante.position.set(-.54,1.05,.42);pieza(new THREE.TorusGeometry(.14,.025,6,16),mNegro,0,0,0,volante);
-    yelmo.position.set(-.54,1.45,-.3);pieza(new THREE.SphereGeometry(.23,16,12),acento,0,0,0,yelmo)}
+    yelmo.position.set(-.54,1.45,-.3);if(d!==TIZON)pieza(new THREE.SphereGeometry(.23,16,12),acento,0,0,0,yelmo)}
   const R=ponerRuedas(g,P,d.oro?mOro:mRin);
   for(const r of R.ruedas)r.eje.position.x=Math.sign(r.eje.position.x)*1.22;
   if(d.ruedas)R.ruedas.forEach(d.ruedas);

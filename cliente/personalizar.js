@@ -149,11 +149,11 @@ function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
   const ahora=performance.now();if(ahora-dibujado<31){reloj=requestAnimationFrame(dibuja3d);return}
   dibujado=ahora;
-  const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo():(tab==='casco'?'c':'p')+pilotoDe(jug);
+  const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo()+'/'+pilotoDe(jug):(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
-    obj=esAuto?barnizReflejo(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()).g):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
+    obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),a.g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
   if(esAuto){if(performance.now()>quieto)giro+=.016;const lejos=Math.max(1,1.25/camara.aspect);

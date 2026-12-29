@@ -23,7 +23,7 @@ function dibujaFigura(lienzo,p){
   mini.r.setSize(240,130);mini.c.aspect=240/130;mini.c.updateProjectionMatrix();
 }
 window.dibujaFigura=dibujaFigura;
-// el casco del piloto se ve en los autos abiertos (monoplazas y kart)
+// en los autos descubiertos (los que traen casco) se sienta el corredor de cada quien
 const yelmoMat=new THREE.MeshLambertMaterial({vertexColors:true});
 function fundeCasco(g){
   const pos=[],nor=[],col=[];
@@ -33,12 +33,14 @@ function fundeCasco(g){
   const u=new THREE.BufferGeometry();u.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));u.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));u.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const m=new THREE.Mesh(u,yelmoMat);m.castShadow=true;return m;
 }
+window.ponerBusto=(a,p)=>{if(a.yelmo&&a.yelmo.children.length){a.yelmo.clear();a.yelmo.add(fundeCasco(construirBusto(p,a.torso)));
+  if(a.torso){const m=liso(PINTURAS[p[1]]);a.torso.children.forEach(o=>o.material=m)}}};
 function ponerCascos(){
   autos.forEach((a,i)=>{
-    if(!a.yelmo||!ABIERTOS.has(a.modelo))return;
+    if(!a.yelmo||!a.yelmo.children.length)return;
     const p=i<nJug?pilotos[i]:pilotoRival(i),clave=p.join();
     if(a.yelmo.userData.k===clave)return;
-    a.yelmo.userData.k=clave;a.yelmo.clear();a.yelmo.add(fundeCasco(construirCasco(p)));
+    a.yelmo.userData.k=clave;ponerBusto(a,p);
   });
 }
 

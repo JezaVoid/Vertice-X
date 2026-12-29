@@ -117,10 +117,10 @@ function monoplaza(color,dos,num){
   const la=lote();la.pon(cubito(1.5,.06,.34),Q,0,0,0,.3);la.crea(alaT);
   rotulo('VÉRTICE',1.4,.2,null,color==='#eeeeee'?'#ffffff':'#111318',alaT,0,.04,-.02,-Math.PI/2+.3,0,Math.PI);
   // piloto: hombros, brazos, volante y casco
-  const lp=lote();
+  const lp=lote(),torso=new THREE.Group();c.add(torso);
   lp.pon(casco([[-.14,.27,.68,.9,.75],[.12,.24,.68,.86,.75]]),Q);
   for(const s of [-1,1]){barra(lp,Q,[s*.24,.83,0],[s*.27,.74,.28],.065);barra(lp,Q,[s*.27,.74,.28],[s*.14,.8,.52],.055)}
-  lp.crea(c);
+  lp.crea(torso);
   const volante=new THREE.Group();volante.position.set(0,.8,.54);c.add(volante);
   const lv=lote();lv.pon(cubito(.3,.16,.05),mNegro);for(const s of [-1,1]){lv.pon(cubito(.07,.17,.08),mGuante,s*.17,0,-.01);lv.pon(cubito(.05,.03,.01),Q,s*.07,.04,-.03)}lv.crea(volante);
   const yelmo=new THREE.Group();yelmo.position.set(0,1.05,.04);c.add(yelmo);
@@ -132,7 +132,7 @@ function monoplaza(color,dos,num){
   // números y patrocinadores
   rotulo(String(num),.3,.34,'#f4f4f4','#111318',c,0,.695,2.3,-Math.PI/2+.1,Math.PI);
   for(const s of [-1,1]){rotulo(String(num),.36,.3,'#f4f4f4','#111318',c,s*.93,.47,-.5,0,s*Math.PI/2);rotulo(s<0?'NOVA':'KRONO',.66,.17,null,color==='#eeeeee'?'#111318':'#ffffff',c,s*.935,.46,.2,0,s*Math.PI/2)}
-  return{g,c,...ponerRuedas(g,P,mRin),volante,yelmo,alas:[alaD],alaT,calor:0,freno:0};
+  return{g,c,...ponerRuedas(g,P,mRin),volante,yelmo,torso,alas:[alaD],alaT,calor:0,freno:0};
 }
 function ponerRuedas(g,P,aro){
   // ruedas
@@ -206,6 +206,7 @@ function carroNuevo(B,ry=.485,prT=PASO_R){
 }
 const FAROS_PIEZA=[null,'dobles','rasgados','barra','cuadrados'];
 function cerrado(id,color,dos,num){
+  let asiento=null;
   const d={...CARROCERIAS[id]};if(FAROS_PIEZA[PIEZAS.faros])d.faros=FAROS_PIEZA[PIEZAS.faros];if(PIEZAS.sinAleron)d.aleron='no';if(PIEZAS.cofre)d.toma=false;
   if(d.nuevo)d.cab=d.cab.map(([z,w,a,b,t])=>Math.abs(z+1.3)<.75?[z,w,Math.max(a,1.01),Math.max(b,1.03),t]:[z,w,a,b,t]); // la cabina no baja hasta la llanta
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
@@ -228,8 +229,7 @@ function cerrado(id,color,dos,num){
       l.pon(cubito(.46,.06,.7),mNegro,s*.38,piso,-.2);l.pon(cubito(.4,.42,.12),mNegro,s*.38,piso+.2,-.58,-.2)}
     barra(l,mRin,[-.72,v[3],v[0]],[.72,v[3],v[0]],.035);barra(l,mCarbono,[-hw,hy,hz],[hw,hy,hz],.06);
     l.pon(cubito(1.42,v[3]-altoEn(base[0])-.04,.02),mCristal,0,(v[3]+altoEn(base[0]))/2,(v[0]+base[0])/2,-Math.atan2(base[0]-v[0],v[3]-altoEn(base[0])));
-    l.pon(cubito(.34,.3,.22),mCarbono,.38,piso+.17,-.36); // torso
-    l.pon(new THREE.SphereGeometry(.21,14,10),Q,.38,piso+.46,-.34);l.pon(cubito(.3,.09,.04),mNegro,.38,piso+.47,-.14)} // piloto
+    asiento=[.38,piso+.46,-.34]} // el piloto va en la pieza del casco
   const chapa=new THREE.Group();chapa.add(new THREE.Mesh(cuerpo.alto,P),new THREE.Mesh(casco(d.cab),P));
   if(cuerpo.bajo)chapa.add(new THREE.Mesh(cuerpo.bajo,P));
   // en carrocerías angostas lo lateral se acerca hasta tocar la chapa; en las anchas queda igual
@@ -365,6 +365,7 @@ function cerrado(id,color,dos,num){
   if(d.rotulo)for(const s of [-1,1])rotulo(d.rotulo,.8,.17,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,s*(pegado(.72,-1.15,1.1,.03,.08,.4)),Math.min((d.banda||d.raya?.88:.8)+dy,altoEn(.95)-.12),.95,0,s*Math.PI/2);
   rotulo('VÉRTICE',1.2,.18,null,color==='#eeeeee'||color==='#ffd60a'?'#111318':'#ffffff',c,0,cola[3]-.34,cola[0]-.035,0,Math.PI);
   const volante=new THREE.Group(),yelmo=new THREE.Group();c.add(volante,yelmo);
+  if(asiento){yelmo.position.set(...asiento);pieza(new THREE.SphereGeometry(.21,14,10),Q,0,0,0,yelmo)}
   const R=ponerRuedas(g,P,id===10||id===11||d.oro?mOro:mRin);
   if(d.todoterreno)for(const r of R.ruedas){r.eje.scale.set(1.12,1.18,1.18);r.eje.position.y=.575}
   return{g,c,...R,volante,yelmo,fino,alas:[alaD],alaT,calor:0,freno:0};
@@ -384,13 +385,13 @@ function retro(color,dos,num){
   ld.pon(casco([[2.6,1.2,.28,.4,.95],[3.2,1.15,.24,.3,.95]]),P);for(const s of [-1,1])ld.pon(cubito(.06,.24,.62),Q,s*1.22,.34,2.9);ld.crea(alaD);
   const alaT=new THREE.Group(),la=lote();alaT.position.set(0,1.3,-2.0);c.add(alaT);
   la.pon(cubito(2.0,.07,.6),P,0,0,0,.18);for(const s of [-1,1]){la.pon(cubito(.06,.55,.7),Q,s*1.0,-.08,0);la.pon(cubito(.06,.55,.1),mCarbono,s*.2,-.3,.1,.2)}la.crea(alaT);
-  const lp=lote();lp.pon(casco([[-.14,.27,.68,.92,.75],[.14,.24,.68,.88,.75]]),Q);for(const s of [-1,1]){barra(lp,Q,[s*.24,.85,0],[s*.26,.78,.3],.065);barra(lp,Q,[s*.26,.78,.3],[s*.13,.84,.52],.055)}lp.crea(c);
+  const torso=new THREE.Group();c.add(torso);const lp=lote();lp.pon(casco([[-.14,.27,.68,.92,.75],[.14,.24,.68,.88,.75]]),Q);for(const s of [-1,1]){barra(lp,Q,[s*.24,.85,0],[s*.26,.78,.3],.065);barra(lp,Q,[s*.26,.78,.3],[s*.13,.84,.52],.055)}lp.crea(torso);
   const volante=new THREE.Group();volante.position.set(0,.84,.54);c.add(volante);pieza(new THREE.TorusGeometry(.14,.025,6,16),mNegro,0,0,0,volante);
   const yelmo=new THREE.Group();yelmo.position.set(0,1.1,.04);c.add(yelmo);
   const lc=lote();lc.pon(new THREE.SphereGeometry(.23,20,16),Q);lc.pon(new THREE.SphereGeometry(.236,20,6,Math.PI*.14,Math.PI*.72,Math.PI*.36,Math.PI*.2),mVisor);lc.pon(new THREE.TorusGeometry(.228,.022,6,28),P,0,.07,0,Math.PI/2);lc.crea(yelmo);
   rotulo(String(num),.34,.36,'#f4f4f4','#111318',c,0,.73,1.6,-Math.PI/2+.12,Math.PI);
   for(const s of [-1,1])rotulo(String(num),.36,.3,'#f4f4f4','#111318',c,s*1.0,.46,-.3,0,s*Math.PI/2);
-  return{g,c,...ponerRuedas(g,P,mOro),volante,yelmo,alas:[alaD],alaT,calor:0,freno:0};
+  return{g,c,...ponerRuedas(g,P,mOro),volante,yelmo,torso,alas:[alaD],alaT,calor:0,freno:0};
 }
 // Autos originales: formas inventadas, sin marcas ni insignias.
 const perfil=(base,cab,techo,extra)=>({base:base.map(([z,w,a,b])=>[z,w,a,b,.85]),cab:cab.map(([z,w,a,b])=>[z,w,a,b,.75]),techo,...extra});
@@ -520,13 +521,13 @@ function kart(color,dos,num){
 }
 // piloto, volante y número de los autos abiertos nuevos
 function abierto(g,c,P,Q,color,dos,num,alaD,alaT,sube){
-  const lp=lote();lp.pon(casco([[-.3,.27,.6,.96,.75],[.1,.24,.6,.92,.75]]),Q);
-  for(const s of [-1,1]){barra(lp,Q,[s*.24,.88,-.05],[s*.28,.76,.3],.065);barra(lp,Q,[s*.28,.76,.3],[s*.13,.84,.68],.055);barra(lp,Q,[s*.15,.55,-.1],[s*.2,.48,1.1],.08)}lp.crea(c);
+  const torso=new THREE.Group();c.add(torso);const lp=lote();lp.pon(casco([[-.3,.27,.6,.96,.75],[.1,.24,.6,.92,.75]]),Q);
+  for(const s of [-1,1]){barra(lp,Q,[s*.24,.88,-.05],[s*.28,.76,.3],.065);barra(lp,Q,[s*.28,.76,.3],[s*.13,.84,.68],.055);barra(lp,Q,[s*.15,.55,-.1],[s*.2,.48,1.1],.08)}lp.crea(torso);
   const volante=new THREE.Group();volante.position.set(0,.84+sube,.72);c.add(volante);pieza(new THREE.TorusGeometry(.14,.025,6,16),mNegro,0,0,0,volante);
   const yelmo=new THREE.Group();yelmo.position.set(0,1.14+sube,-.12);c.add(yelmo);
   const lc=lote();lc.pon(new THREE.SphereGeometry(.23,16,12),Q);lc.pon(new THREE.SphereGeometry(.236,16,6,Math.PI*.14,Math.PI*.72,Math.PI*.36,Math.PI*.2),mVisor);lc.crea(yelmo);
   {const a=topeDe(c,0,2.2,.5),b=topeDe(c,0,2.5,a);rotulo(String(num),.3,.3,'#f4f4f4','#111318',c,0,(a+b)/2+.035,2.35,-Math.PI/2+Math.atan((a-b)/.3),Math.PI)}
-  return{g,c,...ponerRuedas(g,P,mRin),volante,yelmo,alas:[alaD],alaT,calor:0,freno:0};
+  return{g,c,...ponerRuedas(g,P,mRin),volante,yelmo,torso,alas:[alaD],alaT,calor:0,freno:0};
 }
 // crea el modelo 3D de un auto del catálogo
 function carroceria(modelo,color,num=7,segundo){
