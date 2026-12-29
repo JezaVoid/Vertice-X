@@ -33,7 +33,7 @@ const suelo=box(7000,1,7000,'#5c9a3c',0,-.6,0,S);
 let pista=1;try{pista=sessionStorage.getItem('tutorial')?0:+localStorage.getItem('pista')||1}catch(e){}
 $('pista').value=pista;$('pista').onchange=()=>{try{sessionStorage.setItem('menu','1')}catch(e){}try{localStorage.setItem('pista',$('pista').value);location.reload()}catch(e){}};
 // la carrera (sin gráficos) y sus datos de pista
-const S3=crearCarrera({THREE,pista,parrilla:[1,2,0,3,4,5,6,7,8,9],
+const S3=crearCarrera({THREE,pista,parrilla:[1,2,0,3,4,5,6,7],
   pilotos:[{humano:true},...ESTILOS.slice(1).map((estilo,n)=>({estilo,carril:n%2?3:-3}))]});
 const{pts,N,paso,dir,lado,off,lat,lin,rumbo,vc,ref,META,prog,relieve,puente,altura}=S3;
 // altura del suelo de la pista bajo un punto

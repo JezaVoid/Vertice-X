@@ -65,16 +65,16 @@ $('res').addEventListener('pointerdown',()=>{$('res').classList.add('ya');window
 $('emp').onclick=e=>{e.target.blur();sonido();empezar()};$('volver').onclick=menu;$('jugar').onclick=e=>{e.target.blur();sonido();mostrar('menu')};$('atras').onclick=portada;
 $('como').onclick=()=>{$('ayudaPanel').style.display=$('ayudaPanel').style.display==='block'?'none':'block'};
 $('torneo').onclick=()=>{try{sessionStorage.removeItem('jugadores')}catch(e){}camp=nuevo();guardarCamp();irA(RONDAS[0])};
-const NOMBRES=['Tú','Bruno','Kira','Leo','Nadia','Omar','Sofía','Dante','Iris','Mateo'],RONDAS=[2,3,4],PUNTOS=[25,18,15,12,10,8,6,4,2,1];
+const NOMBRES=['Tú','Bruno','Kira','Leo','Nadia','Omar','Sofía','Dante'],RONDAS=[2,3,4],PUNTOS=[25,18,15,12,10,8,6,4,2,1];
 let camp=null,entregado=false,campRoto=false;
 // los competidores del juego llevan nombres inventados (el lugar 0 es tuyo)
 const ponNombres=l=>NOMBRES.splice(1,NOMBRES.length-1,...l.slice(0,NOMBRES.length-1));
 const nombresNuevos=()=>nombresAlAzar(NOMBRES.length-1,typeof remotos==='undefined'?[]:remotos.map(r=>r.al||''));
 // un guardado dañado o de otra versión se avisa y se descarta, sin romper el juego
-const campValido=c=>!!c&&(c.v===undefined||c.v===2)&&Number.isInteger(c.r)&&c.r>=0&&c.r<=3&&[c.pts,c.pos,c.ult].every(x=>Array.isArray(x)&&(x.length===6||x.length===N_AUTOS))&&c.pos.every(Array.isArray);
+const campValido=c=>!!c&&(c.v===undefined||c.v===2)&&Number.isInteger(c.r)&&c.r>=0&&c.r<=3&&[c.pts,c.pos,c.ult].every(x=>Array.isArray(x)&&(x.length===6||x.length===N_AUTOS||x.length===10))&&c.pos.every(Array.isArray);
 try{const x=localStorage.getItem('camp');if(x){camp=JSON.parse(x);if(camp!==null&&!campValido(camp)){camp=null;campRoto=true}}}catch(e){camp=null;campRoto=true}
-// un campeonato guardado con 6 pilotos sigue: los nuevos entran al final, con 0 puntos
-if(camp){while(camp.pts.length<N_AUTOS){camp.ult.push(camp.pts.length);camp.pts.push(0);camp.pos.push([])}camp.pos=camp.pos.map(p=>NOMBRES.map((n,k)=>p[k]||0))}
+// guardados con 6 o 10 pilotos siguen: los que faltan entran con 0 puntos y los que sobran salen
+if(camp){while(camp.pts.length<N_AUTOS){camp.ult.push(camp.pts.length);camp.pts.push(0);camp.pos.push([])}camp.pts.length=camp.ult.length=camp.pos.length=N_AUTOS;camp.pos=camp.pos.map(p=>NOMBRES.map((n,k)=>p[k]||0))}
 if(campRoto)try{localStorage.removeItem('camp')}catch(e){}
 const campPendiente=()=>!!camp&&camp.r>0&&camp.r<3;
 const guardarCamp=()=>{try{localStorage.setItem('camp',JSON.stringify(camp))}catch(e){}};

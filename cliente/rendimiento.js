@@ -217,8 +217,8 @@ const calidadBase=calidad;
 function aplica(){
   if(!R.setPixelRatio)return;
   calidadBase();
-  // con 3 o 4 pantallas: menos público, sin brazos animados ni sombras completas
-  const menos=nJug>2;for(const z of publicoZonas){const n=Math.round(z.lista.length*(menos?.55:1));z.cuerpos.count=z.cabezas.count=n;z.brazos.count=n*2}
+  // con 3 o 4 pantallas: sin sombras completas
+  const menos=nJug>2;
   if(menos){if(R.shadowMap.enabled){R.shadowMap.enabled=false;sol.castShadow=false;for(const m of sombras)m.visible=true;S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
   puesta=escala;const rend=modoNitidez()==='rend',r=(!rend||nivel===0?1:nivel===1?.85:.7)*escala;if(r<1)R.setPixelRatio(R.getPixelRatio()*r);
   if(nivel>(rend?2:1)&&R.shadowMap.enabled){R.shadowMap.enabled=false;sol.castShadow=false;for(const m of sombras)m.visible=true;S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}

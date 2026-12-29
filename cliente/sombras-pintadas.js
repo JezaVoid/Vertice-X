@@ -38,8 +38,7 @@ function sombreaAutos(){
   }});
 }
 S.updateMatrixWorld(true);
-const fuera=new Set([cielo,confeti,marcas,...parts.map(o=>o.m)]),publicoM=new Set();
-for(const z of publicoZonas)for(const m of [z.cuerpos,z.cabezas,z.brazos])publicoM.add(m);
+const fuera=new Set([cielo,confeti,marcas,...parts.map(o=>o.m)]);
 for(const g of [sierra,...autos.map(a=>a.g)])g.traverse(o=>fuera.add(o));
 const v=new THREE.Vector3(),c=new THREE.Box3();
 // es piso lo que mira casi todo hacia arriba: asfalto, césped, grava, líneas
@@ -60,7 +59,7 @@ S.traverse(o=>{
   otros.push(o);
   if(!o.castShadow)return;
   c.setFromObject(o).getCenter(v);o.castShadow=false;
-  if(!publicoM.has(o))fijas.push(o);
+  fijas.push(o);
 });
 const delPiso=new Set(pisos.map(o=>o.material)),copias=new Map();
 for(const m of delPiso){m.onBeforeCompile=enPiso;m.needsUpdate=true}

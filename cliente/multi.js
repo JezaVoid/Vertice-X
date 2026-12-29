@@ -23,7 +23,7 @@ const PARRILLA=S3.parrilla;
 function prepararJugadores(){
   aplicarAutos();
   autos.forEach((a,i)=>a.humano=i<nJug);
-  const orden=nJug===1?[1,2,0,3,4,5,6,7,8,9]:autos.map((a,i)=>i<nJug?(i+carreras)%nJug:i);
+  const orden=nJug===1?[1,2,0,3,4,5,6,7]:autos.map((a,i)=>i<nJug?(i+carreras)%nJug:i);
   PARRILLA.splice(0,N_AUTOS,...orden);primerLlegada=0;
   for(const p of J){p.msgT=0;p.mejor=null;p.temblor=0;if(p.E)p.E.lista=false}
 }

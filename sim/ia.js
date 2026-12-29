@@ -27,7 +27,7 @@ function hueco(S,a,n){
   // con alguien al costado se le deja su espacio: nadie se le echa encima
   for(const o of autos){if(o===a||o.ausente||Math.abs(metros(o))>7)continue;const l=lado(o);
     if(Math.abs(l-yo)<5.5)meta=l>yo?Math.min(meta,l-3.5):Math.max(meta,l+3.5)}
-  // en la salida cada rival se queda en su fila: con 10 autos, cruzarse ahí acaba en choque
+  // en la salida cada rival se queda en su fila: con la parrilla llena, cruzarse ahí acaba en choque
   if(S.T<4&&autos.length>6){a.rebase=null;meta=(yo>0?1:-1)*3.4}
   meta=tope(meta,6.3);
   const d=meta-base;a.d+=tope(d-a.d,n.giro/60);

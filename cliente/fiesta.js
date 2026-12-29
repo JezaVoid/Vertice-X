@@ -82,7 +82,7 @@ window.premiosDe=p=>hecho?[...hecho.premios.map(([t,n,d])=>'🏅 '+t+': '+n),...
 // ----- 2. torneo de fiesta -----
 let torneo=lee(sessionStorage,'torneo');
 // un torneo empezado con 6 pilotos sigue: los nuevos entran con 0 puntos
-const completa=t=>{if(t&&Array.isArray(t.pts))while(t.pts.length<N_AUTOS)t.pts.push(0);return t};completa(torneo);
+const completa=t=>{if(t&&Array.isArray(t.pts)){while(t.pts.length<N_AUTOS)t.pts.push(0);t.pts.length=N_AUTOS}return t};completa(torneo);
 if(torneo&&(!torneo.activo||nJug<2)){torneo=null;pon(sessionStorage,'torneo',null)}
 const circuitos=()=>NOMBRE_PISTA.slice(1).map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('');
 const caja=nuevo('div',{id:'cajaFiesta'});caja.style.cssText='display:grid;gap:8px';

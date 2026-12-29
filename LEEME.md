@@ -106,6 +106,7 @@ El botón "Garaje" tiene color por zonas (predefinido o libre), número del 00 a
 - Muros, pianos y grava: cada cámara dibuja solo el tramo que ve.
 - Autos rivales lejanos: versión simple, con los mismos colores.
 - Antes de la salida (con celulares): pantalla para calibrar el volante mientras se prepara el mapa.
+- En línea (privada, casual y competitivo) se calibra antes de cada carrera; si alguien no responde, a los 60 s se corre igual.
 
 ## Celular como control de todo
 - El QR aparece en la primera pantalla. El primer celular conectado maneja los menús; si se va, pasa al siguiente.
@@ -137,7 +138,7 @@ que se apaga o se actualiza. Revisa las condiciones actuales en render.com/docs/
 
 ### Cómo se juega
 1. Menú **En línea** → escribe tu alias → **Crear sala privada**.
-2. Manda el enlace a tus amigos (hasta 10 personas): al abrirlo entran a tu sala.
+2. Manda el enlace a tus amigos (hasta 8 personas): al abrirlo entran a tu sala.
 3. El anfitrión elige pista, vueltas, dificultad y rivales. Los lugares libres los llena la computadora.
 4. Cada quien conecta su celular como siempre y pulsa **LISTO**.
 5. El anfitrión empieza. Si alguien pierde la conexión, tiene 30 segundos para volver.

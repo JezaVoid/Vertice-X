@@ -4,7 +4,7 @@
 const M=typeof module!=='undefined'?{...require('./pistas.js'),...require('./fisica.js'),...require('./ia.js')}:g;
 const SIN_MANDO={s:0,a:0,f:0};
 // cuántos autos corren y el ritmo de cada lugar (el 0 es el primer jugador)
-const N_AUTOS=10,ESTILOS=[1,1.01,.995,1,1.005,.992,1.008,.995,1.002,.998];
+const N_AUTOS=8,ESTILOS=[1,1.01,.995,1,1.005,.992,1.008,.995];
 g.N_AUTOS=N_AUTOS;g.ESTILOS=ESTILOS;
 
 // clima y hora al azar. Aquí se cambian los porcentajes (cada grupo suma 100).

@@ -20,13 +20,13 @@ for(let pista=0;pista<19;pista++){
   comprueba(t.length===6&&!nan,'todos terminan sin errores de cálculo');
 }
 
-// parrilla completa de 10: sin autos encimados y todos llegan en las 15 pistas
+// parrilla completa de 8: sin autos encimados y todos llegan en las 15 pistas
 {const{N_AUTOS,ESTILOS}=require('./sim/reglas.js'),mal=[];
   for(let p=0;p<19;p++){const S=crearCarrera({THREE,pista:p,azar:azar(),pilotos:Array.from({length:N_AUTOS},(x,i)=>({estilo:ESTILOS[i],carril:i%2?3:-3}))});
     const juntos=S.autos.some(a=>S.autos.some(b=>a!==b&&a.p.distanceTo(b.p)<5));S.largar(1,1);
     for(let n=0;n<60*300&&!S.autos.every(a=>a.fin!==null);n++){S.avanza(DT);S.eventos.length=0}
-    if(N_AUTOS!==10||juntos||!S.autos.every(a=>a.fin!==null))mal.push(p)}
-  comprueba(!mal.length,'10 autos salen sin encimarse y todos llegan ('+(mal.join()||'19 pistas')+')')}
+    if(N_AUTOS!==8||juntos||!S.autos.every(a=>a.fin!==null))mal.push(p)}
+  comprueba(!mal.length,'8 autos salen sin encimarse y todos llegan ('+(mal.join()||'19 pistas')+')')}
 
 
 // lluvia: cuesta más frenar y los rivales terminan igual
@@ -91,14 +91,14 @@ console.log('reglas');
   comprueba(b2.ultimo('salida').tiempo&&JSON.stringify(a.ultimo('salida').tiempo)===JSON.stringify(b2.ultimo('salida').tiempo),'todos en la sala tienen el mismo clima y hora');
   b2.c.cierra();corre(31);comprueba(a.ultimo('foto').autos[1]&&!a.ultimo('sala').jugadores[1].retirado&&a.ultimo('relevo').fuera,'si se le cae la conexión un bot sigue con su auto');
   a.c.recibe({t:'salir'});comprueba(R.salas.size===1&&[...R.salas.values()][0].anfitrion===1,'si sale el anfitrión, la sala se guarda para quien solo perdió la conexión')}
-{console.log('sala de 10');const{crearSalas}=require('./lib/salas.js'),R=crearSalas({ahora:()=>0});
+{console.log('sala de 8');const{crearSalas}=require('./lib/salas.js'),R=crearSalas({ahora:()=>0});
   const j=()=>{const x={m:[]};x.c=R.conecta(o=>x.m.push(o));x.ultimo=t=>[...x.m].reverse().find(y=>y.t===t);return x},jefe=j();
-  jefe.c.recibe({t:'crear',perfil:{nombre:'Ana',pil:[999,3]}});const code=jefe.ultimo('sala').code,otros=Array.from({length:10},j);
+  jefe.c.recibe({t:'crear',perfil:{nombre:'Ana',pil:[999,3]}});const code=jefe.ultimo('sala').code,otros=Array.from({length:8},j);
   for(const x of otros)x.c.recibe({t:'unir',code,perfil:{nombre:'Ana'}});
   const lista=jefe.ultimo('sala').jugadores;
-  comprueba(lista.filter(Boolean).length===10&&otros[9].ultimo('error'),'caben 10 y el número 11 no entra');
-  comprueba(new Set(lista.map(x=>x.nombre.toLowerCase())).size===10&&lista[0].pil[0]===120,'alias distintos y piloto recortado');
-  jefe.c.recibe({t:'sacar',i:9});comprueba(!jefe.ultimo('sala').jugadores[9],'se puede sacar al décimo')}
+  comprueba(lista.filter(Boolean).length===8&&otros[7].ultimo('error'),'caben 8 y el número 9 no entra');
+  comprueba(new Set(lista.map(x=>x.nombre.toLowerCase())).size===8&&lista[0].pil[0]===120,'alias distintos y piloto recortado');
+  jefe.c.recibe({t:'sacar',i:7});comprueba(!jefe.ultimo('sala').jugadores[7],'se puede sacar al octavo')}
 
 {console.log('choques y salida en línea');const{chocar}=require('./sim/fisica.js'),p=(x,v)=>({p:{x,z:0,distanceToSquared(o){return(this.x-o.x)**2+(this.z-o.z)**2}},vx:v,vz:0,h:0,giro:0,i:0});
   const S=nueva(0,true),[a,b]=S.autos;b.p.copy(a.p);b.p.x+=.4;const bx=b.p.x,ax=a.p.x;chocar(S,a);
@@ -187,13 +187,19 @@ console.log('reglas');
   const micro=()=>new Promise(r=>setImmediate(r));
   const corre=s=>{for(let i=0;i<s*60;i++){t+=1000/60;R.tic()}};
   // corre hasta que pase algo, contestando como lo haría el navegador (cargar y ver la entrada)
-  const hasta=(f,js,max=600)=>{for(let s=0;s<max;s++){if(f())return true;for(const j of js){const e=j.ult('sala');if(e&&e.emp&&e.emp.fase==='carga')j.c.recibe({t:'estado',cargado:e.cfg.pista});if(e&&e.estado==='carrera'){j.c.recibe({t:'preparado'});j.c.recibe({t:'mando',n:s,a:0})}}corre(1)}return false};
+  const hasta=(f,js,max=600)=>{for(let s=0;s<max;s++){if(f())return true;for(const j of js){const e=j.ult('sala');if(e&&e.emp&&e.emp.fase==='carga')j.c.recibe({t:'estado',cargado:e.cfg.pista});if(e&&e.calibrando)j.c.recibe({t:'calibrado'});if(e&&e.estado==='carrera'){j.c.recibe({t:'preparado'});j.c.recibe({t:'mando',n:s,a:0})}}corre(1)}return false};
 
   const solo=nuevo();solo.c.recibe({t:'buscar',modo:'casual',perfil:{nombre:'Solo'}});corre(20);
   comprueba(solo.ult('sala').emp.fase==='buscando','antes de 30 s sigue buscando');
   comprueba(hasta(()=>solo.n('salida'),[solo])&&solo.ult('salida').vueltas===3&&!solo.ult('salida').clasif,'casual: se llena con bots, 3 vueltas sin clasificación');
-  comprueba(hasta(()=>solo.n('fin'),[solo])&&solo.ult('sala').emp.fase==='fin'&&solo.ult('fin').orden.length===10&&!solo.n('rango'),'casual: una carrera de 10 y sin rango');
+  comprueba(hasta(()=>solo.n('fin'),[solo])&&solo.ult('sala').emp.fase==='fin'&&solo.ult('fin').orden.length===8&&!solo.n('rango'),'casual: una carrera de 8 y sin rango');
   solo.c.recibe({t:'salir'});corre(1);comprueba(!R.salas.size,'al salir se cierra la sala');
+
+  const lento=nuevo();lento.c.recibe({t:'buscar',modo:'casual',perfil:{nombre:'Lento'}});
+  for(let n=0;n<600&&!lento.ult('sala').calibrando;n++){const e=lento.ult('sala');if(e.emp.fase==='carga')lento.c.recibe({t:'estado',cargado:e.cfg.pista});corre(1)}
+  corre(50);comprueba(lento.ult('sala').calibrando&&!lento.n('salida'),'casual: la salida espera a que calibre el volante');
+  corre(15);comprueba(lento.n('salida')===1,'casual: si no calibra, a los 60 s se corre igual');
+  lento.c.recibe({t:'salir'});corre(1);
 
   const ta=await cuenta('Ana'),tb=await cuenta('Beto'),a=nuevo(),b=nuevo(),g=nuevo();
   g.c.recibe({t:'buscar',modo:'compe',perfil:{}});await micro();await micro();
@@ -217,7 +223,7 @@ console.log('reglas');
   }
   await new Promise(r=>setTimeout(r,50));
   comprueba(new Set(pistas).size===3&&a.ult('sala').emp.fase==='fin','3 pistas distintas y torneo terminado');
-  comprueba(a.ult('sala').emp.tabla.reduce((n,x)=>n+x.pts,0)===303&&a.ult('rango'),'101 puntos por carrera y aviso de rango');
+  comprueba(a.ult('sala').emp.tabla.reduce((n,x)=>n+x.pts,0)===294&&a.ult('rango'),'98 puntos por carrera y aviso de rango');
   const antes=a.ult('rango').despues;
   const otro=creaRangos(almacen,()=>dia),lista=await otro.tabla('ana');
   comprueba(lista.yo.puntos===antes&&lista.top.length===2,'los rangos siguen al reiniciar el servidor');
@@ -268,7 +274,7 @@ console.log('reglas');
   comprueba(!(await a.pide('')).recibidas.length,'quien está bloqueado no puede volver a pedir');
   await c.pide('invita','Ana');comprueba(!a.ult('invita'),'ni invitar');
   a.c.recibe({t:'crear',perfil:{nombre:'Ana'}});const s0=a.ult('sala');
-  comprueba(s0.nombres.length===10&&!s0.nombres.includes('Ana'),'la sala trae nombres inventados');
+  comprueba(s0.nombres.length===8&&!s0.nombres.includes('Ana'),'la sala trae nombres inventados');
   await a.pide('invita','Beto');comprueba(b.ult('invita')&&b.ult('invita').code===s0.code,'la invitación llega con el código');
   await b.pide('unirme','Ana');comprueba(b.ult('irA').code===s0.code,'puede unirse a la sala de su amigo');
   b.c.recibe({t:'unir',code:s0.code,perfil:{nombre:'Beto'}});

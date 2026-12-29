@@ -15,6 +15,7 @@ function conecta(primero){
   ws.onopen=()=>{if(pendiente)manda(pendiente)};
   ws.onmessage=e=>recibe(JSON.parse(e.data));
   ws.onclose=()=>{
+    cierraCalibra(); // al reconectar se vuelve a calibrar
     if(!sesion)return;
     aviso='Sin conexión con el servidor. Reintentando…';
     clearTimeout(reintento);reintento=setTimeout(()=>sesion&&conecta({t:'volver',...sesion}),2000);
@@ -28,7 +29,7 @@ const miPerfil=()=>({nombre:miNombre()||'Piloto',auto:mio,est:miEstilo,pil:windo
 
 let calibrandoLinea=false;
 const cierraCalibra=()=>{if(calibrandoLinea){calibrandoLinea=false;window.calibraCierra()}};
-const enCalibra={get jefe(){return!!sala&&sala.yo===sala.anfitrion},
+const enCalibra={get jefe(){return!!sala&&!sala.emp&&sala.yo===sala.anfitrion},
   listo:()=>manda({t:'calibrado'}),forzar:()=>manda({t:'empezar',ya:true}),
   atras(){if(this.jefe)return manda({t:'cancelar'});manda({t:'salir'});cierraCalibra();olvida()},
   sacar:i=>manda({t:'sacar',i}),
@@ -249,7 +250,7 @@ function foto(d){
     const[px,pz,h,vx,vz,i,n,fin,castigo,dano,bits,reb,mejor,f,impulso]=x;
     const[recta,medio,cruzo,derrapa,fuera,roto]=[0,1,2,3,4,5].map(b=>!!(bits>>b&1));
     if(fin!==null&&a.fin===null)window.metaLinea(a);
-    if(fin!==null&&a.fin===null&&!l){J[0].msg='¡Llegaste! Espera a los demás';J[0].msgT=60}
+    if(fin!==null&&a.fin===null&&!l){J[0].msg='¡Llegaste! Espera a los demás';J[0].msgT=60;if(son)son.ovacion(1.4)} // en local lo hace atender()
     a.ausente=false;Object.assign(a,{n,fin,castigo,dano,reb,impulso:impulso||0,medio:!!medio,cruzo:!!cruzo,mejor,roto:!!roto});
     if(l||c.relevo){c.otros[l].push({t:hora+c.desfase,x:px,z:pz,h,vx,vz,i,recta:!!recta,derrapa:!!derrapa,fuera:!!fuera,f});if(c.otros[l].length>2)c.otros[l].shift();return}
     // mi auto: se compara con donde yo estaba cuando mandé lo que el servidor ya usó

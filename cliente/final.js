@@ -304,7 +304,7 @@ function llegadas(){
 setInterval(()=>{if(fase==='menu'||fase==='fin'){velo.style.opacity=0;$('intro').style.opacity=''}},300);
 
 // ----- público y banderas -----
-const publicoBase=publico;let animados=false,cuadro=0;
+const publicoBase=publico;
 window.publico=t=>{
   publicoBase(t);
   for(const b of banderas){const a=b.g.attributes.position,w=b.base;for(let i=0;i<a.count;i++){const x=w[i*3];a.array[i*3+2]=Math.sin(t*.008-x*3+b.fase)*.22*(x/b.w)}a.needsUpdate=true}
@@ -313,11 +313,7 @@ window.publico=t=>{
   // arriba durante las luces, baja al salir y ondea en la meta
   const meta=fase==='luces'?0:llegada?Math.sin(t*.012)*.9:corriendo?1.9:0;
   brazo.rotation.z+=(meta-brazo.rotation.z)*(llegada?.5:.15);
-  if(++cuadro%3)return;
-  if(animo>0||animados){
-    animados=animo>0;
-    for(const z of publicoZonas){let toco=false;for(const g of z.lista)if(Math.min(g.i,N-g.i)<70){poner(g,animados?Math.abs(Math.sin(t*.011+g.de))*.45:0,animados?1:0);toco=true}if(toco)sucio(z)}
-  }
+  if(animo>0)window.animaPublico();
 };
 
 })();
