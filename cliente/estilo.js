@@ -92,6 +92,23 @@ function autoConEstilo(modelo,color,num=7,est){
   return a;
 };
 
+// lo que no se puede encimar o no se ve en la vista previa, dicho en una frase (la elección no se borra)
+window.avisosEfecto=(modelo,e,celular)=>{
+  const a=[],d=CARROCERIAS[modelo]||{};
+  if(e[3]>=7&&(e[0]||e[19]))a.push('Con este diseño casi no se ve el color secundario');
+  if(celular){ // los colores y el número libres se eligen en la computadora y mandan sobre estos
+    if(e[18])a.push('Tienes un color libre: manda sobre el principal');
+    if(e[19]&&e[0])a.push('Tu secundario libre manda sobre el secundario');
+    if(e[20]&&e[6])a.push('Tu color libre de rin manda sobre el color de rin');
+    if(e[21]&&e[9])a.push('Tu número libre manda sobre este número');
+  }
+  if(e[7]===4&&d.nuevo)a.push('Este auto ya viene sin banda');
+  const pista=[[e[14],'estela'],[e[17],'placa'],[e[8]||e[24]||e[25],'humo'],[e[26]||e[27],'fuego']].filter(x=>x[0]).map(x=>x[1]);
+  if(pista.length)a.push('Solo se ve en la carrera: '+pista.join(', '));
+  return a;
+};
+console.assert(avisosEfecto(0,[1,0,0,8],false).length===1&&!avisosEfecto(0,[0,0,0,3],true).length,'avisos de efectos');
+
 // ----- piloto -----
 const PIELES=['#f9dcc4','#f1c7a3','#d9a074','#a96f47','#8a5636','#5c3a27'],CABELLOS=['#15110f','#4a2c17','#8b5a2b','#d9b15a','#b5351f','#cfd3da','#2563eb','#ec4899'];
 const NOMBRE_CABELLO=['Negro','Castaño','Castaño claro','Rubio','Pelirrojo','Gris','Azul','Rosa'];

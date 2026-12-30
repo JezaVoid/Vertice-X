@@ -72,12 +72,42 @@ caja(.18,1.1,.18,rojo,0,.45,0,brazo);caja(.07,1,.07,poste,0,1.4,0,brazo);
 const verde=liso('#22c55e'),paño=tela(1.5,1,verde,brazo,0,1.55);paño.rotation.y=Math.PI/2;
 
 // ----- estelas del rebufo -----
+// trazos cortos que siguen el contorno del auto: una sola figura y una textura para todos; al correr solo se mueve la textura
+const trazo=(()=>{const c=document.createElement('canvas');c.width=64;c.height=4;const x=c.getContext('2d'),d=x.createLinearGradient(0,0,64,0);
+  d.addColorStop(0,'rgba(255,255,255,0)');d.addColorStop(.3,'rgba(255,255,255,1)');d.addColorStop(.55,'rgba(255,255,255,0)');x.fillStyle=d;x.fillRect(0,0,64,4);
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;return t})();
+const contorno=(()=>{
+  const P=[],U=[],C=[],N=16;
+  // x en medios anchos del auto, y en alturas, z en medios largos (1 = nariz, -1 = cola)
+  [[[.5,.3,1.05],[1.08,.45,.6],[1.1,.55,0],[1.06,.6,-.6],[1.05,.6,-1.6]],
+   [[.12,.45,1],[.45,.8,.4],[.5,1.12,0],[.75,1.08,-.65],[.8,1,-1.7]],
+   [[.8,.1,1],[1.16,.18,.4],[1.16,.2,-.25],[1.14,.2,-1.45]]].forEach((ruta,j)=>{
+    for(const s of[-1,1]){
+      const c=new THREE.CatmullRomCurve3(ruta.map(([x,y,z])=>new THREE.Vector3(s*x,y,z)));let ant;
+      for(let i=0;i<=N;i++){
+        const u=i/N,p=c.getPoint(u),d=c.getTangent(u),l=new THREE.Vector3(-d.z,.6*Math.abs(d.z),d.x).normalize().multiplyScalar(.035*(1-u*.6)),
+          al=Math.min(1,u*8,(1-u)*3),t=u*1.8+j*.37,cur=[[p.clone().add(l),t,al],[p.clone().sub(l),t,al]];
+        if(ant)for(const[v,tu,a]of[ant[0],ant[1],cur[0],ant[1],cur[1],cur[0]]){P.push(v.x,v.y,v.z);U.push(tu,.5);C.push(1,1,1,a)}
+        ant=cur;
+      }
+    }
+  });
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,4));return g;
+})();
 const estelas=autos.map(()=>{
-  const v=[];for(const[x,y]of[[-1.6,.5],[1.6,.5],[-1.1,1.4],[1.1,1.4],[-.4,1.9],[.4,1.9],[-1.9,1],[1.9,1],[-1.4,.2],[1.4,.2]])v.push(x,y,0,x,y,4.2);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
-  const o=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#dff2ff',transparent:true,opacity:0,depthWrite:false}));
+  const o=new THREE.Mesh(contorno,new THREE.MeshBasicMaterial({map:trazo,color:'#e8f6ff',vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
   o.visible=false;o.frustumCulled=false;S.add(o);return o;
 });
+// medidas de cada auto, una sola vez (cambia si se vuelve a construir)
+function medidas(g){
+  if(g.userData.medidas)return g.userData.medidas;
+  g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),m=new THREE.Matrix4(),todo=new THREE.Box3();
+  g.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(inv,o.matrixWorld));if(b.max.x-b.min.x<4&&b.max.z-b.min.z<8)todo.union(b)});
+  const v=todo.isEmpty()?{x:1.1,y:1.2,z:2.4,c:0}:{x:todo.max.x,y:todo.max.y,z:(todo.max.z-todo.min.z)/2,c:(todo.max.z+todo.min.z)/2};
+  console.assert(v.x>.5&&v.y>.3&&v.z>1,'medidas del auto raras');
+  return g.userData.medidas=v;
+}
+window.medidasAuto=medidas;
 // brazo del piloto que celebra
 const saludos=autos.map(()=>{const g=new THREE.Group(),b=new THREE.Group();caja(.16,.75,.16,rojo,0,.35,0,b);caja(.24,.24,.24,blanco,0,.8,0,b);b.position.set(.35,0,0);g.add(b);g.visible=false;S.add(g);return{g,b,t:0}});
 
@@ -167,10 +197,11 @@ window.simular=dt=>{
   let aire=0;
   autos.forEach((a,i)=>{
     const o=estelas[i],k=corre&&!a.ausente?a.reb||0:0;o.visible=k>.1;
-    if(o.visible){o.position.copy(a.g.position);o.rotation.y=a.h;o.translateZ(2.2-((S3.T*14+i)%5));o.material.opacity=Math.min(1,(k-.1)*1.4)}
+    if(o.visible){const m=medidas(a.g);o.position.copy(a.g.position);o.quaternion.copy(a.g.quaternion);o.translateZ(m.c);o.scale.set(m.x,m.y,m.z);o.material.opacity=Math.min(.55,(k-.1)*.8)}
     if(i<nJug&&fase==='carrera')aire=Math.max(aire,k);
     const c=saludos[i];if(c.t>0){c.t-=dt;c.g.visible=c.t>0;c.g.position.copy(a.g.position);c.g.position.y+=1.1;c.g.rotation.y=a.h;c.b.rotation.z=Math.sin(S3.T*9)*.6}
   });
+  trazo.offset.x=(S3.T*2.6)%1;
   sopla(aire);
   graba();
 };

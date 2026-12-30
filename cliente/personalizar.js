@@ -26,6 +26,9 @@ document.head.append(css);
 const caja=document.createElement('div');caja.id='perso';caja.setAttribute('role','dialog');caja.setAttribute('aria-label','Garaje');
 caja.innerHTML='<canvas aria-label="Vista que puedes girar arrastrando"></canvas><aside><h2>Garaje</h2><div class="grupo" data-g="p"></div><div class="filas"></div><div class="grupo" data-g="x"></div></aside>';
 document.body.append(caja);
+const nota=document.createElement('div');nota.id='pNota';nota.setAttribute('role','status');
+nota.style.cssText='position:absolute;left:12px;bottom:10px;max-width:55%;z-index:2;pointer-events:none;background:#000b;color:#ffd60a;font:700 14px Barlow,system-ui;padding:6px 10px;border-radius:8px;white-space:pre-line;display:none';
+caja.append(nota);
 const lienzo=caja.querySelector('canvas'),filasEl=caja.querySelector('.filas'),grupoDe=g=>caja.querySelector('[data-g='+g+']');
 let jug=0,pest='Auto',giro=.7,arrastra=null,quieto=0,r3=null,zoom=1,plato=null,escena,camara,obj=null,puesto='',reloj=0;
 const solo=()=>jug===0&&nJug===1;
@@ -151,6 +154,7 @@ function dibuja3d(){
   dibujado=ahora;
   const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo()+'/'+pilotoDe(jug):(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
+  const av=esAuto?avisosEfecto(auto()[0],estilo()).join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
     obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),a.g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}

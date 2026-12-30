@@ -22,6 +22,7 @@
 #mRes{width:100%;font-size:14px;line-height:1.6}
 #mVista{flex:none;height:30vh;min-height:110px;width:100%;background:#222d44;border-radius:14px}
 #mVista canvas{display:block;width:100%;height:100%}
+#mVista{position:relative}#mNota{position:absolute;left:6px;right:6px;bottom:4px;pointer-events:none;color:#ffd60a;background:#000c;border-radius:8px;padding:3px 6px;font:700 11px/1.25 Barlow,system-ui;text-align:center;white-space:pre-line}#mNota:empty{display:none}
 .mFila{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;border-radius:8px;background:#222d44;font-size:13px;line-height:1.5;border:2px solid transparent}.mFila.si{border-color:#ffd60a}.mFila i{font-style:normal;padding:2px 12px}.mFila u{text-decoration:none;background:#ffd60a;color:#15181c;border-radius:6px;padding:1px 8px;margin-left:4px}#mCuenta{white-space:nowrap;flex:none;font-size:13px!important;padding:6px 9px!important;font:700 13px Barlow,system-ui;padding:6px 10px}
 #mFilas{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow:auto}.mFila{flex:none}
 #mCruz{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,clamp(44px,8.5vh,66px));gap:6px}
@@ -151,6 +152,8 @@
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
     const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();
+    let n=$('mNota');if(!n){n=document.createElement('div');n.id='mNota';n.setAttribute('role','status');$('mVista').append(n)}
+    const av=esAuto?avisosEfecto(x.mo,x.est,true).join('\n'):'';if(n.textContent!==av)n.textContent=av;
     if(R&&(G||yo&&pest!=='sonido')&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)liberaAuto(obj);else liberaPiloto(obj)}
       obj=esAuto?barnizReflejo(construirAuto(x.mo,PINTURAS[x.co],G?1:puesto,x.est).g):casco?cascoHD(x.pil):construirPiloto(x.pil);obj.userData.auto=esAuto;escena.add(obj)}
   }

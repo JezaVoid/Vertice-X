@@ -36,7 +36,7 @@ function pintar(m,u,clave){
 }
 // Piezas que no le quedan a cada auto: sin techo, ya la trae de serie o no se vería (revisado auto por auto).
 // Lo guardado no se borra: solo no se dibuja ni se ofrece.
-const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'23.1':[4,8,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36]};
+const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'11.2':[41],'23.1':[4,8,13,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36]};
 window.leQueda=(m,k,v)=>{const d=CARROCERIAS[m]||{};
   if(!v)return true;
   if(d.fijo&&[4,10,11,12].includes(k))return false;
@@ -308,7 +308,9 @@ window.barnizReflejo=g=>{
   if(bajos())return g;
   const copia=new Map(),ajenos=new Set([...DE_TODOS,...lisos.values()]);
   g.traverse(o=>{if(!o.isMesh)return;const con=m=>{const d=m.userData.barniz;if(!d)return m;let n=copia.get(m);
-    if(!n){n=m.clone();n.userData={};n.color.copy(d.color).multiplyScalar(.84);n.shininess=170;n.specular.copy(d.esp);if(d.esp.getHexString()==='777777')n.specular.set('#999999');
+    if(!n){n=m.clone();n.userData={};
+      // clone() no copia el sombreador propio: ahí se pintan los diseños y las calcomanías
+      n.onBeforeCompile=m.onBeforeCompile;n.customProgramCacheKey=m.customProgramCacheKey;n.color.copy(d.color).multiplyScalar(.84);n.shininess=170;n.specular.copy(d.esp);if(d.esp.getHexString()==='777777')n.specular.set('#999999');
       n.envMap=env;n.combine=THREE.AddOperation;n.reflectivity=.24;copia.set(m,n)}
     return n};
     o.material=Array.isArray(o.material)?o.material.map(con):con(o.material)});
