@@ -5,8 +5,16 @@ const css=document.createElement('style');css.textContent=`
 #qrInicio .q{line-height:0}#qrInicio.ok .q{display:none}
 html body #avisoSon{position:fixed;left:12px;bottom:12px;z-index:61;display:none;max-width:min(360px,60vw);text-align:left;background:#ffd60a;color:#17171A;border:0;border-radius:8px;padding:10px 18px;font:700 15px Barlow,system-ui;cursor:pointer}
 @media (max-height:520px){#qrInicio{width:150px;padding:8px;font-size:12px}#qrInicio .q img,#qrInicio .q canvas{width:96px!important;height:96px!important}}`;
+// en la portada el QR es el protagonista
+css.textContent+=`
+html body #qrInicio.grande{zoom:var(--pz,1);left:800px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:356px;box-sizing:border-box;padding:14px 14px 12px;gap:10px;background:#17181c;color:#fff;border:0;border-radius:24px;box-shadow:0 14px 50px #0007;font:italic 900 30px/1.2 'Exo 2',Impact,sans-serif}
+html body #qrInicio.grande .q,html body #qrInicio.grande .si{background:#fff;border-radius:12px;width:328px;height:328px;box-sizing:border-box;padding:14px}
+html body #qrInicio.grande .q img,html body #qrInicio.grande .q canvas{width:300px!important;height:300px!important}
+#qrInicio .q img,#qrInicio .q canvas{width:132px;height:132px}#qrInicio .si{display:none}
+html body #qrInicio.grande.ok .q{display:none}html body #qrInicio.grande.ok .si{display:flex;align-items:center;justify-content:center;color:#14803c;font:900 190px/1 Barlow,system-ui,sans-serif}
+html body:has(#qrInicio.grande) #avisoSon{left:auto;right:12px}`;
 document.head.append(css);
-const tarjeta=document.createElement('div');tarjeta.id='qrInicio';tarjeta.innerHTML='<div class="q"></div><div class="t"></div>';
+const tarjeta=document.createElement('div');tarjeta.id='qrInicio';tarjeta.innerHTML='<div class="q"></div><div class="si" aria-hidden="true">✓</div><div class="t"></div>';
 const aviso=document.createElement('button');aviso.id='avisoSon';aviso.type='button';aviso.textContent='Haz clic aquí para activar sonido y pantalla completa (o presiona una tecla para el sonido)';
 document.body.append(tarjeta,aviso);
 // el navegador solo deja activar sonido y pantalla completa con una acción en la computadora
@@ -31,9 +39,11 @@ setInterval(()=>{
   const tapado=$('circuitos').style.display==='flex'||($('perso')&&$('perso').classList.contains('ver'));
   const url=window.ENLACE||'';
   tarjeta.style.display=url&&!tapado&&(enPortada||enPrincipal)?'flex':'none';
-  if(url&&url!==enlace&&typeof QRCode!=='undefined'){enlace=url;const q=tarjeta.querySelector('.q');q.innerHTML='';new QRCode(q,{text:url,width:132,height:132})}
+  if(url&&url!==enlace&&typeof QRCode!=='undefined'){enlace=url;const q=tarjeta.querySelector('.q');q.innerHTML='';new QRCode(q,{text:url,width:300,height:300})}
   const si=hay();tarjeta.classList.toggle('ok',si);
-  tarjeta.querySelector('.t').textContent=si?'Celular conectado ✓ Usa las flechas y Confirmar':'Escanea para usar tu celular como control';
+  tarjeta.classList.toggle('grande',enPortada);$('portada').classList.toggle('listo',si);
+  const nombre=si&&remotos[[0,1,2,3].find(conectado)].al;
+  tarjeta.querySelector('.t').textContent=enPortada?(si?'¡Listo'+(nombre?', '+nombre:'')+'!':'Escanea y corre'):si?'Celular conectado ✓ Usa las flechas y Confirmar':'Escanea para usar tu celular como control';
   aviso.style.display=faltaClic()?'block':'none';
 },300);
 })();

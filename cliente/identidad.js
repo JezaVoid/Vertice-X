@@ -4,14 +4,14 @@
 const contorno=(c,n)=>[[n,0],[-n,0],[0,n],[0,-n]].map(([x,y])=>`drop-shadow(${x}px ${y}px 0 ${c})`).join(' ')+` drop-shadow(${n*2}px ${n*2}px 0 #17171a40)`;
 const B='#FFFFFF',N='#F2F2F3',R='#D50F1F',RO='#8E0812',K='#17171A',L='#D6D6DA';
 const T="'Exo 2',Impact,sans-serif",X="Barlow,system-ui,sans-serif";
-const LOGO=(a,b)=>'<svg class="vx" viewBox="50 10 170 150" aria-hidden="true"><path d="M50 10H104L220 160H166Z" fill="'+a+'"/><path d="M166 10H220L104 160H50Z" fill="'+b+'"/></svg>';
+const LOGO=()=>window.ESCUDO||'X'; // el escudo se dibuja en bienvenida.js
 const CORTE='border-radius:4px 16px 4px 16px';
 const css=document.createElement('style');css.id='identidad';
 const reglas=`
 body{font-family:${X}}
 button,select,input{font-family:${X}}
 button:focus-visible,select:focus-visible,.foco{outline:4px solid ${K}!important;outline-offset:2px}
-.vx{height:.8em;width:auto;vertical-align:-.04em;margin-right:.22em}
+.vx{height:1.25em;width:auto;vertical-align:-.3em;margin-left:.12em}
 
 /* portada y menús */
 #portada{background:linear-gradient(90deg,${B} 0 38%,#fffd 50%,#fff0 75%);color:${K}}
@@ -121,7 +121,7 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 #mEntrada input{border-color:${L}}
 #mEntrada button{background:${N};color:${K};${CORTE};border:2px solid ${L}}#mEntrada button.pri{background:${R};color:${B};border-color:${R}}
 #mEntrada p{color:${RO};font-weight:700}
-#mEntrada form .vx{height:44px;align-self:flex-start}
+#mEntrada form .vx{height:60px;align-self:flex-start}
 #mToast{background:${R}!important;color:${B}!important}
 
 /* celular: control de carrera, blanco y rojo con pedales */
@@ -180,10 +180,10 @@ document.head.append(css);
 
 // logotipo
 const $=id=>document.getElementById(id);
-const h1=document.querySelector('#portada h1');if(h1)h1.innerHTML=LOGO(R,K)+'VÉRTICE <b>X</b>';
-const principal=document.querySelector('#p-principal h2');if(principal)principal.innerHTML=LOGO(R,K)+'VÉRTICE X';
-const entrada=document.querySelector('#mEntrada form');if(entrada)entrada.insertAdjacentHTML('afterbegin',LOGO(R,K));
+const h1=document.querySelector('#portada h1');if(h1)h1.innerHTML='VÉRTICE <b>X</b>';
+const principal=document.querySelector('#p-principal h2');if(principal)principal.innerHTML='VÉRTICE '+LOGO();
+const entrada=document.querySelector('#mEntrada form');if(entrada)entrada.insertAdjacentHTML('afterbegin',LOGO());
 // en el celular la entrada se redibuja: se le vuelve a poner el logotipo
-const caja=$('mEntrada');if(caja)new MutationObserver(()=>{const f=caja.querySelector('form');if(f&&!f.querySelector('.vx'))f.insertAdjacentHTML('afterbegin',LOGO(R,K))}).observe(caja,{childList:true});
+const caja=$('mEntrada');if(caja)new MutationObserver(()=>{const f=caja.querySelector('form');if(f&&!f.querySelector('.vx'))f.insertAdjacentHTML('afterbegin',LOGO())}).observe(caja,{childList:true});
 const carga=$('carga');if(carga)carga.remove();
 })();

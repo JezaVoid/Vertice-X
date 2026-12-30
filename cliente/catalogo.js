@@ -535,3 +535,7 @@ function carroceria(modelo,color,num=7,segundo){
   const a=CARROCERIAS[modelo]&&CARROCERIAS[modelo].propio?CARROCERIAS[modelo].propio(color,segundo,num):modelo===0?monoplaza(color,dos,num):modelo===1?retro(color,dos,num):modelo===15?kart(color,dos,num):modelo===18?saeta(color,dos,num):cerrado(modelo,color,dos,num);
   a.color=color;return a;
 }
+// Marca de VÉRTICE X (V negra sobre X blanca); la usan la portada, el menú y el celular.
+window.MARCA_X='<path stroke="#D50F1F" stroke-width="26" paint-order="stroke" d="M143 161H197L433 519L297 720H144L337 440ZM767 161H713L477 519L613 720H766L573 440Z" fill="#fff"/><path stroke="#D50F1F" stroke-width="26" paint-order="stroke" d="M158 60H320L455 252L595 60H752L455 483Z" fill="#17181c"/>';
+// el mismo escudo para fondos claros (menú y celular): la X blanca queda dentro del rojo
+window.ESCUDO='<svg class="vx" viewBox="8 8 172 200" role="img"><title>X</title><path d="M12 40H176L160 156 94 204 28 156Z" fill="#D50F1F"/><g transform="translate(28,14) scale(.2121) translate(-143,-60)">'+window.MARCA_X+'</g></svg>';
