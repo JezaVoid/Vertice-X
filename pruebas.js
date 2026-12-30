@@ -209,6 +209,9 @@ console.log('reglas');
 
   const solo=nuevo();solo.c.recibe({t:'buscar',modo:'casual',perfil:{nombre:'Solo'}});corre(20);
   comprueba(solo.ult('sala').emp.fase==='buscando','antes de 30 s sigue buscando');
+  {const otro=nuevo();otro.c.recibe({t:'buscar',modo:'casual',perfil:{nombre:'Otro'}});const v=solo.ult('sala');
+    comprueba(v.jugadores.filter(Boolean).length===1&&v.jugadores[v.yo].nombre==='Solo'&&!v.nombres&&v.emp.ms===0&&!v.emp.tabla.length,'casual: al buscar no viaja cuántos hay, quiénes ni cuánto falta');otro.c.recibe({t:'salir'})}
+  corre(75);comprueba(solo.ult('sala').emp.fase!=='buscando','casual: la búsqueda nunca pasa de 90 s');
   comprueba(hasta(()=>solo.n('salida'),[solo])&&solo.ult('salida').vueltas===3&&!solo.ult('salida').clasif,'casual: se llena con bots, 3 vueltas sin clasificación');
   comprueba(hasta(()=>solo.n('fin'),[solo])&&solo.ult('sala').emp.fase==='fin'&&solo.ult('fin').orden.length===8&&!solo.n('rango'),'casual: una carrera de 8 y sin rango');
   solo.c.recibe({t:'salir'});corre(1);comprueba(!R.salas.size,'al salir se cierra la sala');

@@ -24,7 +24,8 @@ function conecta(primero){
 const unirme=code=>{const p=lee(localStorage,'enlineaPase');conecta({t:'unir',code,perfil:miPerfil(),token:p&&p.code===code?p.token:undefined})};
 function olvida(texto){sesion=sala=null;podio=null;window.finLinea=null;cierraVoto();pon(sessionStorage,'enlinea',null);aviso=texto||''}
 
-const miNombre=()=>{const n=lee(localStorage,'aliasLinea');return n||(conectado(0)&&remotos[0].al)||''};
+// el nombre es el que se puso en el celular al entrar
+const miNombre=()=>(conectado(0)&&remotos[0].al)||'';
 const miPerfil=()=>({nombre:miNombre()||'Piloto',auto:mio,est:miEstilo,pil:window.pilotoDe?pilotoDe(0):null,ay:conectado(0)&&remotos[0].ay!==undefined?remotos[0].ay:1});
 
 let calibrandoLinea=false;
@@ -33,7 +34,7 @@ const enCalibra={get jefe(){return!!sala&&!sala.emp&&sala.yo===sala.anfitrion},
   listo:()=>manda({t:'calibrado'}),forzar:()=>manda({t:'empezar',ya:true}),
   atras(){if(this.jefe)return manda({t:'cancelar'});manda({t:'salir'});cierraCalibra();olvida()},
   sacar:i=>manda({t:'sacar',i}),
-  pendientes:()=>sala?sala.jugadores.map((j,i)=>j&&!j.calibrado&&i!==sala.yo?{i,nombre:j.nombre}:null).filter(Boolean):[]};
+  pendientes:()=>sala&&!(sala.emp&&sala.emp.modo==='casual')?sala.jugadores.map((j,i)=>j&&!j.calibrado&&i!==sala.yo?{i,nombre:j.nombre}:null).filter(Boolean):[]};
 function sigueCalibra(){
   if(!sala.calibrando)return cierraCalibra();
   if(!window.calibrando&&!carrera&&fase==='menu'&&sala.cfg.pista===pista){calibrandoLinea=true;window.SELECTOR.caja.style.display='none';window.calibraEnLinea(enCalibra)}
@@ -58,7 +59,8 @@ function sigue(){
   if(sala.estado==='sala'&&(!sala.emp||sala.emp.fase==='carga')&&sala.cfg.pista!==pista&&!carrera){
     recargando=true;
     try{localStorage.setItem('pista',sala.cfg.pista);sessionStorage.setItem('menu','1');sessionStorage.setItem('pantalla','enlinea')}catch(e){}
-    return location.reload();
+    // en casual se deja ver "¡Partida encontrada!" antes de recargar
+    return void setTimeout(()=>location.reload(),sala.emp&&sala.emp.modo==='casual'?1500:0);
   }
   sigueCalibra();
 }
@@ -70,6 +72,7 @@ function recibe(d){
     sala=d;sesion={code:d.code,token:d.token};pon(sessionStorage,'enlinea',sesion);pon(localStorage,'enlineaPase',sesion);aviso='';
     if(d.voto)finVoto=Date.now()+d.voto.ms;
     if(d.emp)finEmp=Date.now()+d.emp.ms;
+    desdeBusca=d.emp&&d.emp.fase==='buscando'?desdeBusca||Date.now():0;
     if(location.search.includes('sala='))history.replaceState(null,'',location.pathname); // ya está dentro
     if(nJug!==1){$('jugadores').value='1';$('jugadores').onchange()} // en línea nunca se divide la pantalla
     sigue();return;
@@ -339,8 +342,6 @@ const nota=t=>{const e=el('p',{textContent:t});e.style.margin='0';return e};
 const marcado=()=>conectado(0)&&!viejo&&!!remotos[0].ok;
 // tarjetas como las de la carrera local; los dibujos se rehacen solo si cambia el piloto o el auto
 const fichas=new Map();
-const campoAlias=el('input',{id:'linNombre',maxLength:12,placeholder:'Tu alias'});
-campoAlias.oninput=()=>pon(localStorage,'aliasLinea',campoAlias.value);campoAlias.onkeydown=e=>e.stopPropagation();
 function dibujos(j,k){
   const clave=JSON.stringify([j.auto,j.est,j.pil]);let f=fichas.get(k);
   if(f&&f.clave===clave)return f.caja;
@@ -351,6 +352,11 @@ function dibujos(j,k){
 }
 const bot=k=>(sala&&sala.nombres||NOMBRES0)[k];
 const RANGO=['BRONCE','PLATA','ORO','PLATINO','LEYENDA'];
+// búsqueda casual: solo se cuenta el tiempo que llevo esperando
+let desdeBusca=0;
+const esperando=()=>{const s=Math.floor((Date.now()-desdeBusca)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+window.textoBusca=()=>{const e=sala&&sala.emp;if(!e||e.modo!=='casual')return'';
+  return e.fase==='buscando'?'Buscando partida... '+esperando():e.fase==='carga'?'¡Partida encontrada!':''};
 const estadoDe=j=>!j.conectado?['SIN CONEXIÓN','fuera']:j.retirado?['RETIRADO','fuera']:sala.emp?[(j.rango||'DENTRO').toUpperCase(),'listo']:!j.cargado?['CARGANDO','']:j.listo?['LISTO','listo']:['FALTA',''];
 const marcaEstado=j=>el('strong',{textContent:estadoDe(j)[0],className:estadoDe(j)[1]});
 function tarjeta(j,k){
@@ -365,6 +371,8 @@ function filaJugador(j,k,jefe){
   t.style.borderColor=COLOR_LINEA[k];return t;
 }
 const estilo=el('style',{textContent:`#p-enlinea:has(>.ensala)>.pie{display:none}
+.girando{display:inline-block;width:1em;height:1em;margin-right:8px;vertical-align:-2px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:girando 1s linear infinite}
+@keyframes girando{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.girando{animation:none}}
 #p-enlinea:has(>.ensala){width:min(940px,calc(100vw - 420px));max-width:none;margin-inline:auto}@media (max-width:1020px){#p-enlinea:has(>.ensala){width:100%}}
 #enlineaCuerpo.ensala{grid-template-columns:minmax(150px,220px) minmax(150px,200px) minmax(280px,500px);gap:10px;align-items:start;background:none!important;padding:0!important;max-width:940px!important;width:100%}
 .ensala .puesto.mia{align-self:stretch;justify-content:center}.ensala .puesto.mia .figuras{width:100%;display:grid;gap:6px;justify-items:center}.ensala .puesto.mia canvas{max-width:200px;width:100%;height:auto}
@@ -375,6 +383,11 @@ const estilo=el('style',{textContent:`#p-enlinea:has(>.ensala)>.pie{display:none
 .ensala .panel{display:grid;gap:8px;background:#fffffff2;padding:12px;border-radius:10px;min-width:0}.ensala .panel label{display:flex;justify-content:space-between;align-items:center}
 .ensala .panel button,.ensala .panel select,.ensala .panel input{margin:0}.ensala .res{columns:2;font-size:12px;line-height:1.35}.ensala h3{margin:0}.ensala .grupo{display:flex;gap:6px;align-items:center;font-size:13px}.ensala .grupo button{width:auto;margin:0;padding:3px 10px;font-size:12px}.ensala .res b{display:block}.ensala .noche{columns:2;column-gap:8px;font-size:11px;line-height:1.35;background:#fffffff2;border-radius:8px;padding:5px 6px}.ensala .noche strong{display:block;column-span:all}.ensala .noche>b,.ensala .noche>div{display:flex;justify-content:space-between;gap:3px}.ensala .noche span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ensala .aviso{background:#ffd60a;color:#15181c;border-radius:8px;padding:8px;font-weight:700;text-align:center}
+#enlineaCuerpo.carreras>*{margin:0}#enlineaCuerpo.carreras>p,#enlineaCuerpo.carreras>h3,#enlineaCuerpo.carreras>.res,#enlineaCuerpo.carreras>.aviso{background:#fffffff2;border-radius:8px;padding:8px 12px}
+#enlineaCuerpo.carreras .op{display:flex;align-items:center;gap:10px;width:100%;margin:0;box-sizing:border-box;text-align:left;padding:14px 24px;border:0;border-radius:14px 4px 14px 4px;background:#fffffff5;color:#17181c;font:600 14px Barlow,sans-serif;box-shadow:0 6px 20px #0002;transform:skewX(-8deg)}
+#enlineaCuerpo.carreras .op>*{transform:skewX(8deg)}#enlineaCuerpo.carreras .op span{flex:1;min-width:0}#enlineaCuerpo.carreras .op b{display:block;font:italic 900 23px 'Exo 2',Impact,sans-serif}#enlineaCuerpo.carreras .op small{font-size:14px}
+#enlineaCuerpo.carreras button.op{cursor:pointer}#enlineaCuerpo.carreras button.roja{background:#d50f1f;color:#fff}#enlineaCuerpo.carreras button.op:disabled{background:#e7e8eb;color:#565962;cursor:default}
+#enlineaCuerpo.carreras .unir input{width:130px;margin:0;padding:9px 12px;border:2px solid #d4d5da;border-radius:8px;font:600 16px Barlow,sans-serif;letter-spacing:3px}#enlineaCuerpo.carreras .unir button{width:auto;margin:0}
 @media (max-width:820px){#enlineaCuerpo.ensala{grid-template-columns:1fr 1fr}.ensala .panel{grid-column:1/-1}}`});
 document.head.append(estilo);
 const grupo=modo=>{cambioRango=ranking=resultado=premiosLinea=null;manda({t:'grupo',modo})};
@@ -393,14 +406,16 @@ const REGLAS=[['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
 // la misma casilla siempre: lo escrito no se pierde al redibujar
 const campoCodigo=el('input',{id:'linCodigo',maxLength:6,placeholder:'Código',value:new URLSearchParams(location.search).get('sala')||''});
 function pinta(){
-  const clave=JSON.stringify([window.AMIGOS&&window.AMIGOS.clave(),premiosLinea,cambioRango,ranking,sala&&sala.emp&&Math.ceil((finEmp-Date.now())/1000),sala&&{...sala,jugadores:sala.jugadores.map(j=>j&&{...j,ping:Math.round(j.ping/20)})},aviso,resultado,marcado(),conectado(0),!!window.ENLINEA]);
+  const clave=JSON.stringify([window.AMIGOS&&window.AMIGOS.clave(),premiosLinea,cambioRango,ranking,sala&&sala.emp&&Math.ceil((finEmp-Date.now())/1000),desdeBusca&&esperando(),sala&&{...sala,jugadores:sala.jugadores.map(j=>j&&{...j,ping:Math.round(j.ping/20)})},aviso,resultado,marcado(),conectado(0),!!window.ENLINEA]);
   if(clave===pintado)return;pintado=clave;
   const foco=document.activeElement&&document.activeElement.id,cruceta=(cuerpo.querySelector('.foco')||{}).id,h=[];
   const rango=()=>cambioRango?[el('div',{className:'aviso',id:'linRango',textContent:(cambioRango.abandono?'Abandonaste el torneo. ':'')+(cambioRango.despues>=cambioRango.antes?'Subes +':'Bajas ')+Math.abs(cambioRango.despues-cambioRango.antes)+' pts · '+cambioRango.despues+' ('+cambioRango.rango+')'})]:[];
-  const emparejar=()=>[
-    boton('Carrera casual',()=>busca('casual'),'sig fin','linPublica'),
-    boton('Carrera competitiva',()=>busca('compe'),'sig fin','linCompe'),
-    ...(window.RANKED?[boton('Ver rangos',()=>{ranking=null;conecta({t:'rangos',alias:miNombre()})},'plano','linRangos')]:[nota('Competitivo desactivado: falta configurar la base de datos del servidor.')])];
+  // cada opción de En línea es una franja inclinada con título y explicación
+  const opcion=(titulo,sub,fn,cls,id)=>{const x=boton('',fn,'op '+cls,id);x.replaceChildren(el('span',{},el('b',{textContent:titulo}),el('small',{textContent:sub})));return x};
+  const emparejar=()=>{const compe=opcion('Carrera competitiva',window.RANKED?'Suma puntos y sube de rango':'Falta configurar la base de datos del servidor',()=>busca('compe'),'','linCompe');
+    compe.disabled=!window.RANKED;
+    return[opcion('Carrera casual','Corre ya, sin puntos',()=>busca('casual'),'roja sig','linPublica'),compe]};
+  const verRangos=()=>window.RANKED?[boton('Ver rangos',()=>{ranking=null;conecta({t:'rangos',alias:miNombre()})},'plano','linRangos')]:[];
   const tablaRangos=()=>!ranking?[]:[el('h3',{textContent:'Mejores 100'}),el('div',{className:'res'},...window.paginas('rangos',ranking.top.map((x,n)=>el(ranking.yo&&ranking.yo.pos===n+1?'b':'div',{textContent:(n+1)+'º '+x.alias+' · '+x.puntos+' · '+x.rango})),Math.max(5,Math.floor((innerHeight-420)/24)))),
     nota((ranking.yo?'Tu lugar: '+ranking.yo.pos+'º ('+ranking.yo.puntos+' pts, '+ranking.yo.rango+'). ':ranking.top.length?'Aún no apareces. ':'Todavía no hay nadie. ')+'La temporada termina el '+new Date(ranking.temporadaTermina).toLocaleDateString('es-MX',{day:'numeric',month:'long',timeZone:'UTC'})+'.')];
   if(aviso)h.push(el('p',{textContent:aviso,id:'linAviso'}));
@@ -412,10 +427,11 @@ function pinta(){
       nota('2. Abre la dirección que te dé y entra a En línea → Crear sala privada.'),
       nota('3. Manda el enlace de la sala a tus amigos.'));
   }else if(!sala){
-    if(document.activeElement!==campoAlias)campoAlias.value=miNombre();
-    const code=campoCodigo;
-    h.push(el('label',{},'Alias ',campoAlias),boton('Crear sala privada',()=>conecta({t:'crear',pista,perfil:miPerfil()}),'sig fin','linCrear'),
-      fila(code,boton('Unirme',()=>{if(code.value.length===6)unirme(code.value);else aviso='El código tiene 6 caracteres'},'plano','linUnir')),...emparejar(),...(window.AMIGOS&&window.RANKED?[window.AMIGOS.entrada()]:[]),...rango(),...tablaRangos());
+    const code=campoCodigo,unir=boton('Unirme',()=>{if(code.value.length===6)unirme(code.value);else aviso='El código tiene 6 caracteres'},'plano','linUnir');
+    h.push(...emparejar(),
+      opcion('Sala privada','Crea una y comparte el código',()=>conecta({t:'crear',pista,perfil:miPerfil()}),'','linCrear'),
+      el('div',{className:'op unir'},el('span',{},el('b',{textContent:'Unirme a un amigo'}),el('small',{textContent:'Escribe su código'})),code,unir),
+      ...verRangos(),...(window.AMIGOS&&window.RANKED?[window.AMIGOS.entrada()]:[]),...rango(),...tablaRangos());
     if(window.AMIGOS&&window.AMIGOS.abierto())h.splice(0,h.length,...window.AMIGOS.vista());
   }else if(sala.emp){
     const e=sala.emp,hay=sala.jugadores.filter(Boolean),yo=sala.jugadores[sala.yo],seg=Math.max(0,Math.ceil((finEmp-Date.now())/1000));
@@ -424,6 +440,7 @@ function pinta(){
         filaJugador({nombre:bot(k),auto:[0,k%12],est:null,pil:null,conectado:true,listo:true,cargado:true,rango:e.modo==='compe'?RANGO[e.tier]:undefined},k,false)).filter(Boolean));
     const titulo=(e.modo==='compe'?'Competitivo':'Casual')+(e.modo==='compe'&&e.fase!=='buscando'&&e.fase!=='fin'?' · '+(e.clasif?'clasificación':'carrera '+(e.ronda+1)+' de '+e.n):'');
     const panel=el('div',{className:'panel'},...h.splice(0),el('b',{textContent:titulo,id:'linModo'}),el('div',{className:'aviso',id:'linEstado',textContent:
+      e.modo==='casual'&&e.fase==='buscando'?'Buscando partida... '+esperando():e.modo==='casual'&&e.fase==='carga'?'¡Partida encontrada! Cargando '+NOMBRE_PISTA[sala.cfg.pista]+'…':
       e.fase==='buscando'?'Buscando rivales: '+hay.length+' de '+N_AUTOS+' · empieza en '+seg+' s o menos':e.fase==='carga'?'Cargando '+NOMBRE_PISTA[sala.cfg.pista]+'…':
       e.fase==='carrera'?'Carrera en curso':e.fase==='tabla'?'Siguiente carrera en '+seg+' s':e.modo==='compe'?'Torneo terminado':'Carrera terminada'}),...rango());
     if(resultado&&podio&&(e.fase==='tabla'||e.fase==='fin'))panel.append(podio);
@@ -432,11 +449,14 @@ function pinta(){
     if(e.modo==='compe'&&e.tabla.length&&e.ronda>0)panel.append(...lista(e.fase==='fin'?'Tabla final':'Tabla del torneo',e.tabla.map((x,n)=>[x.k===sala.yo,(n+1)+'º '+(x.nombre)+' · '+x.pts])));
     if(e.fase==='fin')panel.append(boton('Buscar otra carrera',()=>{const m=e.modo;sal();busca(m)},'sig fin','linOtra'));
     panel.append(boton(e.fase==='buscando'?'Cancelar':e.fase==='fin'?'Salir':e.modo==='compe'?'Abandonar torneo (cuenta como último)':'Salir',sal,'plano','linSalir'));
-    h.push(tarjeta(yo,sala.yo),otros,panel);
+    // en casual no se lista a nadie: así no se sabe cuántos son personas
+    if(e.modo==='casual'){
+      if(e.fase==='buscando')panel.querySelector('#linEstado').prepend(el('i',{className:'girando'}));
+      panel.style.gridColumn='2 / -1';h.push(tarjeta(yo,sala.yo),panel);
+    }else h.push(tarjeta(yo,sala.yo),otros,panel);
   }else{
     const jefe=sala.yo===sala.anfitrion,c=sala.cfg,cfg=x=>manda({t:'cfg',cfg:{...c,...x}});
     const enlace=location.origin+location.pathname+'?sala='+sala.code;
-    if(document.activeElement!==campoAlias)campoAlias.value=miNombre();
     const hay=sala.jugadores.filter(Boolean),dentro=hay.length,listos=hay.filter(j=>j.listo).length,yo=sala.jugadores[sala.yo];
     const otros=el('div',{className:'otros'},...sala.jugadores.map((j,k)=>j&&k!==sala.yo&&filaJugador(j,k,jefe)).filter(Boolean),
       ...(c.rivales?Array.from({length:N_AUTOS-dentro},()=>el('div',{className:'puesto libre',textContent:'Libre'})):[]));
@@ -448,7 +468,7 @@ function pinta(){
     if(resultado)panel.append(el('h3',{textContent:'Resultados'}),el('div',{className:'res'},...resultado.map(r=>el(r.yo?'b':'div',{textContent:r.n+'º  '+r.nombre+' · '+r.t}))));
     if(resultado&&premiosLinea&&premiosLinea.length)panel.append(...lista('Premios',premiosLinea));
     panel.append(fila(el('b',{textContent:'Sala '+sala.code,id:'linSala'}),boton('Copiar enlace',()=>navigator.clipboard&&navigator.clipboard.writeText(enlace).then(()=>{aviso='Enlace copiado'}),'plano','linCopia')),
-      el('label',{},'Tu alias ',campoAlias),nota(dentro+' de '+N_AUTOS+' personas'));
+      nota(dentro+' de '+N_AUTOS+' personas'));
     if(sala.estado==='sala'){
       if(jefe)panel.append(elige('Vueltas',c.vueltas,[2,3,4].map(n=>[n,n]),v=>cfg({vueltas:v})),
         elige('Dificultad',c.dif,[[0,'Fácil'],[1,'Normal'],[2,'Difícil']],v=>cfg({dif:v})),elige('Rivales',+c.rivales,[[1,'Con rivales'],[0,'Solo jugadores']],v=>cfg({rivales:!!v})));
@@ -465,6 +485,9 @@ function pinta(){
   cuerpo.classList.toggle('ensala',!!(window.ENLINEA&&sala));
   cuerpo.style.cssText='display:grid;gap:10px;max-width:900px;width:100%;background:#fffffff2;padding:12px;border-radius:10px';
   cuerpo.replaceChildren(...h);
+  const carreras=!sala&&!!window.ENLINEA&&!(window.AMIGOS&&window.AMIGOS.abierto());
+  cuerpo.classList.toggle('carreras',carreras);
+  if(carreras)cuerpo.style.cssText='display:grid;gap:10px;max-width:540px;width:100%';
   if(foco&&$(foco))$(foco).focus();
   if(cruceta&&$(cruceta))$(cruceta).classList.add('foco'); // la selección del celular no se pierde al redibujar
 }
