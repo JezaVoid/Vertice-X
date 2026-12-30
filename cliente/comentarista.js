@@ -1,34 +1,33 @@
 // Comentarista: narra la carrera con la voz del navegador. Una frase a la vez, con prioridad y pausa; lo que llega tarde se descarta.
 (function(){
-// prioridad y frases; {n} es quien hizo la jugada, {r} un rival, {x} un dato de la carrera
+// prioridad y frases: generales, sin nombres. Van en el mismo orden que las grabadas de voces.js
 const FRASES={
-  salida:[3,['¡Se apagan las luces y arrancan!','¡Comienza la carrera!','¡Allá van todos!','¡Salida limpia, empieza la pelea!','¡Ya están en marcha, qué emoción!','¡Verde y a fondo!','¡Arranca la batalla por la victoria!','¡Nadie se guarda nada en la salida!']],
-  lluvia:[3,['¡Arrancan bajo la lluvia!','¡Salida con la pista mojada, cuidado!','¡Llueve y ya están corriendo!','¡Agua por todos lados y a fondo!','¡Qué valientes, arrancan con lluvia!','¡La pista está resbalosa desde el inicio!','¡Carrera pasada por agua!','¡Mojado el asfalto, caliente la pelea!']],
-  rebase:[1,['¡{n} adelanta!','¡{n} gana una posición!','¡{n} se cuela por dentro!','¡{n} sigue subiendo!','¡Qué maniobra de {n}!','¡{n} pasa sin pedir permiso!','¡Enorme rebase de {n}!','¡{n} no se detiene!']],
-  perdida:[1,['¡{n} pierde un lugar!','¡Le ganan la posición a {n}!','¡{n} cede terreno, a responder!','¡Pasan a {n}!','¡{n} tiene que recuperar ese puesto!','¡Ojo, {n}, que te superan!','¡{n} baja un escalón!','¡Golpe en la clasificación para {n}!']],
-  lider:[2,['¡{n} toma la punta!','¡{n} es el nuevo líder!','¡{n} se pone al frente!','¡Cambio de líder, ahora manda {n}!','¡{n} llega a la cima!','¡{n} se adueña del primer lugar!','¡Increíble, {n} va primero!','¡Todos persiguen ahora a {n}!']],
-  choque:[2,['¡{n} se lleva un golpe fuerte!','¡{n} acaba de chocar!','¡{n} recibe un impacto tremendo!','¡Uy, qué porrazo de {n}!','¡{n} se estrella!','¡Saltan las piezas del auto de {n}!','¡Tremendo susto para {n}!','¡{n} toca fuerte, a reponerse!']],
-  drs:[0,['¡{n} abre el DRS!','¡{n} va a fondo en la recta!','¡{n} despliega el ala!','¡Ala abierta para {n}!','¡{n} enciende la recta!','¡Más velocidad para {n}!','¡{n} sale disparado con el DRS!','¡{n} aprieta todo!']],
-  rebufo:[0,['¡{n} se pega al rebufo!','¡{n} chupa rueda y acelera!','¡{n} caza por la estela!','¡{n} aprovecha el aire del rival!','¡{n} viene pegadísimo!','¡Cuidado, {n} está al acecho!','¡{n} toma vuelo en la estela!','¡{n} prepara el ataque!']],
-  rapida:[2,['¡{n} marca la vuelta rápida!','¡{n} vuela, mejor vuelta de la carrera!','¡{n} rompe el cronómetro!','¡Qué vuelta de {n}!','¡Nadie ha ido tan rápido como {n}!','¡{n} pone el nuevo mejor tiempo!','¡{n} está imparable contra el reloj!','¡Récord de la carrera para {n}!']],
-  ultima:[3,['¡Última vuelta! ¡Todo o nada!','¡Queda una vuelta, todo se decide!','¡Empieza la vuelta final!','¡Última vuelta, a fondo!','¡Ahora o nunca, vuelta final!','¡Se viene el desenlace, última vuelta!','¡Una sola vuelta más!','¡Última vuelta, que nadie parpadee!']],
-  gana:[4,['¡{n} gana la carrera!','¡{n} cruza primero la meta!','¡{n} se lleva la victoria!','¡Victoria espectacular de {n}!','¡{n} es el ganador!','¡Gloria para {n}!','¡{n} lo logra, primer lugar!','¡Bandera a cuadros y gana {n}!']],
-  llega:[3,['¡{n} cruza la meta!','¡{n} termina la carrera!','¡{n} ve la bandera a cuadros!','¡{n} completa la carrera!','¡Meta para {n}!','¡{n} llega al final!','¡Buen cierre de {n}!','¡{n} ya está en casa!']],
-  // en ratos sin jugadas: solo datos ciertos de la carrera
-  manda:[0,['¡{n} manda en la carrera!','¡Al frente va {n}!','¡{n} lidera el grupo!','¡{n} marca el ritmo!','¡La punta es de {n}!','¡{n} encabeza la carrera!','¡Primer lugar para {n} por ahora!','¡Todos miran la cola de {n}!']],
-  pelea:[0,['¡{n} y {r} van pegados!','¡Qué duelo entre {n} y {r}!','¡{r} trae encima a {n}!','¡Apenas {x} entre {n} y {r}!','¡{n} no suelta a {r}!','¡Aquí hay pelea: {r} contra {n}!','¡{n} le respira en la nuca a {r}!','¡Esto se calienta entre {n} y {r}!']],
-  ventaja:[0,['¡{n} saca {x} de ventaja!','¡{x} separan a {n} del segundo!','¡{n} se escapa por {x}!','¡Colchón de {x} para {n}!','¡{n} corre con {x} de margen!','¡{n} manda con {x} a su favor!','¡{n} abre hueco: {x}!','¡{x} arriba va {n}!']],
-  puesto:[0,['¡{n} va en {x} lugar!','¡{n} marcha en {x} lugar!','¡Por ahora {n} tiene el {x} puesto!','¡El {x} lugar es para {n} por ahora!','¡{n} rueda en el {x} puesto!','¡{n} se mantiene en {x} lugar!','¡Vemos a {n} en {x} lugar!','¡En el {x} puesto está {n}, todo puede pasar!']],
-  faltan:[0,['¡Quedan {x} vueltas!','¡Todavía restan {x} vueltas!','¡Faltan {x} vueltas para la meta!','¡{x} vueltas por delante!','¡Aún hay {x} vueltas de acción!','¡Nos quedan {x} vueltas!','¡Quedan {x} vueltas, nada está escrito!','¡{x} vueltas más de pura velocidad!']],
-  remonta:[1,['¡Qué remontada de {n}!','¡{n} ya ganó {x} lugares!','¡{n} viene desde atrás, {x} puestos arriba!','¡Imparable {n}: {x} posiciones!','¡{x} lugares ha subido {n}!','¡{n} está escalando la tabla!','¡Gran avance de {n}, {x} puestos!','¡{n} suma {x} rebases netos!']]
+  salida:[3,['¡Se apagan las luces y arrancan!','¡Comienza la carrera!','¡Allá van todos!','¡Verde y a fondo!']],
+  lluvia:[3,['¡Arrancan bajo la lluvia!','¡Salida con la pista mojada, cuidado!','¡Llueve y ya están corriendo!','¡Carrera pasada por agua!']],
+  rebase:[1,['¡Qué rebase!','¡Gana una posición!','¡Se cuela por dentro!','¡Qué maniobra!']],
+  perdida:[1,['¡Pierde un lugar!','¡Le ganan la posición!','¡Ojo, que lo superan!','¡Toca responder!']],
+  lider:[2,['¡Toma la punta!','¡Tenemos nuevo líder!','¡Cambio de líder!','¡Se pone al frente!']],
+  choque:[2,['¡Qué golpe tan fuerte!','¡Uy, qué porrazo!','¡Choque en la pista!','¡Tremendo susto!']],
+  drs:[0,['¡Abre el ala!','¡A fondo en la recta!','¡Ala abierta!','¡Sale disparado!']],
+  rebufo:[0,['¡Se pega al rebufo!','¡Viene pegadísimo!','¡Cuidado, está al acecho!','¡Prepara el ataque!']],
+  rapida:[2,['¡Vuelta rápida!','¡Rompe el cronómetro!','¡Qué vuelta!','¡Nuevo mejor tiempo!']],
+  ultima:[3,['¡Última vuelta! ¡Todo o nada!','¡Queda una vuelta, todo se decide!','¡Empieza la vuelta final!','¡Ahora o nunca!']],
+  gana:[4,['¡Gana la carrera!','¡Victoria espectacular!','¡Bandera a cuadros, tenemos ganador!','¡Qué triunfo!']],
+  llega:[3,['¡Cruza la meta!','¡Termina la carrera!','¡Bandera a cuadros!','¡Buen cierre!']],
+  manda:[0,['¡Así marcha la punta!','¡El líder marca el ritmo!','¡Todos persiguen al líder!','¡Manda con autoridad!']],
+  pelea:[0,['¡Van pegados!','¡Qué duelo!','¡Aquí hay pelea!','¡Esto se calienta!']],
+  ventaja:[0,['¡El líder se escapa!','¡Abre hueco en la punta!','¡Buena ventaja al frente!','¡Corre con margen!']],
+  puesto:[0,['¡Atentos a la clasificación!','¡Todo puede pasar!','¡La carrera sigue abierta!','¡Sigue en la pelea!']],
+  faltan:[0,['¡Todavía quedan vueltas!','¡Aún hay mucha carrera!','¡Nada está escrito!','¡Sigue la acción!']],
+  remonta:[1,['¡Qué remontada!','¡Viene desde atrás!','¡Imparable!','¡Está escalando la tabla!']]
 };
 const voz=$('vol_voz');voz.parentNode.firstChild.textContent='Comentarista (0 = apagado) ';
 let hasta=0,actual=0,reloj=0;const ultima={};
 // ¿puede hablar ahora? Interrumpe solo algo más importante; entre frases deja 3 s salvo lo importante
 const puede=(prio,ahora)=>ahora<hasta?prio>actual:prio>=3||ahora-hasta>3000;
 // euforia según la importancia: [velocidad, tono]
-const EUFORIA=[[1.02,1],[1.04,1],[1.08,1.04],[1.14,1.1],[1.18,1.16]]; // tono casi normal: agudo suena a robot
-console.assert(puede(0,1e9)&&FRASES.gana[0]>FRASES.rebase[0]&&Object.values(FRASES).every(([p,l])=>EUFORIA[p]&&l.length>=8),'el comentarista respeta prioridades');
+const EUFORIA=[[1.1,.82],[1.13,.82],[1.18,.85],[1.24,.88],[1.3,.92]]; // voz medio grave; sube ritmo y tono con la emoción
+console.assert(puede(0,1e9)&&FRASES.gana[0]>FRASES.rebase[0]&&Object.values(FRASES).every(([p,l])=>EUFORIA[p]&&l.length>=4),'el comentarista respeta prioridades');
 const crea=(t,a={},...h)=>{const e=Object.assign(document.createElement(t),a);e.append(...h);return e};
 // voz de hombre y lo más natural que tenga el navegador, o la que se eligió en ajustes
 const hombre=v=>!!v&&/\b(jorge|ra[uú]l|[aá]lvaro|pablo|diego|carlos|juan|gerardo|andr[eé]s|tom[aá]s|alonso|manuel|enrique|miguel|luciano|liberto|cecilio|male)\b/i.test(v.name);
@@ -38,31 +37,36 @@ const enEspanol=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=
 const laVoz=()=>{const l=enEspanol();return l.find(v=>v.voiceURI===vozElegida())||l[0]||null};
 console.assert(natural({name:'Microsoft Jorge Online (Natural)',lang:'es-MX'})>natural({name:'Microsoft Dalia Online (Natural)',lang:'es-MX'}),'prefiere voz de hombre');
 let entrada=0; // la voz espera a que suene el pitido
-function di(texto,prio){
+function di(texto,prio,clave,k){
+  // sin voz elegida en Ajustes habla el presentador grabado, igual en cualquier computadora
+  const clips=!vozElegida()&&window.VOCES&&son&&VOCES[clave];
+  if(window.speechSynthesis)speechSynthesis.cancel();clearTimeout(entrada);
+  if(son)son.callaLocutor();
+  if(clips){son.altavoz(prio>=2);entrada=setTimeout(()=>son.locutor(clave,k%clips.length,Math.min(1.4,voz.value*$('volumen').value*1.8)),330);return}
+  if(!window.speechSynthesis)return;
   const u=new SpeechSynthesisUtterance(texto);u.voice=laVoz();u.lang=u.voice?u.voice.lang:'es-MX';[u.rate,u.pitch]=EUFORIA[prio];
-  if(!hombre(u.voice))u.pitch*=.75; // sin voz de hombre instalada: se baja el tono
+  if(!hombre(u.voice))u.pitch*=.85; // sin voz de hombre instalada: se baja el tono
   u.volume=Math.min(1,voz.value*$('volumen').value*4); // 1 es el tope del navegador
-  speechSynthesis.cancel();clearTimeout(entrada);
   if(son)son.altavoz(prio>=2);
   entrada=setTimeout(()=>speechSynthesis.speak(u),son?330:0);
 }
 if(window.speechSynthesis){
   const lista=crea('select',{id:'voz_nombre'}),probar=crea('button',{type:'button',className:'sec',textContent:'Probar voz'});
-  const llena=()=>{lista.replaceChildren(crea('option',{value:'',textContent:'Automática'}),...enEspanol().map(v=>crea('option',{value:v.voiceURI,textContent:v.name+' ('+v.lang+')'})));lista.value=vozElegida();if(lista.selectedIndex<0)lista.value=''};
+  const llena=()=>{lista.replaceChildren(crea('option',{value:'',textContent:'Altavoz del circuito'}),...enEspanol().map(v=>crea('option',{value:v.voiceURI,textContent:v.name+' ('+v.lang+')'})));lista.value=vozElegida();if(lista.selectedIndex<0)lista.value=''};
   llena();speechSynthesis.addEventListener('voiceschanged',llena);
-  lista.onchange=()=>{try{localStorage.setItem('voz_nombre',lista.value)}catch(e){}};probar.onclick=()=>{sonido();di('¡Arranca la carrera! ¡Qué salida!',2)};
+  lista.onchange=()=>{try{localStorage.setItem('voz_nombre',lista.value)}catch(e){}};probar.onclick=()=>{sonido();di('¡Arranca la carrera! ¡Qué salida!',2,'salida',0)};
   voz.parentNode.after(crea('label',{},'Voz del comentarista ',lista),probar);
 }
-const calla=()=>{if(!hasta)return;hasta=0;clearTimeout(reloj);clearTimeout(entrada);if(window.speechSynthesis)speechSynthesis.cancel();if(son)son.agacha(false)};
+const calla=()=>{if(!hasta)return;hasta=0;clearTimeout(reloj);clearTimeout(entrada);if(window.speechSynthesis)speechSynthesis.cancel();if(son){son.callaLocutor();son.agacha(false)}};
 window.comenta=(clave,j,datos={})=>{
   const[prio,lista]=FRASES[clave],ahora=performance.now();
   if(!+voz.value||!+$('volumen').value||!puede(prio,ahora))return false;
-  const van=ultima[clave]||(ultima[clave]=[]);let k=Math.floor(Math.random()*lista.length);while(van.includes(k))k=(k+1)%lista.length;van.push(k);if(van.length>4)van.shift();
-  const nombre=j!==undefined&&nJug>1?nombreDe(J[j].a):'nuestro piloto',texto=lista[k].replaceAll('{n}',datos.n||nombre).replaceAll('{r}',datos.r).replaceAll('{x}',datos.x).replace(/^([¡¿]?)(.)/,(m,a,b)=>a+b.toUpperCase()),dura=900+texto.length*60;
+  const van=ultima[clave]||(ultima[clave]=[]);let k=Math.floor(Math.random()*lista.length);while(van.includes(k))k=(k+1)%lista.length;van.push(k);if(van.length>2)van.shift();
+  const texto=lista[k],dura=900+texto.length*60;
   // en pantalla dividida, lo general se lee en todas
   for(const p of datos.todos?J.slice(0,nJug):[J[j||0]])if(fase==='carrera'&&p&&!(p.msgT>0)){p.msg=texto;p.msgT=2.2}
   hasta=ahora+dura;actual=prio;
-  if(window.speechSynthesis)di(texto,prio);
+  di(texto,prio,clave,k);
   if(son)son.agacha(true);clearTimeout(reloj);reloj=setTimeout(()=>{if(son)son.agacha(false)},dura);
   return true;
 };
