@@ -100,7 +100,7 @@ window.previaAuto=previa; // también la usan las tarjetas en línea
 setInterval(()=>{
   if(fase!=='menu'||$('menu').style.display==='none'||!$(nJug===1?'miAuto':'sala').getClientRects().length)return; // la tarjeta fija no tiene offsetParent
   const giro=Date.now()*.0009+.7;
-  if(nJug===1)previa($('miVista'),mio,giro,miEstilo,520,270,8.2);
+  if(nJug===1)previa($('miVista'),mio,giro,miEstilo,880,457,8.2);
   else J.slice(0,nJug).forEach(p=>previa(salaEl.children[p.i].querySelector('canvas.previa'),elegidos[p.i],giro,estilos[p.i]));
 },80);
 

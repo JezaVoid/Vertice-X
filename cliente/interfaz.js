@@ -33,6 +33,13 @@ const piezas={vueltas:etiqueta('vueltas'),dif:etiqueta('dif'),linea:etiqueta('li
 const adapta=nuevoEl('select',{id:'adapta'},nuevoEl('option',{value:'1',textContent:'Sí'}),nuevoEl('option',{value:'0',textContent:'No'}));
 try{adapta.value=localStorage.getItem('adapta')==='0'?'0':'1'}catch(e){}
 adapta.onchange=()=>{try{localStorage.setItem('adapta',adapta.value)}catch(e){}};
+// vueltas, dificultad y línea: botones a la vista (la lista queda oculta y sigue guardando el valor)
+for(const[id,rotulo,texto]of[['vueltas','Vueltas',o=>o.value],['dif','Dificultad',o=>o.text],['linea','Línea de ayuda',o=>o.text]]){
+  const s=$(id),fila=nuevoEl('span',{className:'chips'}),caja=nuevoEl('div',{className:'opcion'},nuevoEl('b',{textContent:rotulo}),fila);
+  const marca=()=>[...fila.children].forEach((b,i)=>b.classList.toggle('si',i===s.selectedIndex));
+  for(const o of s.options){const b=boton(texto(o),'chip',()=>{s.value=o.value;s.dispatchEvent(new Event('change'));marca()});b.setAttribute('aria-label',rotulo+': '+o.text);fila.append(b)}
+  piezas[id].replaceWith(caja);s.hidden=true;caja.append(s);piezas[id]=caja;s.addEventListener('change',marca);s.marca=marca;
+}
 const oculto=nuevoEl('div',{hidden:true},etiqueta('jugadores'),etiqueta('modo'),$('cancelaSala'),$('volver'),$('atras'),piezas.vueltas,piezas.dif,piezas.linea,piezas.hora,piezas.clima);
 function seccion(n,titulo,...hijos){P[n]=nuevoEl('section',{className:'pant',id:'p-'+n},...(titulo?[nuevoEl('h2',{textContent:titulo})]:[]),...hijos);return P[n]}
 const pie=(...b)=>nuevoEl('div',{className:'pie'},...b);
@@ -102,6 +109,7 @@ function pintaPantalla(){
   if(pant==='resumen'&&enCamp()&&camp.r===0)huecoResumen.append(piezas.dif);else if(pant==='resumen'&&piezas.dif.parentNode===huecoResumen)oculto.append(piezas.dif);
   if(pant==='rapida')huecoRapida.append(piezas.vueltas,piezas.dif,piezas.linea);
   if(pant==='local'){huecoLocal.append(piezas.vueltas,piezas.dif,piezas.linea);jugadores(nJug<2?2:nJug)}
+  for(const id of ['vueltas','dif','linea'])$(id).marca(); // otros módulos cambian el valor sin avisar
   for(const n in P)P[n].classList.toggle('activa',n===pant);
   if(pant==='logros')window.pintaLogros?.();
   $('aSala').style.display=nJug>1?'':'none';

@@ -63,12 +63,24 @@ for(const id in ICONOS){const b=$(id);if(!b)continue;b.insertAdjacentHTML('after
 
 // sin desplazamiento: columnas y tarjetas cuando la ventana da; si es muy chica se puede desplazar
 {const c=document.createElement('style');c.textContent=`
-html body #p-rapida label{margin:0;min-height:0;padding:4px 0}html body #p-rapida select{padding:5px 10px}html body #p-rapida h2{margin:0 0 6px}html body #p-rapida .pie{margin-top:8px}
+html body .pant .opcion{display:grid;gap:5px;font-size:14px}
+html body .pant .opcion .chips{display:flex;gap:6px}
+html body .pant button.chip{flex:1;margin:0;padding:8px 6px;font:700 15px Barlow,system-ui,sans-serif;background:#fff;color:#17171b;border:2px solid #d9d9de;border-radius:9px;white-space:nowrap}
+html body .pant button.chip.si{background:#D50F1F;border-color:#D50F1F;color:#fff}
+html body #p-rapida h2{margin:0 0 6px;white-space:nowrap;font-size:clamp(26px,5.6vh,34px)}html body #p-rapida .pie{margin-top:8px}
+html body #p-rapida #conecta.ok #qr,html body #p-rapida #conecta.ok #url{display:none}
+html body #p-rapida #conecta.ok #estado{font-size:14px;color:#146C3A}html body #p-rapida #conecta.ok #estado::before{content:'✓ '}
+html body #p-rapida #miTexto b{display:block;font:italic 900 clamp(22px,4.4vh,36px)/1.2 'Exo 2',Impact,sans-serif}
 @media (min-width:1100px) and (min-height:560px){
-html body #p-rapida #miAuto{position:fixed;right:24px;top:24px;width:min(720px,calc(92vw - 560px));display:grid!important;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;align-items:center;background:#fff;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0004}
-html body #p-rapida #miAuto>:not(canvas){grid-column:1/-1}
-html body #p-rapida #miPiloto{grid-area:1/1;width:104px;height:200px}
-html body #p-rapida #miVista{grid-area:1/2;width:100%;height:auto;aspect-ratio:520/270}}
+html body #menu:has(#p-rapida.activa){background:linear-gradient(105deg,#D50F1F 0 62%,#a90c19 62%)!important}
+html body #p-rapida.activa{position:fixed;left:24px;top:24px;bottom:24px;width:390px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2.4vh;background:#fff;border-radius:16px;padding:20px 22px;margin:0}
+html body #p-rapida .pie{display:flex;flex-direction:column;gap:10px;margin:0}html body #p-rapida .pie button{width:100%;margin:0}html body #p-rapida .pie .sig{order:-1;font-size:26px;min-height:60px}
+html body #p-rapida #conecta{position:fixed;right:28px;top:26px;background:#fff;border-radius:14px;padding:10px 14px;max-width:420px}
+html body #p-rapida #conecta.ok{border-radius:20px;padding:6px 14px;background:#e6f6ec}
+html body #p-rapida #miAuto{position:fixed;left:438px;right:24px;top:24px;bottom:24px;display:block!important;background:none;box-shadow:none;padding:0;margin:0;pointer-events:none}
+html body #p-rapida #miVista{position:absolute;right:0;bottom:11%;width:min(100%,(100vh - 140px)*1.926);height:auto;aspect-ratio:520/270;background:none!important}
+html body #p-rapida #miPiloto{position:absolute;left:0;bottom:0;width:auto;height:min(42vh,420px);aspect-ratio:130/250}
+html body #p-rapida #miTexto{position:absolute;left:calc(min(42vh,420px)*.52 + 14px);bottom:1.5vh;width:auto;color:#fff}}
 @media (min-width:900px){
 html body #p-ajustes.activa{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;width:min(940px,100%);align-content:start;background:#fffffff2;border-radius:14px;padding:14px 20px}
 html body #p-ajustes>:not(label),html body #mezcla>div:last-child{grid-column:1/-1}

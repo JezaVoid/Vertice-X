@@ -21,6 +21,7 @@ caja.innerHTML='<canvas aria-label="Tu piloto junto a su auto"></canvas><h2>Cali
   '<div>'+tel(-20,'<path d="M10 14q-8 18 0 36M100 14q8 18 0 36" fill="none" stroke="#ffd60a" stroke-width="3"/>')+'4. Inclínalo a los lados y toca "Volante listo"</div></div>'+
   '<div class="volantes"></div><div class="carga" aria-live="polite"><p></p><div class="riel"><i></i></div></div><div><button class="atras">Volver (Esc)</button><button class="sig">Empezar sin esperar</button></div>';
 document.body.append(caja);
+caja.insertAdjacentHTML('afterbegin','<div class="marca">VÉRTICE '+(window.ESCUDO||'X')+'</div>');
 const volantes=caja.querySelector('.volantes'),texto=caja.querySelector('p'),barra=caja.querySelector('.riel i'),salta=caja.querySelector('.sig');
 let tareas=[],hechas=0,total=1,cuadro=0,seguir=null,listoDesde=0,abierto=0;
 // en línea: {jefe, listo(), forzar(), atras(), pendientes():[{i,nombre}], sacar(i)}

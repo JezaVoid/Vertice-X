@@ -310,10 +310,12 @@ const texto=document.createElement('div');texto.id='miTexto';miAuto.append(texto
 const css=document.createElement('style');css.textContent='#miAuto{flex-wrap:wrap}#miAuto canvas{width:calc(50% - 5px);max-width:none;height:140px;object-fit:contain;background:#222831;border-radius:8px}#miTexto{width:100%;line-height:1.5}';document.head.append(css);
 setInterval(()=>{
   if(!miAuto.getClientRects().length)return;
+  // el QR solo se muestra mientras falta el celular
+  const cel=conectado(0);$('conecta').classList.toggle('ok',cel);const est=$('estado');if(cel){if(est.textContent!=='Celular conectado')est.textContent='Celular conectado'}else if(est.textContent==='Celular conectado')est.textContent='Celular sin conectar';
   const p=pilotoDe(0),k=p.join();
   if(figura.dataset.k!==k&&mini){figura.dataset.k=k;const m=construirPiloto(p);mini.r.setSize(130,250,false);mini.c.aspect=130/250;mini.c.updateProjectionMatrix();mini.e.add(m);mini.c.position.set(.62,1.35,5.3);mini.c.lookAt(-.17,.9,0);mini.r.render(mini.e,mini.c);mini.e.remove(m);liberaPiloto(m);
     copiaNitida(figura,130,250);mini.r.setSize(240,130,false);mini.c.aspect=240/130;mini.c.updateProjectionMatrix()}
-  const html='<b>'+PILOTOS[p[0]].n+' · '+MODELOS[mio[0]].nombre+'</b><br>Cambia tu piloto y tu auto desde el celular.';
+  const html='<b>'+PILOTOS[p[0]].n+' · '+MODELOS[mio[0]].nombre+'</b>Cambia auto y piloto en tu celular';
   if(texto.dataset.h!==html){texto.dataset.h=html;texto.innerHTML=html}
 },200);
 })();

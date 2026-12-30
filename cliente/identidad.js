@@ -166,8 +166,11 @@ input[type=range],input[type=checkbox],progress{accent-color:${R}}
 #pad #centro button.on,#pad #centro button.si{outline:3px solid ${R}}
 
 /* calibración: mismos colores que el resto */
-#calibra,#mCal{background:${B};color:${K}}#mando #mCal #mCentrar{background:${R};color:${B}}
-#calibra .riel{background:#d9d9de}#calibra .ok{color:#146C3A}#calibra button{background:${N};color:${K};border:2px solid ${L}}#calibra button.sig{background:${R};border-color:${R};color:${B}}
+#mCal{background:${B};color:${K}}#mando #mCal #mCentrar{background:${R};color:${B}}
+/* en la tele la calibración es la carga del mapa: igual que la pantalla de carga */
+#calibra{background:${R};color:${B}}#calibra .marca{font:italic 900 clamp(26px,5vh,46px)/1 ${T};text-shadow:3px 3px 0 ${K}}#calibra .marca .vx path:first-of-type{stroke:${B};stroke-width:7}
+#calibra .volantes svg{background:${B};border-radius:50%;padding:7px;box-sizing:border-box}#calibra .riel{background:${K};border-radius:0;transform:skewX(-20deg)}#calibra .riel i{background:${B}}
+#calibra .ok{color:#ffd60a}#calibra button{background:${K};color:${B};border:2px solid ${K}}#calibra button.sig{background:${B};border-color:${B};color:${R}}#calibra button.foco,#calibra button:focus-visible{outline-color:#ffd60a!important}
 
 #carga{display:none}
 @keyframes vxEntra{from{opacity:0;clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:translateX(-14px)}to{clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}}
