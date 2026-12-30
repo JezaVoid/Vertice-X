@@ -58,7 +58,10 @@ function cierra(){
   const conVuelta=orden.filter(a=>a.mejor);
   if(conVuelta.length){const a=conVuelta.reduce((x,y)=>y.mejor<x.mejor?y:x);premios.push(['Vuelta perfecta',a,fmt(a.mejor)])}
   for(const[t,i,d]of S3.premios(orden.map(idx)))premios.push([t,autos[i],d]);
-  pon(sessionStorage,'ultimoOrden',orden.map(idx)); // para la parrilla invertida
+  // para la siguiente salida (en minitorneo y campeonato viaja con su guardado)
+  const u={o:orden.map(idx),n:nJug};pon(sessionStorage,'ultimoOrden',u);
+  if(torneo){torneo.orden=u;pon(sessionStorage,'torneo',torneo)}
+  if(enCamp()){camp.orden=u;guardarCamp()}
   const limpio=orden.filter(a=>a.fin!==null).sort((a,b)=>a.sanciones.length-b.sanciones.length||golpes[idx(a)]-golpes[idx(b)])[0];
   if(limpio)premios.push(['Piloto más limpio',limpio,golpes[idx(limpio)]+' golpes, '+limpio.sanciones.length+(limpio.sanciones.length===1?' sanción':' sanciones')]);
   // tu rival: quien más tiempo anduvo cerca de ti en esta carrera
@@ -198,20 +201,22 @@ window.premiosEnResultados=()=>{
 };
 
 // ----- reglas de sala (modo local) -----
-const REGLAS=[['inv','Parrilla invertida'],['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
+const REGLAS=[['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
 const elegidas=lee(localStorage,'reglas')||{};
 const cajaReglas=nuevo('div',{id:'reglasLocal'});cajaReglas.style.cssText='display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;font-size:19px;background:#fff;color:#17171A;border-radius:10px;padding:8px 12px;margin:6px 0';
 cajaReglas.append(nuevo('b',{textContent:'Reglas:'}),...REGLAS.map(([id,texto])=>{const c=nuevo('input',{type:'checkbox',id:'regla_'+id,checked:!!elegidas[id]});
   c.onchange=()=>{elegidas[id]=c.checked;pon(localStorage,'reglas',elegidas)};return nuevo('label',{},texto+' ',c)}));
 antes($('p-resumen'),cajaReglas);
-// no valen en línea, en el campeonato ni en el reto del día
-window.reglasLocales=()=>S3.sinImpulso||enCamp()?null:elegidas;
+// no valen en línea, en el campeonato, en el minitorneo (todo al azar) ni en el reto del día
+window.reglasLocales=()=>S3.sinImpulso||enCamp()||torneo?null:elegidas;
 window.reglasParrilla=()=>{
   const r=window.reglasLocales();S3.sinDRS=!!(r&&r.sinDrs);
-  const o=r&&r.inv&&lee(sessionStorage,'ultimoOrden');
-  if(o&&o.length===autos.length){PARRILLA.splice(0,PARRILLA.length,...[...o].reverse());S3.alinear();for(const a of autos)colocar(a)}
+  if(S3.sinImpulso||!pista)return; // el reto del día y la práctica salen como siempre
+  const u=torneo?(torneo.r?torneo.orden:null):enCamp()?(camp.r?camp.orden:null):lee(sessionStorage,'ultimoOrden');
+  const nuevos=[];if(u&&u.o)for(let i=u.n;i<nJug;i++)nuevos.push(i); // jugadores que no corrieron la anterior
+  PARRILLA.splice(0,PARRILLA.length,...parrillaNueva(u&&u.o,nuevos,Math.random,autos.length));S3.alinear();for(const a of autos)colocar(a);
 };
-setInterval(()=>cajaReglas.style.display=enCamp()||S3.sinImpulso?'none':'flex',500);
+setInterval(()=>cajaReglas.style.display=window.reglasLocales()?'flex':'none',500);
 
 // ----- 4. reto del día -----
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};

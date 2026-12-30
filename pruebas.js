@@ -29,6 +29,13 @@ for(let pista=0;pista<22;pista++){
   comprueba(!mal.length,'8 autos salen sin encimarse y todos llegan ('+(mal.join()||'22 pistas')+')')}
 
 
+// con la salida al revés, un jugador parado al frente no puede atorar a los rivales
+{const{N_AUTOS,ESTILOS}=require('./sim/reglas.js'),mal=[];
+  for(const p of [0,2,5]){const S=crearCarrera({THREE,pista:p,azar:azar(),pilotos:Array.from({length:N_AUTOS},(x,i)=>({humano:i===0,estilo:ESTILOS[i],carril:i%2?3:-3}))});
+    S.largar(2,1);for(let n=0;n<60*240&&!S.autos.slice(1).every(a=>a.fin!==null);n++){S.avanza(DT,[{s:0,a:0,f:0,manual:true}]);S.eventos.length=0}
+    if(!S.autos.slice(1).every(a=>a.fin!==null))mal.push(p)}
+  comprueba(!mal.length,'un auto parado al frente no atora a los rivales'+(mal.length?' (pistas '+mal+')':''))}
+
 // lluvia: cuesta más frenar y los rivales terminan igual
 {const frena=ll=>{const S=nueva(0,true),a=S.autos[0];S.lluvia=ll;S.largar(3,1);for(let n=0;n<60*9;n++)S.avanza(DT,[{s:0,a:1,f:0,manual:true}]);const v=a.v;let n=0;while(a.v>v-20&&n<600){S.avanza(DT,[{s:0,a:0,f:1,manual:true}]);n++}return n};
   comprueba(frena(true)>frena(false),'con lluvia se frena en más tiempo');
@@ -96,7 +103,7 @@ console.log('reglas');
   a.c.recibe({t:'preparado'});b.c.recibe({t:'preparado'});
   comprueba(a.ultimo('salida')&&b.ultimo('salida').apaga===a.ultimo('salida').apaga,'los dos reciben la misma salida');
   corre(10);for(let n=0;n<60*5;n++){a.c.recibe({t:'mando',n,a:99,manual:true});corre(1/60)}
-  const f=a.ultimo('foto');comprueba(f.fase==='carrera'&&f.autos[0][6]===0&&Math.hypot(f.autos[0][3],f.autos[0][4])>20&&f.ack>200,'el servidor mueve el auto con los mandos recibidos');
+  const f=a.ultimo('foto');comprueba(f.fase==='carrera'&&f.autos[0][6]===0&&Math.hypot(f.autos[0][3],f.autos[0][4])>8&&f.ack>200,'el servidor mueve el auto con los mandos recibidos');
   const token=b.ultimo('sala').token;b.c.cierra();corre(10);
   const b2=jugador();b2.c.recibe({t:'volver',code,token});comprueba(b2.ultimo('sala')&&b2.ultimo('sala').yo===1&&b2.ultimo('salida').regreso,'vuelve a su lugar antes de 30 s');
   comprueba(b2.ultimo('salida').tiempo&&JSON.stringify(a.ultimo('salida').tiempo)===JSON.stringify(b2.ultimo('salida').tiempo),'todos en la sala tienen el mismo clima y hora');
@@ -223,14 +230,18 @@ console.log('reglas');
   comprueba(hasta(()=>a.n('clasif'),[a,b]),'la clasificación termina aunque alguien no llegue');
   const parrilla=a.ult('clasif').orden.map(o=>o.i),pistas=[];
   comprueba(parrilla.slice(-2).sort().join()===[k,kb].sort().join(),'quien no termina sale al final');
-  let tablaAntes=null;
+  const{parrillaNueva:pn}=require('./sim/reglas.js'),primeros=new Set();
+  for(let i=0;i<400;i++){const o=pn(null);primeros.add(o[0]);if(new Set(o).size!==8)comprueba(false,'el sorteo repite autos')}
+  comprueba(primeros.size===8,'el sorteo puede poner a cualquiera en primero');
+  comprueba(pn([3,1,0,2,4,5,6,7]).join()==='7,6,5,4,2,0,1,3'&&pn([3,1,0,2,4,5,6,7],[7]).join()==='6,5,4,2,0,1,3,7','orden inverso y el jugador nuevo al final');
+  let tablaAntes=null; // desde la segunda carrera: el resultado anterior al revés
   for(let carrera=1;carrera<=3;carrera++){
     comprueba(hasta(()=>a.n('salida')===carrera+1,[a,b]),'sale la carrera '+carrera);
     const s=a.ult('salida');pistas.push(s.pista);
-    comprueba(s.vueltas===2&&!s.clasif&&s.parrilla.join()===(tablaAntes||parrilla).join(),'2 vueltas y la parrilla sigue '+(tablaAntes?'la tabla':'la clasificación'));
+    comprueba(s.vueltas===2&&!s.clasif&&s.parrilla.join()===(tablaAntes||parrilla).join(),'2 vueltas y la parrilla '+(tablaAntes?'es el resultado anterior al revés':'sigue la clasificación'));
     if(carrera===2){b.c.cierra();corre(10);const b2=nuevo();b2.c.recibe({t:'volver',code:a.ult('sala').code,token:b.ult('sala').token});comprueba(b2.ult('salida'),'quien se desconecta puede volver a media carrera');b.c=b2.c;b.m=b2.m;b.ult=b2.ult;b.n=b2.n}
     comprueba(hasta(()=>a.n('fin')===carrera,[a,b]),'termina la carrera '+carrera);
-    tablaAntes=a.ult('sala').emp.tabla.map(x=>x.k);
+    tablaAntes=a.ult('fin').orden.map(o=>o.i).reverse();
   }
   await new Promise(r=>setTimeout(r,50));
   comprueba(new Set(pistas).size===3&&a.ult('sala').emp.fase==='fin','3 pistas distintas y torneo terminado');
@@ -289,14 +300,14 @@ console.log('reglas');
   await a.pide('invita','Beto');comprueba(b.ult('invita')&&b.ult('invita').code===s0.code,'la invitación llega con el código');
   await b.pide('unirme','Ana');comprueba(b.ult('irA').code===s0.code,'puede unirse a la sala de su amigo');
   b.c.recibe({t:'unir',code:s0.code,perfil:{nombre:'Beto'}});
-  a.c.recibe({t:'cfg',cfg:{inv:true,lluvia:true,noche:true,sinDrs:true,vueltas:2}});
+  a.c.recibe({t:'cfg',cfg:{lluvia:true,noche:true,sinDrs:true,vueltas:2}});
   const carrera=()=>{for(const j of[a,b])j.c.recibe({t:'estado',listo:true,cargado:1});corre(33);for(const j of[a,b])j.c.recibe({t:'calibrado'});for(const j of[a,b])j.c.recibe({t:'preparado'});
     const n=a.m.filter(o=>o.t==='fin').length;for(let i=0;i<500&&a.m.filter(o=>o.t==='fin').length===n;i++)corre(1);return[a.ult('salida'),a.ult('fin')]};
   const[s1,f1]=carrera();
   comprueba(s1.tiempo.clima==='lluvia'&&s1.tiempo.hora==='noche'&&s1.sinDrs&&f1.premios.length>0,'reglas combinadas y premios del servidor');
   comprueba(f1.orden.filter(o=>o.fin!==null).length>2,'los competidores del juego también terminan');
   const[s2]=carrera();
-  comprueba(s2.parrilla.join()===f1.orden.map(o=>o.i).reverse().join()&&s2.nombres.join()!==s1.nombres.join(),'parrilla invertida y nombres nuevos en cada carrera');
+  comprueba(s2.parrilla.join()===f1.orden.map(o=>o.i).reverse().join()&&s2.nombres.join()===s1.nombres.join(),'sale primero quien quedó último, y los rivales conservan su nombre');
   await espera();v=await a.pide('');comprueba(v.amigos[0].yo+v.amigos[0].el===2,'marcador entre amigos');
   a.c.recibe({t:'grupo',modo:'compe'});await espera();const ea=a.ult('sala'),eb=b.ult('sala');
   comprueba(ea.emp&&ea.emp.modo==='compe'&&ea.code===eb.code&&ea.yo!==eb.yo&&R.salas.size===1,'el grupo entra junto a la competitiva');

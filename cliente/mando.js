@@ -14,7 +14,14 @@
 #mando header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}#mando header b{font:italic 800 22px 'Exo 2',Impact,sans-serif}
 #mPestanas{display:flex;gap:4px}#mando button{font:700 15px Barlow,system-ui;border:3px solid transparent;border-radius:12px;color:#fff;background:#34486b;touch-action:none}
 #mPestanas{overflow-x:auto;touch-action:pan-x}#mando #mPestanas button{flex:1 0 auto;padding:8px 7px;font-size:13px;touch-action:pan-x}#mPestanas button.si{background:#e1261c}
-#mando #mListo{flex:none;min-height:46px;font-size:19px;font-weight:800;background:#e1261c}#mando #mListo.si{background:#15803d}
+#mando #mListo{flex:none;min-height:46px;font-size:19px;font-weight:800;background:#e1261c}#mando #mListo.si{background:#15803d}#mando #mListo.gris{background:#8a8f98}
+#mando.res #mFilas,#mando.res #mVista,#mando.res #mPantalla>:not(#mRes){display:none!important}#mando.finCarrera #mPestanas{display:none!important}#mando.finCarrera #mCuerpo{grid-row:2/4}#mando.res #mPantalla{display:flex!important;flex:1!important;overflow:hidden}#mando #mRes .yo{color:#D50F1F;font-weight:800}
+#mando.res #mPantalla{padding:8px}#mando.res #mRes{width:100%;max-width:420px;height:100%;display:flex;flex-direction:column;gap:calc(.9*var(--h));font-size:calc(4.6*var(--h));line-height:1}
+#mando.res #mRes>div{flex:1;min-height:0;display:flex;align-items:center;gap:10px;padding:0 10px 0 4px;border-radius:8px;background:#fff;color:#17171A;font-weight:700;box-shadow:0 1px 2px #0002;text-align:left}
+#mando.res #mRes b{flex:none;width:2.2em;align-self:stretch;margin:3px 0;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#17171A;color:#fff;font:italic 800 .95em 'Exo 2',Barlow,sans-serif}
+#mando.res #mRes span{line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mando.res #mRes>:nth-child(1) b{background:#f5c518;color:#17171A}#mando.res #mRes>:nth-child(2) b{background:#c3c9d1;color:#17171A}#mando.res #mRes>:nth-child(3) b{background:#d08a4e;color:#17171A}
+#mando.res #mRes>.yo{background:#D50F1F;color:#fff}
 #mFilas,.mFila{touch-action:pan-y}
 #mCuerpo{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:auto}
 #mPantalla{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;background:#222d44;border-radius:14px;padding:12px}
@@ -94,8 +101,20 @@
       // tocar la flecha ◀ retrocede; tocar el resto de la fila avanza
       e.onclick=ev=>{fila=i;pulsa(f.azar||ev.target.dataset.c?5:ev.target.dataset.s==='-1'?3:4,true)};$('mFilas').append(e);return e});
   }
+  // al terminar la carrera: solo la tabla, y "LISTO" pasa a ser "Siguiente carrera" tras 5 segundos
+  let sig=0,listoEn=0,verTabla=false,habiaRes=false;
+  const enTabla=()=>$('mRes').childElementCount>0&&(anfitrion?pest==='pantalla':verTabla);
+  const espera=()=>sig<0||Date.now()<listoEn;
+  function botonListo(){
+    const e=$('mListo'),ver=enTabla()&&sig;
+    const t=!ver?(inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO'):!anfitrion?'Esperando al anfitrión':['','Siguiente carrera','Ver resultado final','Terminar campeonato'][Math.abs(sig)]+(sig>0&&espera()?' ('+Math.ceil((listoEn-Date.now())/1000)+')':'');
+    if(e.textContent!==t)e.textContent=t;
+    e.classList.toggle('si',!ver&&!!inp.ok);e.classList.toggle('gris',!!ver&&(!anfitrion||espera()));
+  }
+  setInterval(()=>{if(sig&&enMenu)botonListo()},250);
   function pulsa(b,toque){
     if(navigator.vibrate)navigator.vibrate(15);
+    if(enTabla()){if(!anfitrion||b===5&&sig&&espera())return} // Confirmar no se salta la cuenta
     if(pest==='pantalla'){inp.bt=b;inp.k=(inp.k+1)%10000;return}
     if(!FILAS.length)return;
     const f=FILAS[fila],antes=inp.pil.slice();
@@ -125,8 +144,8 @@
   }
   d.querySelectorAll('[data-b]').forEach(e=>e.onpointerdown=ev=>{ev.preventDefault();if(sala&&e.id==='mInicia')$('mListo').onclick();else pulsa(+e.dataset.b)});
   // botón LISTO siempre a la vista, en cualquier pestaña
-  $('mListo').onclick=()=>{if(navigator.vibrate)navigator.vibrate(15);inp.ok=inp.ok?0:1;guarda();pinta()};
-  d.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{pest=e.dataset.p;pinta()});
+  $('mListo').onclick=()=>{if(sig&&enTabla()){if(anfitrion&&!espera())manda(8);return}if(navigator.vibrate)navigator.vibrate(15);inp.ok=inp.ok?0:1;guarda();pinta()};
+  d.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{pest=e.dataset.p;verTabla=false;pinta()});
   // iPhone pide permiso de movimiento con un toque; se pide desde el menú para que el volante ya funcione al correr
   const revisa=()=>{const t=screen.orientation&&screen.orientation.type||'';av.style.display=t.startsWith('landscape')&&(t==='landscape-secondary')!==$('rev').checked?'block':'none'};
   const av=document.createElement('div');av.id='mAlReves';av.textContent='Voltea tu celular: parte superior a la izquierda, cargador a la derecha.';document.body.append(av);
@@ -150,7 +169,7 @@
     if(sala){$('mInicia').innerHTML=inp.ok?'✓<br>LISTO':'✔<br>LISTO';$('mInicia').classList.toggle('si',!!inp.ok)}
     filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
-    $('mListo').textContent=inp.ok?'LISTO ✓ (toca para cambiar)':'✔ LISTO';$('mListo').classList.toggle('si',!!inp.ok);
+    d.classList.toggle('res',enTabla());d.classList.toggle('finCarrera',enTabla()&&!!sig); // en la tabla final tampoco van las pestañasbotonListo();
     const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();
     let n=$('mNota');if(!n){n=document.createElement('div');n.id='mNota';n.setAttribute('role','status');$('mVista').append(n)}
     const av=esAuto?avisosEfecto(x.mo,x.est,true).join('\n'):'';if(n.textContent!==av)n.textContent=av;
@@ -271,6 +290,7 @@
       // si ya se calibró en la pantalla anterior, no se vuelve a centrar solo
       if(antes!=='carrera'&&!(antes==='calibra'&&centrado))centrarVolante(1800);
       cal.style.display='none';
+      habiaRes=false;sig=0;verTabla=false;d.classList.remove('res','finCarrera');
       return;
     }
     cal.style.display=fase==='calibra'?'flex':'none';
@@ -292,10 +312,13 @@
     if(simple&&pest!=='sonido')pest='pantalla'; // las flechas mandan en la computadora
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';
     $('mInfo').textContent=(m.info||'')+(anfitrion?' · Usa las flechas o desliza':' · '+(m.jefe?m.jefe+' está eligiendo. ':'')+'Personaliza en tu celular y marca LISTO');
-    const res=(m.res||[]).map((t,i)=>'<div'+(i===m.yo?' style="color:#D50F1F;font-weight:800"':'')+'></div>').join('');
-    if($('mRes').dataset.h!==JSON.stringify([m.res,m.yo])){$('mRes').dataset.h=JSON.stringify([m.res,m.yo]);$('mRes').innerHTML=res;(m.res||[]).forEach((t,i)=>$('mRes').children[i].textContent=(i+1)+'º  '+t)}
+    const res=(m.res||[]).map((t,i)=>'<div'+(i===m.yo?' class="yo"':'')+'><b>'+(i+1)+'º</b> <span></span></div>').join('');
+    if($('mRes').dataset.h!==JSON.stringify([m.res,m.yo])){$('mRes').dataset.h=JSON.stringify([m.res,m.yo]);$('mRes').innerHTML=res;(m.res||[]).forEach((t,i)=>$('mRes').children[i].lastChild.textContent=t)} // el nombre entra como texto, nunca como HTML
     let extra=$('mPremios');if(!extra){extra=document.createElement('div');extra.id='mPremios';extra.style.cssText='font-size:14px;line-height:1.5;white-space:pre-line';$('mRes').after(extra)}
     extra.textContent=m.res&&m.premios?m.premios.join('\n'):'';
+    const hayRes=!!(m.res&&m.res.length),s=hayRes?m.sig||0:0;
+    if(hayRes&&!habiaRes)verTabla=true;if(!hayRes)verTabla=false;habiaRes=hayRes;
+    if(s>0&&!(sig>0))listoEn=Date.now()+5000;sig=s;
     pinta();
   };
   // aviso del límite de llegada: flota encima, no mueve ningún botón

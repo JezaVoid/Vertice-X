@@ -20,6 +20,8 @@ const avisaCelular=(p,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({...o
 
 // parrilla: con un jugador queda como siempre; con varios, ellos salen adelante y rotan de cajón
 const PARRILLA=S3.parrilla;
+// orden de salida que se enseña antes del semáforo (solo se resaltan los jugadores de esta pantalla)
+function htmlParrilla(){return'<ol class="parrSalida">'+PARRILLA.map((k,n)=>'<li'+(k<nJug?' class="yo"':'')+'>'+(n+1)+'º '+nombreDe(autos[k])+'</li>').join('')+'</ol>'}
 function prepararJugadores(){
   aplicarAutos();
   autos.forEach((a,i)=>a.humano=i<nJug);

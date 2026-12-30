@@ -8,9 +8,17 @@ const N_AUTOS=8,ESTILOS=[1,1.01,.995,1,1.005,.992,1.008,.995];
 g.N_AUTOS=N_AUTOS;g.ESTILOS=ESTILOS;
 
 // clima y hora al azar. Aquí se cambian los porcentajes (cada grupo suma 100).
-const PROB_TIEMPO={clima:{soleado:30,nublado:30,lluvia:25,niebla:8,tormenta:7},hora:{mediodia:30,manana:25,tarde:25,atardecer:10,amanecer:6,noche:4}};
+const PROB_TIEMPO={clima:{soleado:40,nublado:25,lluvia:20,niebla:8,tormenta:7},hora:{mediodia:30,manana:20,tarde:20,atardecer:10,amanecer:10,noche:10}};
 function sorteaUno(tabla,azar){let r=azar()*100;for(const[k,p]of Object.entries(tabla))if((r-=p)<0)return k;return Object.keys(tabla)[0]}
 const sorteaTiempo=(azar=Math.random)=>({clima:sorteaUno(PROB_TIEMPO.clima,azar),hora:sorteaUno(PROB_TIEMPO.hora,azar)});
+// parrilla: sin carrera anterior se sortea; después sale primero quien quedó último. "nuevos" (no corrieron) van al final
+const parrillaNueva=(ultimo,nuevos=[],azar=Math.random,total=8)=>{
+  if(!ultimo){const o=[...Array(total).keys()];for(let i=total-1;i>0;i--){const k=Math.floor(azar()*(i+1));[o[i],o[k]]=[o[k],o[i]]}return o}
+  const o=[...ultimo].reverse().filter(i=>i>=0&&i<total&&!nuevos.includes(i));
+  for(let i=0;i<total;i++)if(!o.includes(i))o.push(i);
+  return o;
+};
+g.parrillaNueva=parrillaNueva;
 const mojado=clima=>clima==='lluvia'||clima==='tormenta';
 g.PROB_TIEMPO=PROB_TIEMPO;g.sorteaTiempo=sorteaTiempo;g.mojado=mojado;
 

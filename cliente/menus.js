@@ -9,11 +9,11 @@ function avanzar(){if(fase==='intro'){if(T>.4)saltaIntro()}else if(fase==='menu'
 function parrilla(){prepararJugadores();S3.alinear();for(const a of autos){a.calor=a.freno=0;colocar(a)}}
 function empezar(){if(entregado){seguirCamp();return}if(!todosListos())return;carreras++;
   // nombres nuevos en cada carrera; en campeonato y torneo se conservan
-  if(enCamp()){if(!camp.nombres){camp.nombres=nombresNuevos();guardarCamp()}ponNombres(camp.nombres)}else ponNombres(window.nombresTorneo?.()||nombresNuevos());
+  if(enCamp()){if(!camp.nombres){camp.nombres=nombresNuevos();guardarCamp()}ponNombres(camp.nombres)}else ponNombres(window.nombresTorneo?.()||(sessionStorage.getItem('ultimoOrden')&&window.nombresSeguidos)||(window.nombresSeguidos=nombresNuevos()));
   window.sorteaCarrera?.();parrilla();window.reglasParrilla?.();total=vueltasDe();
   // en campeonato la dificultad queda fija desde la primera carrera
   if(enCamp()){if(camp.r===0||camp.dif===undefined){camp.dif=+$('dif').value;guardarCamp()}$('dif').value=camp.dif}
-  nivel=+$('dif').value;ajustaRivales();mostrar('intro');fase='intro';$('intro').style.display='block';pintaSala();avisaEstado();const aviso_=window.textoTiempo?.()||'';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+total+' vueltas, '+N_AUTOS+' pilotos'+(nJug>1?', '+nJug+' jugadores':'')+'. Enter para saltar.';T=0;if(aviso_)$('intro').innerHTML+='<br><b>'+aviso_+'</b>'}
+  nivel=+$('dif').value;ajustaRivales();mostrar('intro');fase='intro';$('intro').style.display='block';pintaSala();avisaEstado();const aviso_=window.textoTiempo?.()||'';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+total+' vueltas, '+N_AUTOS+' pilotos'+(nJug>1?', '+nJug+' jugadores':'')+'. Enter para saltar.';T=0;if(aviso_)$('intro').innerHTML+='<br><b>'+aviso_+'</b>';if(pista&&!S3.sinImpulso)$('intro').innerHTML+=htmlParrilla()}
 // los rivales se ajustan antes de salir y no cambian en carrera; en el reto del día y en línea no (en línea lo decide el servidor)
 let mideRitmo=false;
 const seAdapta=()=>{try{return localStorage.getItem('adapta')!=='0'}catch(e){return true}};

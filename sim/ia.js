@@ -62,7 +62,8 @@ function ia(S,a){
   // fuera de la trazada la curva se toma más despacio
   if(!a.humano&&lim<70)lim*=1-.012*Math.min(6,Math.abs(desvio));
   lim*=(a.humano?[.86,.95,1.03][nivel]:n.limite)*a.estilo*(1-.2*a.dano)*(es==='remata'&&ultima?1.018:1)*(es==='salidas'&&vc[(a.i+12)%N]>vc[a.i]+2?1.025:1);
-  for(const o of autos){if(o===a||S.sinChoques)continue;const dx=o.p.x-a.p.x,dz=o.p.z-a.p.z,ade=dx*Math.sin(a.h)+dz*Math.cos(a.h),costado=Math.abs(dx*Math.cos(a.h)-dz*Math.sin(a.h));if(ade>0&&ade<(grupo?8+a.v*.3:6+a.v*.18)&&costado<3.2)lim=Math.min(lim,o.v+Math.max(0,ade-(grupo?6:5))*.8)}
+  for(const o of autos){if(o===a||S.sinChoques)continue;const dx=o.p.x-a.p.x,dz=o.p.z-a.p.z,ade=dx*Math.sin(a.h)+dz*Math.cos(a.h),costado=Math.abs(dx*Math.cos(a.h)-dz*Math.sin(a.h));if(ade>0&&ade<(grupo?8+a.v*.3:6+a.v*.18)&&costado<3.2){ // nunca se queda parado detrás de un auto detenido: avanza despacio y lo rodea
+    let f=o.v+Math.max(0,ade-(grupo?6:5))*.8;if(!a.humano&&S.T>6&&o.v<5)f=Math.max(f,9);lim=Math.min(lim,f)}}
   const recto=lim>a.v+15;
   if(recto&&dir(a.i).angleTo(dir((a.i+25)%N))<.12&&(!bot||bot.drs>.5||azar()<.0007))a.recta=true;
   return{s,a:a.v<lim?1:0,f:a.v>lim+2?Math.min(1,(a.v-lim)/10):0};

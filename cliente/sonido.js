@@ -143,8 +143,8 @@ function crearSonido(ctx){
       ir(lfoPiano.frequency,Math.max(8,v/1.4));ir(piano.gain,e.piano&&v>4?.55:0,.02);
       ir(pasto.g.gain,e.fuera&&v>3?.3*Math.min(1,v/30):0);ir(grava.g.gain,e.fuera&&v>3?.1*Math.min(1,v/40):0);
       // el público se oye más cerca de las gradas
-      const p=e.publico||0;
-      for(const [c,base,extra] of [[publico,.012,.1],[gritos,.002,.035]]){const n=base+extra*p;ir(c.g.gain,n,.3);ir(c.prof.gain,n*.5,.3)}
+      const fiesta=e.final?1.9:1,p=Math.max(e.publico||0,e.final?.6:0); // última vuelta: más público, aun lejos de las gradas
+      for(const [c,base,extra] of [[publico,.012,.1],[gritos,.002,.035]]){const n=(base+extra*p)*fiesta;ir(c.g.gain,n,.3);ir(c.prof.gain,n*.5,.3)}
       ir(aire.g.gain,e.ciudad?.09:.04,.5);
       // ambiente del mapa: bosque, ciudad, costa o noche
       const costa=e.mapa==='costa',t=ctx.currentTime;
@@ -180,7 +180,7 @@ function audio(dt){
     const max=Math.max(1,...densidad);for(let i=0;i<N;i++)densidad[i]=Math.min(1,densidad[i]/max*1.6)}
   const enPista=fase==='luces'||fase==='carrera'||fase==='fin',u=yo.ult,fx=Math.sin(yo.h),fz=Math.cos(yo.h);
   son.actualiza({dt,motor:yo.motor||0,v:yo.v,acelera:enPista&&fase!=='fin'?c.a:0,activo:enPista,neutro:fase==='luces',
-    derrape:u.derrapa,piano:u.piano,fuera:u.fuera,publico:densidad[yo.i],ciudad:pista===4,lluvia:S3.lluvia,cat:(MODELOS[yo.modelo]||{}).cat,freno:enPista?c.f:0,dano:yo.dano,
+    derrape:u.derrapa,piano:u.piano,fuera:u.fuera,publico:densidad[yo.i],final:window.finalIntenso,ciudad:pista===4,lluvia:S3.lluvia,cat:(MODELOS[yo.modelo]||{}).cat,freno:enPista?c.f:0,dano:yo.dano,
     eco:Math.min(.45,(puente(yo.i)>1?.45:0)+densidad[yo.i]*.14),noche:window.tiempo?.hora==='noche',
     mapa:/Costa/.test(NOMBRE_PISTA[pista])?'costa':'campo',
     rivales:rivales.map(a=>{const dx=a.p.x-yo.p.x,dz=a.p.z-yo.p.z,dist=Math.hypot(dx,dz)||1;

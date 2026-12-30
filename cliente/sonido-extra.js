@@ -42,8 +42,8 @@ setInterval(()=>{
   if(antes&&son&&a.fin===null){
     const solo=nJug===1;
     if(ahora.castigo>antes.castigo)son.sancion();
-    if(ahora.n>antes.n&&ahora.n===total-1){son.ultimaVuelta()}
-    else if(solo&&antes.mejor&&ahora.mejor<antes.mejor)son.record()
+    const ultima=ahora.n>antes.n&&ahora.n===total-1; // ese aviso lo pone comentarista.js cuando la empieza el líder
+    if(!ultima&&solo&&antes.mejor&&ahora.mejor<antes.mejor)son.record()
     // como mucho un aviso de puesto cada 4 segundos
     if(solo&&puesto!==antes.puesto&&T>3&&T-antes.t>4){son.posicion(puesto<antes.puesto);if(puesto<antes.puesto)son.publicoReacciona(false);ahora.t=T}
     else if(puesto!==antes.puesto)ahora.puesto=antes.puesto;

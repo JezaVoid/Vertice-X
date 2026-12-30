@@ -186,7 +186,7 @@ function arranca(d){
   if(enPausa()){carrera.relevo=true;manda({t:'pausa',v:true})}
   if(d.regreso){$('intro').style.display='none';window.semaforo()}
   else{ // la misma entrada del modo local; mientras, se carga el mapa
-    mostrar('intro');fase='intro';T=0;$('intro').style.display='block';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+(d.clasif?'Clasificación · 1 vuelta':total+' vueltas')+' · '+textoTiempo();
+    mostrar('intro');fase='intro';T=0;$('intro').style.display='block';$('intro').innerHTML='<b>'+NOMBRE_PISTA[pista]+'</b>'+(d.clasif?'Clasificación · 1 vuelta':total+' vueltas')+' · '+textoTiempo()+(d.clasif?'':htmlParrilla());
   }
   pintaSala();avisaEstado();
 }
@@ -389,7 +389,7 @@ function busca(modo){
   conecta({t:'buscar',modo,pista,perfil:miPerfil(),alias:remotos[0].al,token:remotos[0].tk});
 }
 const lista=(titulo,filas)=>[el('h3',{textContent:titulo}),el('div',{className:'res'},...filas.map(([yo,t])=>el(yo?'b':'div',{textContent:t})))];
-const REGLAS=[['inv','Parrilla invertida'],['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
+const REGLAS=[['lluvia','Lluvia'],['noche','Noche'],['sinDrs','Sin DRS']];
 // la misma casilla siempre: lo escrito no se pierde al redibujar
 const campoCodigo=el('input',{id:'linCodigo',maxLength:6,placeholder:'Código',value:new URLSearchParams(location.search).get('sala')||''});
 function pinta(){

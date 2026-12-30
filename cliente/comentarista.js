@@ -69,12 +69,12 @@ window.comenta=(clave,j,datos={})=>{
 
 // letrero de última vuelta: arriba a la derecha de cada pantalla, sin tapar el centro
 const css=document.createElement('style');css.textContent=`.ultimaVuelta{position:absolute;top:12px;right:180px;z-index:7;background:#D50F1F;color:#fff;border:3px solid #fff;border-radius:8px;padding:6px 14px;font:italic 800 clamp(15px,2vw,26px) 'Exo 2',Impact,sans-serif;pointer-events:none;box-shadow:0 4px 14px #0008}
+.ultimaVuelta{white-space:nowrap}:not(body)>.ultimaVuelta{left:50%;right:auto;transform:translateX(-50%)}
 body>.ultimaVuelta{position:fixed}body.repitiendo .ultimaVuelta{display:none}`;
 document.head.append(css);
 function letrero(i){
   const e=document.createElement('div');e.className='ultimaVuelta';e.setAttribute('role','alert');e.textContent='¡ÚLTIMA VUELTA!';
   ((nJug>1&&J[i].aviso&&J[i].aviso.parentNode)||document.body).append(e);setTimeout(()=>e.remove(),3000);
-  if(i>0&&son)son.ultimaVuelta(); // el del jugador 1 ya suena en sonido-extra.js
 }
 
 const ORDINAL=['primer','segundo','tercer','cuarto','quinto','sexto','séptimo','octavo','noveno','décimo'];
@@ -104,12 +104,17 @@ function relleno(){
 let jug=[],antes='',vr=Infinity,ultimaDicha=false,calladoDesde=0,espera=18000;
 setInterval(()=>{
   const corre=fase==='carrera';
+  // la última vuelta del líder (quien sea) suena una sola vez y deja el público encendido hasta la meta
+  const final=corre&&total>1&&total<50&&autos.some(a=>!a.ausente&&a.n>=total-1);
+  if(final&&!window.finalIntenso&&son){son.ultimaVuelta();son.ovacion(1.8)}
+  window.finalIntenso=final;
   const pausa=!!(window.enPausa&&enPausa());
   if(pausa||!(corre||fase==='luces'||fase==='fin'))calla();
   if(pausa)return;
   const llega=(a,i,e)=>{if(a.fin===null||e.fin!==null)return;e.fin=a.fin;comenta(autos.some(o=>o!==a&&o.fin!==null&&o.fin<a.fin)?'llega':'gana',i)};
   // al terminar, la carrera pasa a 'fin' en el mismo cuadro en que se cruza la meta
   if(!corre){if(fase==='fin')jug.forEach((e,i)=>{if(i<nJug)llega(J[i].a,i,e)});else{jug=[];vr=Infinity;ultimaDicha=false;calladoDesde=0}antes=fase;return}
+  if(final&&!ultimaDicha)ultimaDicha=comenta('ultima',0,{todos:true});
   if(antes==='luces')comenta(S3.lluvia?'lluvia':'salida');
   antes=fase;
   for(let i=0;i<nJug;i++){
@@ -119,7 +124,6 @@ setInterval(()=>{
     if(a.fin===null){
       if(total>1&&total<50&&a.n===total-1){
         if(!e.ultima){e.ultima=true;letrero(i)}
-        if(!ultimaDicha)ultimaDicha=comenta('ultima');
       }
       if(a.golpes>e.golpes&&T-e.golpe>10&&comenta('choque',i))e.golpe=T;
       // el puesto debe sostenerse casi un segundo, para no narrar dos autos a la par

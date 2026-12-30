@@ -110,6 +110,7 @@ function pintaPantalla(){
 function ir(n){
   if(n==='portada'){mostrar('portada');return}
   pant=n;if(n!=='resultados')guarda('pantalla',n);
+  if(n==='principal')try{sessionStorage.removeItem('ultimoOrden')}catch(e){} // de vuelta al menú, se sortea otra vez
   if($('portada').style.display==='flex'){mostrar('menu');return}
   menuEl.scrollTop=0;pintaPantalla();pintaSala();
 }
