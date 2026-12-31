@@ -72,7 +72,7 @@
     {t:'Mis conjuntos',v:()=>(hueco+1)+(guardados(puesto)[hueco]?' ●':' ○'),mover:s=>hueco=(hueco+s+3)%3},
     {t:'',v:()=>'Guardar en el '+(hueco+1),azar:()=>guardaConjunto(puesto,hueco,inp.pil)},
     {t:'',v:()=>'Ponerme el '+(hueco+1),azar:()=>{const p=guardados(puesto)[hueco];if(p)inp.pil=p}}];
-  const deAuto=k=>({articulo:articuloDe('est',k),t:OPC_AUTO[k][0],v:()=>OPC_AUTO[k][1][leQueda(inp.mo,k,inp.est[k])?inp.est[k]:0],mover:s=>inp.est[k]=giraPieza(inp.mo,k,inp.est[k],s)});
+  const deAuto=k=>({articulo:articuloDe('est',k),t:OPC_AUTO[k][0],oculta:k>=28&&(()=>!hayPieza(inp.mo,k)),v:()=>OPC_AUTO[k][1][leQueda(inp.mo,k,inp.est[k])?inp.est[k]:0],mover:s=>inp.est[k]=giraPieza(inp.mo,k,inp.est[k],s)});
   const azar=n=>Math.floor(Math.random()*n);
   const dado=hacer=>({t:'',v:()=>'🎲 Aleatorio',azar:hacer});
   // sonido de mi pantalla: [general, motor, efectos, comentarista, contador]
@@ -91,7 +91,7 @@
     auto:[...seccion('Auto',[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m&&m.cat===c)}},
       {t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
       {articulo:()=>TIENDA.articulo('c',inp.co,0),t:'Color principal',v:()=>NOMBRE_PINTURA[inp.co],mover:s=>inp.co=giraOpc(PINTURAS,inp.co,s)},
-      ...[0,1,2,3,4,9,10,11,12,13,14,15,16,17].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},]),...seccion('Ruedas',[5,6,7,8].map(deAuto)),dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,5,6,7,8,9])inp.est[k]=azar(OPC_AUTO[k][1].length)})]};
+      ...[0,1,2,3,4,9,10,11,12,13,14,15,16,17,28,29].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},]),...seccion('Ruedas',[5,6,7,8].map(deAuto)),dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,5,6,7,8,9])inp.est[k]=azar(OPC_AUTO[k][1].length)})]};
   console.assert(PESTANAS.piloto.filter(f=>f.sec).length===Object.keys(TABS_PILOTO).length+1&&PESTANAS.auto.filter(f=>f.sec).length===2,'secciones del menú');
   let FILAS=[],filas=[],puestas='';
   function arma(){
@@ -118,8 +118,8 @@
     if(pest==='pantalla'){inp.bt=b;inp.k=(inp.k+1)%10000;return}
     if(!FILAS.length)return;
     const f=FILAS[fila],antes=inp.pil.slice();
-    if(b===1)fila=(fila+FILAS.length-1)%FILAS.length;
-    else if(b===2)fila=(fila+1)%FILAS.length;
+    if(b===1)do fila=(fila+FILAS.length-1)%FILAS.length;while(FILAS[fila].oculta&&FILAS[fila].oculta());
+    else if(b===2)do fila=(fila+1)%FILAS.length;while(FILAS[fila].oculta&&FILAS[fila].oculta());
     else if(b===6){if(inp.ok)inp.ok=0;else if(anfitrion)pest='pantalla'}
     else if(f.libre){if(f.azar){if(b===5)f.azar()}else f.mover(b===3?-1:1)} // el sonido se cambia aunque ya esté LISTO
     else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=TIENDA.filtra(inp,CUENTA.compras(),puesto-1);inp.co=x.co;inp.pil=x.pil;inp.est=x.est}} // al azar solo entre lo que ya tienes
@@ -167,7 +167,7 @@
     pintaSimple();
     d.classList.toggle('sala',sala&&pest==='pantalla');
     if(sala){$('mInicia').innerHTML=inp.ok?'✓<br>LISTO':'✔<br>LISTO';$('mInicia').classList.toggle('si',!!inp.ok)}
-    filas.forEach((e,i)=>{const f=FILAS[i];const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
+    filas.forEach((e,i)=>{const f=FILAS[i];e.style.display=f.oculta&&f.oculta()?'none':'';const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
     d.classList.toggle('res',enTabla());d.classList.toggle('finCarrera',enTabla()&&!!sig); // en la tabla final tampoco van las pestañasbotonListo();
     const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();

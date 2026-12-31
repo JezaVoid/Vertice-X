@@ -59,7 +59,7 @@ const PESTANAS={
     ['Detalles',()=>[4,13,14,15,16,17].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
     ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
       deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
-    ['Piezas',()=>[10,11,12,22,23,5,7].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
+    ['Piezas',()=>[10,11,12,22,23,28,29,5,7].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
     ['Más',()=>[]]],
   Piloto:delPiloto('cuerpo','cara','pelo','gestos'),
   Traje:delPiloto('traje','casco'),

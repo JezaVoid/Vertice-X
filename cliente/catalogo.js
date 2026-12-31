@@ -72,6 +72,8 @@ const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.Toru
 // llanta de carrera: menos lados
 const gRinL=new THREE.CylinderGeometry(.3,.3,.5,12,1,true),gDiscoL=new THREE.TorusGeometry(.19,.055,3,10);
 const gLlantaL=new THREE.LatheGeometry(gLlanta.parameters.points,12),gFranjaL=new THREE.TorusGeometry(.412,.012,3,12);
+// pantalla dividida (2 a 4 en esta pantalla): llanta de 8 lados
+const gLlanta8=new THREE.LatheGeometry(gLlanta.parameters.points,8),gFranja8=new THREE.TorusGeometry(.412,.012,3,8);
 function monoplaza(color,dos,num){
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
   const P=phong(color,90),Q=phong(dos,90),l=lote();
@@ -139,17 +141,18 @@ function ponerRuedas(g,P,aro){
   const goma=phong('#17181b',8),disco=phong('#4a4d52',40),franjas=new THREE.MeshBasicMaterial({color:COMP[1]}),ruedas=[];
   for(const x of [-1.15,1.15])for(const z of [-1.3,1.8]){
     const eje=new THREE.Group(),r=new THREE.Group();eje.position.set(x,.485,z);eje.add(r);g.add(eje);
-    const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,n=lig?14:18;
-    const t=pieza(lig?gLlantaL:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
+    const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,magro=lig&&window.MAGRO,ocho=lig&&(window.LLANTA8||magro),n=lig?14:18;
+    const t=pieza(ocho?gLlanta8:lig?gLlantaL:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
     if(!lig)w.pon(new THREE.TorusGeometry(.298,.016,3,n),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(lig?gRinL:gRin,aro,0,0,0,0,0,Math.PI/2);
     w.pon(new THREE.CircleGeometry(.3,lig?10:n),mCarbono,s*.2,0,0,0,s*Math.PI/2);
-    for(let k=0;k<6;k++){const a=k*Math.PI/3;w.pon(cubito(.03,.29,.055),aro,s*.25,Math.cos(a)*.15,Math.sin(a)*.15,a)}
+    for(let k=0;k<6;k++){const a=k*Math.PI/3,y=Math.cos(a)*.15,z=Math.sin(a)*.15;
+      if(magro)w.pon(new THREE.PlaneGeometry(.055,.29),aro,s*.265,y,z,a,s*Math.PI/2);else w.pon(cubito(.03,.29,.055),aro,s*.25,y,z,a)}
     w.pon(new THREE.CylinderGeometry(.07,.07,.1,8),P,s*.27,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.TorusGeometry(.295,.018,lig?3:4,lig?22:20),aro,s*(lig?.29*ancho+.006:.262),0,0,0,Math.PI/2);
+    w.pon(new THREE.TorusGeometry(.295,.018,lig?3:4,magro?16:lig?22:20),aro,s*(lig?.29*ancho+.006:.262),0,0,0,Math.PI/2);
     for(let k=0;k<(lig?0:5);k++){const a=k*Math.PI*2/5;w.pon(cubito(.03,.035,.035),aro,s*.3,Math.cos(a)*.1,Math.sin(a)*.1,a)}
     w.crea(r);
     const fx=s*.29*ancho+s*.004;
-    pieza(lig?gFranjaL:gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(lig?gDiscoL:gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
+    pieza(ocho?gFranja8:lig?gFranjaL:gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(lig?gDiscoL:gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
     ruedas.push({eje,r,delantera:z>0});
   }
   return{ruedas,goma,disco,franjas};
@@ -174,11 +177,11 @@ const topeDe=(o,x,z,def,sin)=>{const p=toca(o,[x,6,z],[0,-1,0],sin);return p?p.y
 const ladoDe=(o,s,y,z,def,sin)=>{const p=toca(o,[s*5,y,z],[-s,0,0],sin);return p?Math.abs(p.x):def};
 const RUEDA_Z=[-1.3,1.8],PASO_R=.58,PASO_GIRO=.08; // las delanteras giran y piden más hueco
 const cofreMin=z=>{const d=Math.abs(z-1.8);return d<1.6?1.01-Math.max(0,d-.5)*.45:0};
-function carroNuevo(B,ry=.485,prT=PASO_R){
+function carroNuevo(B,ry=.485,prT=PASO_R,simple){
   const val=(z,k)=>{let i=1;while(i<B.length-1&&z>B[i][0])i++;const a=B[i-1],b=B[i];return a[k]+(b[k]-a[k])*Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0])))};
   const zs=new Set(B.map(q=>q[0]));const lig=window.AUTO_LIGERO;
-  for(let z=B[0][0];z<B[B.length-1][0];z+=lig?.34:.24)zs.add(+z.toFixed(3));
-  for(const w of RUEDA_Z){const pr=prT+(w>0?PASO_GIRO:0);for(const k of lig?[-1.004,-1,-.8,-.4,0,.4,.8,1,1.004]:[-1.004,-1,-.9,-.6,0,.6,.9,1,1.004])zs.add(+(w+k*pr).toFixed(3))}
+  for(let z=B[0][0];z<B[B.length-1][0];z+=lig?(simple?.55:.34):.24)zs.add(+z.toFixed(3));
+  for(const w of RUEDA_Z){const pr=prT+(w>0?PASO_GIRO:0);for(const k of lig&&simple?[-1.004,-1,-.7,0,.7,1,1.004]:lig?[-1.004,-1,-.8,-.4,0,.4,.8,1,1.004]:[-1.004,-1,-.9,-.6,0,.6,.9,1,1.004])zs.add(+(w+k*pr).toFixed(3))}
   const Z=[...zs].filter(z=>z>=B[0][0]&&z<=B[B.length-1][0]).sort((a,b)=>a-b);
   const aro=z=>{let paso=0,ancho=val(z,1);const a=val(z,2),b=Math.max(val(z,3),cofreMin(z));
     for(const w of RUEDA_Z){const pr=prT+(w>0?PASO_GIRO:0),d=Math.abs(z-w);if(d<=pr+.001)paso=Math.max(paso,ry+Math.sqrt(Math.max(0,pr*pr-d*d)));
@@ -208,7 +211,7 @@ function cerrado(id,color,dos,num){
   // en carrera el centro del cofre sube con las salpicaderas: las franjas y piezas deben seguirlo
   const liso=(z,y)=>{if(window.AUTO_LIGERO)for(const w of RUEDA_Z){const pr=(d.todoterreno?.65:PASO_R)+(w>0?PASO_GIRO:0),e=Math.abs(z-w);if(e<=pr)y=Math.max(y,(d.todoterreno?.575:.485)+Math.sqrt(pr*pr-e*e)+.03)}return y};
   const altoEn=z=>{for(let i=1;i<B.length;i++)if(z<=B[i][0]){const a=B[i-1],b=B[i];const y=a[3]+(b[3]-a[3])*(z-a[0])/(b[0]-a[0]);return d.nuevo?liso(z,Math.max(y,cofreMin(z))):y}return morro[3]};
-  const cuerpo=d.nuevo?carroNuevo(B,d.todoterreno?.575:.485,d.todoterreno?.65:PASO_R):{alto:casco(B)};
+  const cuerpo=d.nuevo?carroNuevo(B,d.todoterreno?.575:.485,d.todoterreno?.65:PASO_R,d.simple):{alto:casco(B)};
   if(d.nuevo){ // fondo plano en cada hueco de llanta para que no se vea hacia adentro
     const mFondo=phong(new THREE.Color(color).multiplyScalar(.42),10),ry=d.todoterreno?.575:.485;
     for(const w of RUEDA_Z){const pr=(d.todoterreno?.65:PASO_R)+(w>0?PASO_GIRO:0),f=new THREE.Shape();
@@ -266,7 +269,7 @@ function cerrado(id,color,dos,num){
   if(d.todoterreno)for(const s of [-1,1])barra(l,mCarbono,[s*.5,.3,cola[0]+.05],[s*.5,cola[2]+.06,cola[0]+.12],.05);
   if(d.parrilla){l.pon(cubito(.8,.2,.05),mNegro,0,morro[3]-.12,morro[0]+.02);l.pon(cubito(.84,.04,.06),mRin,0,morro[3]-.12,morro[0]+.03)}
   // franjas de una sola pieza, apoyadas en la chapa (y en el techo) para que no queden en escalones
-  const cinta=(x,ancho,z0,z1,mt)=>{if(z1<=z0)return;const nz=Math.ceil((z1-z0)/.1),nx=Math.ceil(ancho/.12),v=[],ix=[];
+  const cinta=(x,ancho,z0,z1,mt)=>{if(z1<=z0)return;const nz=Math.ceil((z1-z0)/(d.simple&&window.AUTO_LIGERO?.2:.1)),nx=Math.ceil(ancho/.12),v=[],ix=[];
     for(let i=0;i<=nz;i++){const z=z0+(z1-z0)*i/nz;for(let k=0;k<=nx;k++){const xx=x-ancho/2+ancho*k/nx;v.push(xx,topeDe(chapa,xx,z,altoEn(z))+.016,z)}}
     for(let i=0;i<nz;i++)for(let k=0;k<nx;k++){const p=i*(nx+1)+k,q=p+nx+1;ix.push(p,q,q+1,p,q+1,p+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();l.pon(g,mt)};
@@ -333,6 +336,7 @@ function cerrado(id,color,dos,num){
     lf.pon(cubito(1.0,.035,.04),mRin,0,cola[3]-.02,cola[0]-.01);
   }
   lf.crea(fino);
+  if(d.extra)d.extra(l);
   l.crea(c);
   // parte delantera que se desprende con los golpes
   const alaD=new THREE.Group(),ld=lote();c.add(alaD);
@@ -420,7 +424,7 @@ Object.assign(CARROCERIAS,{
   // Trébol: descapotable clásico de nariz larga y redonda
   42:nueva([[-2.15,.76,.42,.8],[-1.3,1.04,.32,1.04],[-.3,.82,.3,.84],[1.8,1.02,.32,1.0],[3.15,.56,.4,.68]],[[-.9,.7,.86,.9],[-.5,.74,.82,1.3],[.35,.74,.82,1.34],[.75,.72,.82,.9]],[-.82,-.68,1.36,.5],{faros:'redondos',aleron:'',parrilla:true,sinTecho:true}),
   // Trueno: cupé clásico curvo con dos franjas
-  43:nueva([[-2.0,.84,.4,.92],[-1.3,1.12,.32,1.12],[-.2,.86,.3,.9],[1.8,1.04,.32,.92],[3.35,.56,.38,.54]],[[-1.75,.62,.98,1.02],[-.85,.74,.92,1.46],[-.15,.74,.86,1.44],[.65,.7,.84,.92]],[-.82,-.17,1.48,.5],{faros:'redondos',aleron:'',franjas:true})
+  43:nueva([[-2.0,.84,.4,.92],[-1.3,1.12,.32,1.12],[-.2,.86,.3,.9],[1.8,1.04,.32,.92],[3.1,1.0,.34,.74]],[[-1.75,.62,.98,1.02],[-.85,.74,.92,1.46],[-.15,.74,.86,1.44],[.65,.7,.84,.92]],[-.82,-.17,1.48,.5],{faros:'dobles',aleron:'gt',toma_techo:true,franjas:true,simple:true,parrilla:true,splitter:true})
 });
 // rediseño: nueve autos que se parecían a otros, con silueta propia
 Object.assign(CARROCERIAS,{

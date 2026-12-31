@@ -46,11 +46,11 @@ function armar(d,color,segundo,num){
     B(.08,.16,1.9,oscuro,s*1.12,.36,.25);
     for(const z of RUEDA_Z)l.pon(new THREE.TorusGeometry(arco(d)+.03,.045,3,9,Math.PI),oscuro,s*1.14,.485*(arco(d)/.55),z,0,Math.PI/2);
     // faros delante y calaveras atrás
-    B(d.faro[0],d.faro[1],.06,mFaro,s*.68,d.faro[2],d.frente-.005,0,s*.16);
+    d.faro&&B(d.faro[0],d.faro[1],.06,mFaro,s*.68,d.faro[2],d.frente-.005,0,s*.16);
     B(d.cala[0],d.cala[1],.06,mLuz,s*.72,d.cala[2],d.atras-.015);
     l.pon(new THREE.CylinderGeometry(.075,.075,.16,8),cromo,s*.62,.4,d.atras+.04,Math.PI/2)});
   B(1.55,.4,3.7,oscuro,0,.62,.25); // que no se vea a través de los pasos de rueda
-  B(.82,d.reja,.05,oscuro,0,.6,d.frente+.005);B(.86,.025,.06,cromo,0,.6+d.reja/2,d.frente+.01); // parrilla
+  if(d.reja){B(.82,d.reja,.05,oscuro,0,.6,d.frente+.005);B(.86,.025,.06,cromo,0,.6+d.reja/2,d.frente+.01)} // parrilla
   B(1.7,.14,.08,oscuro,0,.39,d.frente-.06);B(1.8,.18,.1,oscuro,0,.42,d.atras+.06); // defensas
   B(.5,.16,.02,cromo,0,.7,d.atras-.02); // placa sin texto
   if(d.extra)d.extra({l,B,par,P,oscuro,cromo});
@@ -137,6 +137,64 @@ const RASGOS={
 };
 for(const[n,f]of Object.entries(RASGOS)){const d=D[n],antes=d.extra;// las aletas abrazan el paso de rueda, para que no queden flotando
   d.extra=x=>{if(antes)antes(x);f({...x,aletas:m=>x.par(s=>{for(const z of RUEDA_Z)x.l.pon(new THREE.TorusGeometry(arco(d)+.08,.11,4,10,Math.PI),m,s*1.17,.485*(arco(d)/.55),z,0,Math.PI/2)})})}}
+// frente y kit de carrocería propios: faro/reja en 0 quitan los de serie
+const rojo=()=>phong('#c8102e',60),ambar=()=>phong('#ffc21a',80);
+const redondo=(l,m,r,x,y,z)=>l.pon(new THREE.CylinderGeometry(r,r,.06,8),m,x,y,z,Math.PI/2);
+const aletasRectas=({B,par},m)=>par(s=>{for(const z of RUEDA_Z){B(.16,.11,.86,m,s*1.19,1.1,z);for(const k of [-1,1])B(.16,.11,.42,m,s*1.19,.93,z+k*.52,k*.9)}});
+const faldon=({B,par},m,x=1.19)=>par(s=>B(.12,.13,1.75,m,s*x,.34,.1));
+// materiales de cada kit: se distinguen por color y brillo
+const carbono=()=>phong('#1c1f26',170),trama=()=>phong('#59606e',170),plasticoABS=()=>phong('#26272a',3),uretano=()=>phong('#565a63',14),
+  fibraFRP=()=>phong('#ece9df',60),oroLujo=()=>phong('#d9b24a',150),aramida=()=>phong('#e0a80f',60);
+const KITS={
+  // cuña de resistencia: faros levantados, labio ancho y aletas rectas
+  'Ocaso 80':[{faro:0,reja:0},x=>{const{B,par,P,oscuro}=x;par(s=>{B(.46,.2,.3,P,s*.6,1.07,2.3,-.2);B(.36,.12,.03,mFaro,s*.6,1.09,2.45,-.2)});
+    B(2.3,.07,.4,oscuro,0,.29,2.98);B(1.5,.1,.05,oscuro,0,.45,3.06);aletasRectas(x,oscuro);faldon(x,oscuro);
+    const n=phong('#ff2fd0',90);n.emissive.set('#a0107c');B(2.32,.03,.05,n,0,.25,3.19);par(s=>{B(.3,.05,2.0,oscuro,s*1.22,.27,.25);B(.04,.04,2.0,n,s*1.38,.25,.25);
+      for(const z of [-.5,.25,1.0])B(.05,.18,.3,oscuro,s*1.34,.36,z)});B(2.1,.05,.5,oscuro,0,.3,-2.25,-.22);for(const k of [-.75,-.25,.25,.75])B(.05,.22,.5,oscuro,k,.34,-2.34)}], // lip kit y efecto suelo
+  // ataque de tiempo: faros verticales, boca grande, aletines y difusor
+  'Halcón':[{faro:0,reja:0},x=>{const{B,par,P,oscuro}=x,r=rojo();par(s=>{B(.11,.26,.05,mFaro,s*.82,.55,3.04,0,s*.16,-s*.35);
+      B(.5,.035,.2,oscuro,s*1.04,.52,2.9,0,0,s*.25);B(.46,.035,.17,oscuro,s*1.05,.7,2.78,0,0,s*.25);B(.05,.34,.4,oscuro,s*1.1,.35,3.05)});
+    B(1.3,.3,.06,oscuro,0,.48,3.05);B(2.35,.045,.45,oscuro,0,.27,3.08);B(2.35,.02,.06,r,0,.3,3.31);faldon(x,oscuro);faldon(x,r,1.24);
+    for(const k of [-.6,-.2,.2,.6])B(.05,.2,.45,oscuro,k,.34,-2.32);
+    B(2.45,.06,.5,oscuro,0,2.0,-2.2,.14);par(s=>{B(.05,.34,.62,r,s*1.23,2.0,-2.2);B(.07,.9,.16,oscuro,s*.55,1.55,-2.12,-.12)})}], // alerón de pista
+  // drift: faros redondos dobles, boca trapezoidal y aletas remachadas
+  Tsubame:[{faro:0,reja:0},x=>{const{l,B,par,P,oscuro,cromo}=x,w=carbono(),t=trama(); // piezas de fibra de carbono
+    par(s=>{for(const dx of [.56,.86]){redondo(l,oscuro,.15,s*dx,.74,2.9);redondo(l,mFaro,.11,s*dx,.74,2.93)}});
+    B(1.35,.14,.07,oscuro,0,.52,2.92);B(1.05,.14,.07,oscuro,0,.4,2.93);B(1.9,.05,.24,w,0,.29,2.9);aletasRectas(x,P);
+    par(s=>{for(const z of RUEDA_Z)for(const k of [-.3,0,.3])B(.05,.06,.06,cromo,s*1.28,1.1,z+k)});faldon(x,w);B(1.3,.025,1.1,w,0,1.11,1.85,.03);for(const k of [-.4,0,.4])B(.07,.03,1.1,t,k,1.115,1.85,.03,.5);
+    par(s=>{B(.42,.04,.24,w,s*1.08,.56,2.68,0,0,s*.28);B(.14,.03,1.7,t,s*1.2,.43,.1)})}],
+  // futurista: barra de luz completa, sin parrilla y carenado lateral
+  Cometa:[{faro:0,reja:0},x=>{const{B,par,P,oscuro,cromo}=x,c=oroLujo(); // acabado de lujo: oro y cromo
+    B(1.85,.07,.06,mFaro,0,.66,3.01);B(1.6,.12,.06,oscuro,0,.45,3.02);
+    B(1.9,.03,.25,c,0,.29,2.98);par(s=>{B(.14,.3,1.7,P,s*1.17,.46,.1);B(.02,.05,1.75,c,s*1.25,.56,.1);B(.06,.3,.5,c,s*1.0,.55,2.85,0,s*.2);B(.025,.04,2.9,cromo,s*1.17,.98,.1)});
+    for(const k of [-.48,-.24,0,.24,.48])B(.05,.13,.04,cromo,k,.45,3.06);B(.16,.16,.04,c,0,.82,2.97,0,0,.785);B(1.9,.05,.05,cromo,0,.72,3.01)}],
+  // turismo de pista: cuatro faros amarillos, toma central y canards
+  'Turismo TC':[{faro:0,reja:0},x=>{const{B,par,P,oscuro}=x,a=ambar();par(s=>{for(const dx of [.6,.87])B(.2,.17,.06,a,s*dx,.62,3.0);B(.42,.03,.3,oscuro,s*1.08,.45,2.82,0,0,s*.3)});
+    B(.8,.34,.07,oscuro,0,.5,3.01);for(const y of [.45,.56])B(.8,.025,.08,P,0,y,3.03);
+    par(s=>{for(const z of RUEDA_Z){B(.34,.16,1.0,P,s*1.3,1.13,z);for(const k of [-1,1])B(.34,.16,.52,P,s*1.3,.93,z+k*.62,k*.9);for(const k of [-.3,.3])B(.04,.06,.06,oscuro,s*1.48,1.13,z+k)}
+      B(.3,.3,1.9,P,s*1.24,.42,.25)})}], // carrocería ensanchada
+  // urbano japonés: ojos redondos, boca ancha y alerón de techo
+  Chispa:[{faro:0,reja:0,llanta:.9,atras:-1.9,arriba:[[2.48,.95],[2.2,1.14],[1.5,1.18],[-1.85,1.2]],
+    cab:[[-1.87,1.14],[-1.8,2.25],[.6,2.27],[1.45,1.15]],postes:[-.5]},x=>{const{l,B,par,P,oscuro,cromo}=x,r=uretano(),rollo=(rad,largo,px,y,z,rx,rz)=>l.pon(new THREE.CylinderGeometry(rad,rad,largo,8),r,px,y,z,rx,0,rz); // poliuretano: piezas redondeadas y mate
+    par(s=>{redondo(l,cromo,.21,s*.66,.76,2.54);redondo(l,mFaro,.16,s*.66,.76,2.57);B(.3,.1,.06,oscuro,s*.5,.47,2.58,0,0,s*.45)});
+    B(.8,.1,.06,oscuro,0,.43,2.58);rollo(.17,2.1,0,.4,2.5,0,Math.PI/2);rollo(.17,2.1,0,.45,-1.88,0,Math.PI/2);par(s=>rollo(.12,1.75,s*1.17,.36,.25,Math.PI/2,0));B(1.7,.09,.45,r,0,2.31,-1.82,.12);B(1.36,.06,2.3,phong('#f4f4f4',60),0,2.3,-.6)}],
+  // rally: cuatro faros grandes, tomas en el cofre, toma de techo y loderas
+  Colina:[{faro:0,atras:-2.45,frente:3.0,arriba:[[2.95,.76],[2.5,1.06],[1.15,1.12],[-2.38,1.24]],cab:[[-2.34,1.19],[-.85,1.66],[.15,1.68],[1.15,1.08]],postes:[-.4],
+    aleron:[2.25,.45,1.82,-2.2],patas:.55,extra:x=>x.par(s=>x.B(.45,.42,.05,x.oscuro,s*.92,.42,-2.42))},x=>{const{l,B,par,oscuro,cromo}=x,a=ambar(),r=rojo();B(1.1,.3,.05,oscuro,0,.62,3.02);for(const[dx,y,z]of[[-.74,.68,3.06],[-.22,1.2,2.55],[.22,1.2,2.55],[.74,.68,3.06]]){redondo(l,oscuro,.21,dx,y,z);redondo(l,a,.16,dx,y,z+.04)}
+    par(s=>{B(.36,.05,.5,oscuro,s*.5,1.14,1.75);for(const z of RUEDA_Z)B(.34,.42,.04,r,s*1.1,.34,z-.62)});B(.62,.2,.55,oscuro,0,1.79,-.3);
+    const m=plasticoABS();par(s=>{for(const z of RUEDA_Z)l.pon(new THREE.TorusGeometry(.66,.11,3,9,Math.PI),m,s*1.18,.485,z,0,Math.PI/2);B(.14,.3,1.75,m,s*1.18,.45,.25);B(.07,.07,1.0,m,s*.66,1.73,-.35)});
+    B(2.25,.24,.14,m,0,.38,3.05);B(2.25,.26,.14,m,0,.45,-2.5)}], // protecciones de plástico ABS
+  // arrancones: defensa cromada, cuatro faros en parrilla negra y aletas traseras anchas
+  Furia:[{faro:0,reja:0},x=>{const{l,B,par,P,oscuro,cromo}=x,v=fibraFRP(); // piezas de fibra de vidrio sin pintar
+    B(1.95,.32,.05,oscuro,0,.72,3.06);par(s=>{for(const dx of [.56,.82]){redondo(l,cromo,.13,s*dx,.72,3.08);redondo(l,mFaro,.09,s*dx,.72,3.11)}
+      B(.3,.22,.7,v,s*1.2,1.06,-1.55);B(.2,.2,1.8,v,s*1.18,.4,.25)});B(2.2,.22,.2,v,0,.45,3.07);B(2.1,.06,.35,v,0,.27,3.02);
+    B(2.1,.14,.22,v,0,1.28,-2.28,-.3)}]
+};
+CARROCERIAS[43].extra=l=>{const c=carbono(),a=aramida();l.pon(cubito(2.2,.07,.42),c,0,.28,3.08);l.pon(cubito(2.2,.025,.07),a,0,.32,3.3);
+  for(const s of [-1,1]){l.pon(cubito(.14,.2,1.9),c,s*1.14,.36,.25);l.pon(cubito(.03,.06,1.9),a,s*1.22,.44,.25);l.pon(cubito(.38,.04,.24),c,s*.98,.54,2.85,0,0,s*.25);
+    for(const k of [0,1])l.pon(cubito(.05,.05,.5),k?a:c,s*(1.0+k*.06),1.08,-1.5)}
+  for(const k of [-.6,-.2,.2,.6])l.pon(cubito(.05,.22,.45),k*k>.1?a:c,k,.34,-2.02)};
+for(const[n,[cambios,f]]of Object.entries(KITS)){const d=D[n];Object.assign(d,cambios);const antes=d.extra;d.extra=x=>{if(antes)antes(x);f(x)}}
 // ninguna línea de arriba puede cruzar un paso de rueda
 for(const[n,d]of Object.entries(D))for(const c of RUEDA_Z){const r=arco(d),p=d.arriba,i=p.findIndex(q=>q[0]<=c);
   const a=p[i-1],b=p[i],y=b[1]+(a[1]-b[1])*(c-b[0])/(a[0]-b[0]);console.assert(y>.485*(r/.55)+r,'paso de rueda',n,c,y)}

@@ -13,6 +13,8 @@ OPC_AUTO.push(['Color libre',LIBRE],['Secundario libre',LIBRE],['Rin libre',LIBR
   ['Cofre',['De serie','Toma central','Ventilas','Doble joroba','Carbono']],['Faros',['De serie','Dobles','Rasgados','Barra LED','Cuadrados']],
   ['Forma del humo',['Cubos','Nubes','Anillos','Rombos']],['Cantidad de humo',['Normal','Poco','Mucho']],
   ['Color del fuego',['Naranja','Azul','Verde','Morado','Rosa']],['Tamaño del fuego',['Normal','Pequeño','Grande']]);
+// tuning: solo se ve, no cambia la física
+OPC_AUTO.push(['Escapes',['De serie','Doble','Cuádruple','Lateral','Vertical']],['Ensanchadores',['Sin ensanchadores','Atornillados']]);
 const FUEGO=[['#ff8a00','#fff3a0'],['#2f8bff','#d6ecff'],['#39d353','#dcffd6'],['#a855f7','#f0dcff'],['#ff4fa3','#ffdcee']];
 
 // ----- auto -----
@@ -36,10 +38,13 @@ function pintar(m,u,clave){
 }
 // Piezas que no le quedan a cada auto: sin techo, ya la trae de serie o no se vería (revisado auto por auto).
 // Lo guardado no se borra: solo no se dibuja ni se ofrece.
-const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'11.2':[41],'23.1':[4,8,13,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36]};
+const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'11.2':[41],'23.1':[4,8,13,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36],
+  // tuning: sin salpicadera (flotarían), o ya trae tubos
+  '28.3':[6,48,50],'28.4':[48,50],'29.1':[48,49,50]};
 window.leQueda=(m,k,v)=>{const d=CARROCERIAS[m]||{};
   if(!v)return true;
   if(d.fijo&&[4,10,11,12].includes(k))return false;
+  if(k>=28&&(ABIERTOS.has(m)||!CARROCERIAS[m]))return k===28&&v<3; // abiertos: solo escapes traseros
   if((k===22||k===23)&&(ABIERTOS.has(m)||d.propio))return false;
   if(k===22&&(d.compresor||d.toma||d.capo))return false;
   if(k===12&&v===1&&(d.sinTecho||d.domo||d.toma_techo))return false;
@@ -135,6 +140,25 @@ window.construirAuto=function(modelo,color,num=7,est){
   if(tomas===2)for(const s of[-1,1]){const zz=F?.15:-.42;let y=.74,w=lado(y,zz,null);if(w===null){y=.46;w=lado(y,zz,.5)}const x=s*Math.min(F?.74:1.12,w+.08);l.pon(z(.2,.17,.62),P,x,y,zz,0,s*.1,0);l.pon(z(.15,.11,.02),mNegro,x+s*.03,y,zz+.32)}
   if(aleron===3){const zz=cola+.14,base=Math.max(tope(0,zz,0),tope(.45,zz,0))||(F?.6:cy);l.pon(z(F?1.3:1.7,.12,.42),P,0,base+.05,zz,.42);for(const s of[-1,1])poste(s*.35,zz,base+.05,base,.08,.12)}
   if(aleron===4){const y=F?1.75:ty+.3;l.pon(z(2.5,.06,.55),P,0,y,cola+.12,.14);for(const s of[-1,1]){l.pon(z(.06,.3,.62),mCarbono,s*1.26,y-.06,cola+.12);poste(s*.6,cola+.16,y,F?.8:cy,.07,.14)}}
+  {
+    const tubo=(r,largo,x,y,zz,rx)=>{l.pon(new THREE.CylinderGeometry(r,r,largo,8,1,true),mRin,x,y,zz,rx);l.pon(new THREE.CircleGeometry(r*.78,8),mNegro,x,y+(rx?0:largo/2-.01),zz-(rx?largo/2-.01:0),rx?Math.PI:-Math.PI/2)};
+    const esc=leQueda(modelo,28,est[28])?est[28]:0;
+    if(esc===1||esc===2)for(const s of[-1,1])for(const x of esc===1?[.62]:[.55,.75])tubo(.085,.34,s*x,.4,cola-.1,Math.PI/2);
+    if(esc===3)for(const s of[-1,1]){const x=s*(Math.max(lado(.42,.2,1),1)+.09);for(const y of[.36,.5])tubo(.065,1.5,x,y,.2,Math.PI/2)}
+    if(esc===4)for(const s of[-1,1]){tubo(.11,1.15,s*.86,cy+.33,-1.05,0)}
+    // ensanchadores: arco negro por fuera de cada llanta, con remaches
+    if(est[29]&&leQueda(modelo,29,est[29]))for(const s of[-1,1])for(const w of RUEDA_Z){const R=d.todoterreno?.7:.62,cr=d.todoterreno?.575:.485;
+      // tira de 5 tramos: arriba, costado y abajo (30 triángulos por arco)
+      const v=[],p=(t,r,x)=>[s*x,cr+Math.sin(t)*r,w+Math.cos(t)*r],cara=(q,n)=>{const[A,B,C,D]=q.map(e=>new THREE.Vector3(...e));
+        const bien=B.clone().sub(A).cross(C.clone().sub(A)).dot(new THREE.Vector3(...n))>0;
+        for(const e of bien?[A,B,C,A,C,D]:[A,C,B,A,D,C])v.push(e.x,e.y,e.z)};
+      for(let k=0;k<5;k++){const t=Math.PI*(.06+k*.176),u=Math.PI*(.06+(k+1)*.176),m=(t+u)/2,fuera=[0,Math.sin(m),Math.cos(m)];
+        cara([p(t,R+.045,1.14),p(u,R+.045,1.14),p(u,R+.045,1.5),p(t,R+.045,1.5)],fuera);
+        cara([p(t,R-.045,1.5),p(u,R-.045,1.5),p(u,R+.045,1.5),p(t,R+.045,1.5)],[s,0,0]);
+        cara([p(t,R-.045,1.14),p(u,R-.045,1.14),p(u,R-.045,1.5),p(t,R-.045,1.5)],[0,-Math.sin(m),-Math.cos(m)]);
+        if(k%2===0)l.pon(new THREE.CircleGeometry(.032,6),mRin,...p(m,R,1.503),0,s*Math.PI/2)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();l.pon(g,mNegro)}
+  }
   l.crea(a.c);
   if(cal===4){const t=String(num);
     if(F)for(const s of[-1,1])rotulo(t,.8,.34,'#f4f4f4','#111318',a.c,s*Math.min(.945,Math.max(...[-.8,-.45,-.1].map(k=>lado(.47,k,0)))+.015||.945),.47,tomas===2?-.58:-.45,0,s*Math.PI/2);
@@ -231,7 +255,7 @@ function juntaRuedas(a){
 // Los colores lisos pasan a los vértices, así piezas de distinto color comparten material.
 const lisos=new Map();
 // libera lo propio de un auto que se quita; los materiales y formas que usan todos se quedan
-const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRin,gRinL,gFranja,gFranjaL,gDisco,gDiscoL,gLlantaL];
+const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRin,gRinL,gFranja,gFranjaL,gDisco,gDiscoL,gLlantaL,gLlanta8,gFranja8];
 window.liberaAuto=g=>{
   const propios=new Set(),todos=new Set([...DE_TODOS,...lisos.values()]);
   g.traverse(o=>{if(o.geometry)propios.add(o.geometry);for(const m of [].concat(o.material||[])){propios.add(m);if(m.map)propios.add(m.map)}});

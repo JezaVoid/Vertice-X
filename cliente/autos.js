@@ -2,12 +2,19 @@
 const EQUIPOS=[7,12,23,44,5,81,16,27,63,90];
 // cambia el modelo 3D de un auto; la simulación (física y choques) no se toca
 function cambiarAuto(i,modelo,color,est){
-  const a=S3.autos[i],clave=(est||[]).join();
+  const a=S3.autos[i],ocho=typeof nJug!=='undefined'&&nJug>1,clave=(est||[]).join()+(ocho?'/8':''); // nJug: jugadores en esta pantalla
   if(a.g){if(a.modelo===modelo&&a.color===color&&a.estK===clave)return false;S.remove(a.g);liberaAuto(a.g)}
-  Object.assign(a,ligero(()=>construirAuto(modelo,color,EQUIPOS[i],est)),{modelo,estK:clave,temp:.2});
+  window.LLANTA8=ocho;
+  try{
+    const armar=()=>ligero(()=>construirAuto(modelo,color,EQUIPOS[i],est));let nuevo=armar();
+    // con piezas de tuning, los autos cargados se aligeran de las ruedas para no pasar de 4000 triángulos
+    if(est&&[28,29].some(k=>est[k])&&triangulos(nuevo.g)>4000){liberaAuto(nuevo.g);window.MAGRO=true;nuevo=armar()}
+    Object.assign(a,nuevo,{modelo,estK:clave,temp:.2})
+  }finally{window.LLANTA8=window.MAGRO=false}
   S.add(a.g);
   return true;
 }
+function triangulos(o){let t=0;o.traverseVisible(m=>{if(m.isMesh)t+=(m.geometry.index||m.geometry.attributes.position).count/3});return t}
 // en carrera las piezas redondas llevan menos lados (presupuesto: 4000 triángulos por auto)
 const REDONDAS={CylinderGeometry:(a,b,h,n=8,...r)=>[a,b,h,Math.min(n,n>5?6:3),...r],
   TorusGeometry:(a,b,n=8,m=6,...r)=>[a,b,Math.min(n,3),Math.min(m,Math.max(6,Math.ceil(m*.45))),...r],
