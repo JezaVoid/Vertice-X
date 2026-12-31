@@ -21,13 +21,18 @@ const css=document.createElement('style');css.textContent=`
 #pausa{position:fixed;inset:0;z-index:30;display:none;background:#0b0f17d9;align-items:center;justify-content:center}#pausa .pant{display:flex;width:min(360px,92vw)}
 
 .pant.activa{animation:entra .18s ease-out}@keyframes entra{from{opacity:0;transform:translateX(-14px)}}
+#celResumen{display:flex;flex-wrap:wrap;gap:12px}
+@media (min-width:980px){#celResumen{position:fixed;right:2vw;top:12vh;width:320px;justify-content:flex-end;align-items:flex-start}}
+#celResumen>div{background:#15181ce6;color:#fff;border-radius:8px;padding:8px;min-width:140px}#celResumen>div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px}
+#celResumen .q:not(:empty){background:#fff;padding:6px;border-radius:6px}
+.fallos{display:flex;flex-direction:column;gap:6px}.fallos p{margin:0;opacity:1;font-weight:700}#pFallos:not(:empty) p{background:#15181ce6;color:#fff;border-radius:6px;padding:8px}.pant .fallos .op{font-size:clamp(17px,2.6vh,24px)}#pausa{overflow:auto}#pausa .pant{max-height:96vh;overflow:auto}
 @media (prefers-reduced-motion:reduce){.pant.activa{animation:none}}`;
 document.head.append(css);
 
 const guarda=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},lee=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
 const nuevoEl=(tag,attr={},...hijos)=>{const e=Object.assign(document.createElement(tag),attr);e.append(...hijos);return e};
 const boton=(texto,clase,accion,id)=>{const b=nuevoEl('button',{className:clase,innerHTML:texto});if(id)b.id=id;b.onclick=()=>{b.blur();sonido();accion()};return b};
-const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',privacidad:'ajustes',ayuda:'principal',enlinea:'principal',logros:'principal',resultados:'principal'};
+const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',privacidad:'ajustes',ayuda:'principal',reporte:'ajustes',enlinea:'principal',logros:'principal',resultados:'principal'};
 const etiqueta=id=>$(id).parentElement;
 const piezas={vueltas:etiqueta('vueltas'),dif:etiqueta('dif'),linea:etiqueta('linea'),hora:etiqueta('hora'),clima:etiqueta('clima'),nitidez:etiqueta('nitidez'),graf:etiqueta('graf'),volumen:etiqueta('volumen'),auto:etiqueta('auto')};
 const adapta=nuevoEl('select',{id:'adapta'},nuevoEl('option',{value:'1',textContent:'Sí'}),nuevoEl('option',{value:'0',textContent:'No'}));
@@ -66,6 +71,32 @@ function pintaCamp(){
 }
 const huecoRapida=nuevoEl('div',{}),huecoLocal=nuevoEl('div',{}),huecoRes=nuevoEl('div',{}),huecoResumen=nuevoEl('div',{});
 for(const h of [huecoRapida,huecoLocal])h.style.cssText='display:grid;gap:10px';
+// en "Todo listo" se ve qué celular está conectado; al que falte se le enseña su QR
+const celResumen=nuevoEl('div',{id:'celResumen'},...[0,1,2,3].map(()=>nuevoEl('div',{},nuevoEl('div',{className:'q'}),nuevoEl('b',{}))));
+function pintaCeles(){
+  const base=window.ENLACE||'';
+  [...celResumen.children].forEach((el,i)=>{
+    el.style.display=i<nJug?'':'none';if(i>=nJug)return;
+    const ok=Date.now()-remotos[i].t<4000,q=el.firstChild,url=!ok&&base?base+(nJug>1?'&j='+(i+1):''):'',b=el.lastChild;
+    if(q.dataset.url!==url){q.dataset.url=url;q.innerHTML='';if(url&&typeof QRCode!=='undefined')new QRCode(q,{text:url,width:112,height:112})}
+    b.textContent=(nJug>1?nombres[i]:'Tu celular')+(ok?': conectado ✓':url?': escanea para conectar':': sin conectar');b.style.color=ok?'#4ade80':'#ffd60a';
+  });
+}
+
+// ----- reportar un fallo (solo donde hay servidor que lo reciba) -----
+const hayServidor=!!(window.SERVIDOR||window.ENLINEA);
+function fallos(caja){
+  const aviso=nuevoEl('p',{textContent:'¿Qué falló? Se envía junto con el mapa, los FPS y tu navegador.'});
+  const manda=async tipo=>{
+    for(const b of caja.querySelectorAll('button'))b.disabled=true;aviso.textContent='Enviando…';
+    try{
+      const r=await fetch('/api/reporte',{method:'POST',body:JSON.stringify({tipo,pantalla:enCarrera()?'carrera':'menú',mapa:NOMBRE_PISTA[pista],jugadores:nJug,fps:window.fpsCarrera||0,equipo:navigator.userAgent})});
+      aviso.textContent=r.ok?'Gracias, ya lo recibimos.':(await r.json()).error;
+    }catch(e){aviso.textContent='No se pudo enviar. Revisa tu internet.'}
+  };
+  caja.replaceChildren(aviso,...TIENDA.FALLOS.map((t,i)=>boton(t,'op',()=>manda(i))));
+}
+
 const sigSala=boton('Continuar','sig fin',()=>ir('tipo'),'sigSala');
 const otroCircuito=boton('Cambiar circuito','plano',()=>abrirCircuito());
 
@@ -86,8 +117,9 @@ menuEl.append(oculto,
     op('Minitorneo','3 o 4 carreras, con puntos',()=>ir('mini'),'opMini'),
     pie(atras())),
   seccion('mini','Minitorneo',nuevoEl('div',{id:'miniCuerpo'}),pie(atras())),
-  seccion('resumen','Todo listo',huecoResumen,$('elegirPista'),resumenDatos,pie(atras(),$('emp'))),
-  seccion('ajustes','Ajustes',piezas.volumen,piezas.graf,piezas.nitidez,piezas.auto,nuevoEl('label',{},'Rivales que se adaptan a tu ritmo ',adapta),boton('Privacidad','plano',()=>ir('privacidad'),'verPrivacidad'),pie(atras())),
+  seccion('resumen','Todo listo',huecoResumen,$('elegirPista'),resumenDatos,celResumen,pie(atras(),$('emp'))),
+  seccion('ajustes','Ajustes',piezas.volumen,piezas.graf,piezas.nitidez,piezas.auto,nuevoEl('label',{},'Rivales que se adaptan a tu ritmo ',adapta),boton('Privacidad','plano',()=>ir('privacidad'),'verPrivacidad'),...(hayServidor?[boton('Reportar un fallo','plano',()=>{fallos($('reporteCuerpo'));ir('reporte')},'verFallos')]:[]),pie(atras())),
+  seccion('reporte','Reportar un fallo',nuevoEl('div',{id:'reporteCuerpo',className:'fallos'}),pie(atras())),
   seccion('privacidad','Privacidad',nuevoEl('ul',{id:'privacidad'},...PRIVACIDAD.map(t=>nuevoEl('li',{textContent:t}))),pie(atras())),
   seccion('logros','Logros',nuevoEl('div',{id:'logrosCuerpo'}),pie(atras())),
   seccion('camp','Campeonato',notaCamp,sigueCamp,otroCamp,pie(atras())),
@@ -105,7 +137,7 @@ function pintaResumen(){
 }
 function pintaPantalla(){
   if(pant==='resultados'){huecoRes.append($('res'));P.resultados.querySelector('.pie').prepend($('emp'))}
-  if(pant==='resumen'){huecoResumen.append($('res'));$('res').hidden=!enCamp();P.resumen.querySelector('.pie').append($('emp'));pintaResumen()}else $('res').hidden=pant!=='resultados';
+  if(pant==='resumen'){huecoResumen.append($('res'));$('res').hidden=!enCamp();P.resumen.querySelector('.pie').append($('emp'));pintaResumen();pintaCeles()}else $('res').hidden=pant!=='resultados';
   if(pant==='resumen'&&enCamp()&&camp.r===0)huecoResumen.append(piezas.dif);else if(pant==='resumen'&&piezas.dif.parentNode===huecoResumen)oculto.append(piezas.dif);
   if(pant==='rapida')huecoRapida.append(piezas.vueltas,piezas.dif,piezas.linea);
   if(pant==='local'){huecoLocal.append(piezas.vueltas,piezas.dif,piezas.linea);jugadores(nJug<2?2:nJug)}
@@ -145,11 +177,17 @@ const pausaEl=nuevoEl('div',{id:'pausa'},nuevoEl('section',{className:'pant'},nu
   boton('Continuar','op',()=>pausar(false),'pSeguir'),
   boton('Reiniciar carrera','op',()=>{pausar(false);parrilla();mostrar('');semaforo()},'pReiniciar'),
   boton('Volver a la sala','op',()=>salirA('sala'),'pSala'),
-  boton('Salir al menú','op',()=>salirA('principal'),'pSalir')));
+  boton('Salir al menú','op',()=>salirA('principal'),'pSalir'),
+  ...(hayServidor?[boton('Reportar un fallo','op',()=>verFallos(true),'pFallo')]:[]),
+  nuevoEl('div',{id:'pFallos',className:'fallos'}),boton('Volver a la pausa','plano',()=>verFallos(false),'pFalloAtras')));
 const bPausa=boton('Pausa (Esc)','',()=>pausar(true),'bPausa');
 document.body.append(bPausa,pausaEl);
+function verFallos(si){
+  for(const e of pausaEl.firstChild.children)if(e.tagName==='BUTTON')e.style.display=si?'none':'';
+  $('pFalloAtras').style.display=si?'':'none';if(si)fallos($('pFallos'));else{$('pFallos').replaceChildren();$('pSala').style.display=nJug>1?'':'none'}
+}
 function pausar(si){
-  const antes=pausado;pausado=si;pausaEl.style.display=si?'flex':'none';$('pSala').style.display=nJug>1?'':'none';
+  const antes=pausado;pausado=si;pausaEl.style.display=si?'flex':'none';verFallos(false);
   if(au){si?au.suspend():au.resume()}
   if(si){for(const k in keys)keys[k]=0;for(const a of autos)if(a.ult)a.ult.derrapa=a.ult.piano=false}
   window.alPausar?.(si,antes); // en línea se avisa al servidor
@@ -180,7 +218,7 @@ $('jugar').onclick=()=>{$('jugar').blur();sonido();ir('principal')};
 
 setInterval(()=>{
   if(menuEl.style.display==='none')return;
-  if(pant==='resumen')pintaResumen();
+  if(pant==='resumen'){pintaResumen();pintaCeles()}
   const faltan=nJug>1?J.slice(0,nJug).filter(p=>!listo(p.i)).length:0;
   sigSala.disabled=faltan>0;sigSala.textContent=faltan?esperando():(window.textoSala&&textoSala())||'Continuar';
 },300);

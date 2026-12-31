@@ -150,7 +150,7 @@
   const revisa=()=>{const t=screen.orientation&&screen.orientation.type||'';av.style.display=t.startsWith('landscape')&&(t==='landscape-secondary')!==$('rev').checked?'block':'none'};
   const av=document.createElement('div');av.id='mAlReves';av.textContent='Voltea tu celular: parte superior a la izquierda, cargador a la derecha.';document.body.append(av);
   addEventListener('resize',revisa);$('rev').addEventListener('change',revisa);revisa();
-  d.addEventListener('click',()=>{if(permiso)return;permiso=true;window.fijaHorizontal();if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>permiso=false)});
+  d.addEventListener('click',()=>{if(permiso)return;permiso=true;window.fijaHorizontal();if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(p=>{if(p!=='granted')window.sinPermiso()}).catch(()=>permiso=false)});
 
   let R=null,escena,cam,obj=null,visto='',giro=.5;
   try{R=new THREE.WebGLRenderer({canvas:$('mVista').firstChild,antialias:true,alpha:true});escena=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,60);
@@ -190,7 +190,7 @@
 #mCal .bot{display:flex;gap:10px}#mando #mCal button{flex:1;min-height:52px;font-size:18px}#mando #mCentrar{background:#e1261c}#mando #mJefe button{min-height:36px;font-size:14px}#mando #mVolante:disabled{opacity:.4}#mando #mVolante.si{background:#15803d}`;
   document.head.append(estiloCal);
   const pintaCal=()=>{$('mVolante').disabled=!centrado;$('mVolante').textContent=inp.cl?'Listo ✓':'Volante listo';$('mVolante').classList.toggle('si',!!inp.cl);$('mCentrar').textContent=centrado?'Centrar otra vez':'Centrar volante'};
-  $('mCentrar').onclick=async()=>{try{await $('go').onclick()}catch(e){}centrado=true;inp.cl=0;if(navigator.vibrate)navigator.vibrate(25);pintaCal()};
+  $('mCentrar').onclick=async()=>{try{if(await $('go').onclick()===false)return}catch(e){}centrado=true;inp.cl=0;if(navigator.vibrate)navigator.vibrate(25);pintaCal()};
   $('mVolante').onclick=()=>{if(!centrado)return;inp.cl=ronda;pintaCal()};
   setInterval(()=>{if(cal.style.display!=='none')cal.querySelector('#mBarra i').style.left=(50+(inp.dv||0)*46)+'%'},50);
   // ----- Garaje: pantalla propia que copia la de la computadora -----

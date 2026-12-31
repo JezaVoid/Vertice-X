@@ -125,6 +125,13 @@ if(ctl){
   // el volante responde igual en todos los celulares; 1 = giro completo a 43°, 1.15 = a 37°
   const SENSIBILIDAD=1.15;
   let raw=0,centro=null,dir=0,pantalla=null;
+  // si la página se recarga al reconectar, el volante conserva su centro
+  const fija=x=>{centro=x;dir=0;try{sessionStorage.setItem('centro',x)}catch(e){}};
+  try{const x=sessionStorage.getItem('centro');if(x!==null)centro=+x}catch(e){}
+  window.sinPermiso=()=>{if($('sinPermiso'))return;const d=document.createElement('div');d.id='sinPermiso';d.setAttribute('role','alert');
+    d.textContent='Sin permiso de movimiento no hay volante. Cierra esta pestaña, vuelve a escanear el código y toca Permitir. (Toca para quitar este aviso)';
+    d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#ffd60a;color:#17171a;padding:12px;border-radius:10px;font:700 16px system-ui,sans-serif';
+    d.onclick=()=>d.remove();document.body.append(d)};
   const guardar=k=>{try{localStorage.setItem(k,k==='rev'?($(k).checked?'1':''):$(k).value)}catch(e){}};
   const gira=()=>{$('pad').classList.toggle('reves',!!$('rev').checked);document.body.classList.toggle('reves',!!$('rev').checked)};
   for(const k of ['man','rev']){try{const x=localStorage.getItem(k);if(x!==null){if(k==='rev')$(k).checked=!!x;else $(k).value=x}}catch(e){}$(k).oninput=$(k).onchange=()=>{guardar(k);gira()}}
@@ -159,11 +166,11 @@ if(ctl){
   $('go').onclick=async()=>{
     // en Android deja la pantalla completa y fija en horizontal; iPhone no lo permite
     fijaHorizontal();
-    if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission();
+    if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted'){sinPermiso();return false}
     despierta();
-    setTimeout(()=>{centro=raw;dir=0;listo()},250);
+    setTimeout(()=>{fija(raw);listo()},250);
   };
-  window.centrarVolante=ms=>{despierta();setTimeout(()=>{centro=raw;dir=0;listo()},ms)};
+  window.centrarVolante=ms=>{despierta();setTimeout(()=>{fija(raw);listo()},ms)};
   for(const k of ['r']){const b=$(k);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);inp[k]=1;b.style.filter='brightness(1.5)'};b.onpointerup=b.onpointercancel=()=>{inp[k]=0;b.style.filter=''}}
   if(ws)ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.ocupado){$('goTxt').textContent='Otro celular ya controla el juego';return}if(d.hud)return tablero(d.hud);if(d.vib&&navigator.vibrate)navigator.vibrate(d.vib);if(d.estado&&window.pantallaSala)pantallaSala(d)};
   for(const f of ['catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','piloto-hd','tienda','cuenta','mando','identidad']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}

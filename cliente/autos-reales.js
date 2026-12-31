@@ -121,6 +121,22 @@ Object.assign(D,{
   // sedán de carreras de turismos
   'Turismo TC':{...faros,atras:-2.35,frente:3.0,arriba:[[2.95,.72],[2.55,1.02],[1.2,1.1],[-2.3,1.2]],cab:[[-1.5,1.16],[-.7,1.7],[.3,1.72],[1.25,1.08]],postes:[-.3],puertas:[-.95,-.15,1.0],aleron:[2.3,.42,1.82,-2.15],patas:.65,
     extra:({B,par,P,oscuro})=>{B(2.35,.06,.3,oscuro,0,.27,3.0);par(s=>B(.06,.2,1.6,P,s*1.17,.42,.25))}}});
+// un rasgo propio por auto para que no se confundan; se ve desde atrás, que es como se corre
+const RASGOS={
+  Tsubame:({B,par,P})=>par(s=>B(.08,.62,.55,P,s*1.02,1.4,-2.06,-.55)), // cola de golondrina
+  'Baviera GT':({B,aletas,P})=>{aletas(P);B(.09,.34,.7,P,0,1.82,-.55,-.5)}, // aletas anchas y aleta de techo
+  'Turismo TC':({B,P,oscuro})=>{B(.75,.3,.85,P,0,1.86,-.2);B(.6,.18,.04,oscuro,0,1.87,.235)}, // gran toma en el techo
+  'Coloso V16':({l,B,par,cromo,oscuro})=>{par(s=>{for(let k=0;k<4;k++)l.pon(new THREE.CylinderGeometry(.1,.06,.34,8),cromo,s*.2,1.32,.7+k*.3);l.pon(new THREE.CylinderGeometry(.11,.11,2.3,8),cromo,s*1.24,.38,.1,Math.PI/2)});B(.66,.08,1.35,oscuro,0,1.16,1.15)}, // trompetas en el cofre y escapes laterales
+  'Halcón':({l,B,par,P})=>{par(s=>barra(l,P,[s*.72,1.6,-.7],[s*1.0,1.2,-2.2],.11));B(2.05,.1,.3,P,0,1.14,-2.2,.3)}, // contrafuertes
+  'Escorpión':({B,par})=>{const r=phong('#c8102e',60);par(s=>B(.13,.025,1.05,r,s*.3,1.15,-1.72,-.04))}, // dos franjas rojas en la tapa del motor
+  Cometa:({l,P})=>l.pon(new THREE.TorusGeometry(1.06,.085,6,20,Math.PI),P,0,1.08,-2.08), // alerón en arco
+  Lince:({B,par,cromo})=>{const a=phong('#8a5a2b',20),b=phong('#d8b46a',20);par(s=>B(.06,.07,1.3,cromo,s*.66,1.9,-.15));B(1.1,.3,.6,a,-.05,2.07,-.45);B(.75,.24,.48,b,.15,2.04,.18,0,.2)}, // portaequipaje con maletas
+  Kitsune:({l,par,P})=>{const w=phong('#f4f4f4',60);par(s=>{l.pon(new THREE.ConeGeometry(.26,.5,4),P,s*.66,1.86,-.45);l.pon(new THREE.ConeGeometry(.11,.21,4),w,s*.66,2.02,-.45)})}, // orejas de zorro
+  'Cronos 81':({B,aletas,oscuro})=>{for(let k=0;k<4;k++)B(1.7,.05,.16,oscuro,0,1.74-k*.15,-1.3-k*.1);aletas(oscuro)}, // persianas y aletas oscuras
+  Furia:({l,B,par,cromo,oscuro,P})=>{B(.62,.34,.66,oscuro,0,1.38,1.3);B(.7,.1,.74,P,0,1.58,1.3);par(s=>{for(let k=0;k<3;k++)l.pon(new THREE.CylinderGeometry(.085,.085,.62,8),cromo,s*(1.2+k*.02),.95,-.55-k*.24,-.55)})} // toma alta y escapes hacia arriba
+};
+for(const[n,f]of Object.entries(RASGOS)){const d=D[n],antes=d.extra;// las aletas abrazan el paso de rueda, para que no queden flotando
+  d.extra=x=>{if(antes)antes(x);f({...x,aletas:m=>x.par(s=>{for(const z of RUEDA_Z)x.l.pon(new THREE.TorusGeometry(arco(d)+.08,.11,4,10,Math.PI),m,s*1.17,.485*(arco(d)/.55),z,0,Math.PI/2)})})}}
 // ninguna línea de arriba puede cruzar un paso de rueda
 for(const[n,d]of Object.entries(D))for(const c of RUEDA_Z){const r=arco(d),p=d.arriba,i=p.findIndex(q=>q[0]<=c);
   const a=p[i-1],b=p[i],y=b[1]+(a[1]-b[1])*(c-b[0])/(a[0]-b[0]);console.assert(y>.485*(r/.55)+r,'paso de rueda',n,c,y)}

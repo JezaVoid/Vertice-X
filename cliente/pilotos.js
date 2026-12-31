@@ -14,8 +14,9 @@ const PRIVACIDAD=[
   'Con cuenta, el servidor guarda: tu alias, tu PIN cifrado (no se puede leer), puntos, compras, auto y piloto, carreras, victorias, retos y experiencia. Si juegas en línea, también tu rango y tus amigos.',
   'Reto del día: tu alias y tu mejor tiempo salen en la tabla del día, aunque no tengas cuenta. Borrar la cuenta no borra esos tiempos.',
   'La cuenta se guarda hasta que la borres.',
+  'Si reportas un fallo se guarda el tipo de fallo, el mapa, los FPS, cuántos jugaban y el navegador. No se guarda quién lo envió.',
   'Tu dirección de internet (IP) se usa para frenar abusos y no se guarda en tu cuenta.',
-  'Para conectar el celular y cargar el juego se usan servicios de otras empresas (como PeerJS, cdnjs y Google Fonts), que pueden ver tu dirección de internet.',
+  'Para conectar el celular y cargar el juego se usan servicios de otras empresas (como PeerJS y Google Fonts), que pueden ver tu dirección de internet.',
   'No pedimos nombre real, correo ni teléfono.',
   'Para borrar tu cuenta: en el celular toca tu alias, elige "Borrar mi cuenta" y escribe tu PIN.'
 ];

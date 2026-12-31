@@ -3,7 +3,16 @@
 Descomprime vertice-x.zip. Necesitas Node.js (nodejs.org) en la computadora.
 Abre una terminal dentro de la carpeta vertice-x y escribe `npm install` (solo la primera vez).
 
-## Opción A: Tailscale (recomendada para jugar con amigos)
+## Página publicada en Render (la que se usa)
+https://vertice-x.onrender.com. Render lee `render.yaml` y vuelve a publicar con cada cambio subido a GitHub.
+- Cuentas, rangos y amigos solo se conservan si en el panel de Render están `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`. Esas claves no van en el código.
+- El plan gratis se duerme sin uso: el primero que entra espera un poco.
+
+Las opciones siguientes son otras formas de jugar.
+
+Reportes de fallos: pon en Render la variable `CLAVE_REPORTES` (8 caracteres o más, no la escribas en GitHub ni en chats) y ábrelos en `/reportes`. Se guardan los últimos 200; sin Upstash se pierden al reiniciar.
+
+## Opción A: Tailscale (para jugar desde tu computadora con amigos)
 Solo tú necesitas cuenta. Tus amigos no instalan nada: solo escanean el QR.
 1. Instala Tailscale (tailscale.com/download) e inicia sesión.
 2. Escribe `npm run tailscale`
@@ -45,7 +54,7 @@ Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD p
 
 ## Torneo, reto y niveles
 - Minitorneo: después de la sala, en "Tipo de carrera". 3 o 4 carreras de 2 vueltas; mapas al azar, por temática o variados. Puntos 10-8-6-5-4-3-2-1; podio al final. Clima y hora al azar.
-- Reto del día: en el menú principal. Cuentan las vueltas desde la segunda y sin sanciones. En Netlify la tabla es para todos; en tu computadora, local. No está a prueba de trampas.
+- Reto del día: en el menú principal. Cuentan las vueltas desde la segunda y sin sanciones. En la página publicada la tabla es para todos; desde tu computadora, local. El servidor rechaza tiempos que no dio tiempo de correr, pero no está a prueba de trampas.
 - Niveles: 300 de experiencia por nivel. Desbloquean visores, cascos, trajes y celebraciones (visores, cascos y trajes se eligen en la pestaña Piloto del celular; la celebración, en Auto).
 
 ## Salida, rebufo y final
@@ -100,7 +109,7 @@ El botón "Garaje" tiene color por zonas (predefinido o libre), número del 00 a
 
 ## Cuentas y puntos
 - Con A y B las cuentas quedan en `datos/cuentas.json` en tu computadora. Al actualizar el juego, conserva esa carpeta.
-- Con C quedan en Netlify. No se comparten entre A y C.
+- En Render quedan en Upstash. Con C quedan en Netlify. No se comparten entre A y C.
 - El PIN no se puede recuperar.
 - Los puntos de invitado viven en ese celular y esa dirección web.
 
@@ -196,3 +205,6 @@ En carrera cada auto debe quedar en 4000 triángulos o menos (ver REDONDAS en cl
 ## Personalización
 - Cada auto solo ofrece y dibuja las piezas que le quedan (`leQueda` en cliente/modelos.js). Lo guardado no se borra.
 - Números y letreros se pegan a la lámina (`pegaLetreros`); la nariz copia el frente del auto.
+
+## Librerías incluidas
+three.js 0.128.0, qrcodejs 1.0.0 y PeerJS 1.5.5 (licencia MIT) van en `cliente/three.js`, `qrcode.js` y `peerjs.js`, copiadas de sus paquetes de npm.

@@ -2,24 +2,24 @@
 (function(){
 // prioridad y frases: generales, sin nombres. Van en el mismo orden que las grabadas de voces.js
 const FRASES={
-  salida:[3,['¡Se apagan las luces y arrancan!','¡Comienza la carrera!','¡Allá van todos!','¡Verde y a fondo!']],
-  lluvia:[3,['¡Arrancan bajo la lluvia!','¡Salida con la pista mojada, cuidado!','¡Llueve y ya están corriendo!','¡Carrera pasada por agua!']],
-  rebase:[1,['¡Qué rebase!','¡Gana una posición!','¡Se cuela por dentro!','¡Qué maniobra!']],
-  perdida:[1,['¡Pierde un lugar!','¡Le ganan la posición!','¡Ojo, que lo superan!','¡Toca responder!']],
-  lider:[2,['¡Toma la punta!','¡Tenemos nuevo líder!','¡Cambio de líder!','¡Se pone al frente!']],
-  choque:[2,['¡Qué golpe tan fuerte!','¡Uy, qué porrazo!','¡Choque en la pista!','¡Tremendo susto!']],
-  drs:[0,['¡Abre el ala!','¡A fondo en la recta!','¡Ala abierta!','¡Sale disparado!']],
-  rebufo:[0,['¡Se pega al rebufo!','¡Viene pegadísimo!','¡Cuidado, está al acecho!','¡Prepara el ataque!']],
-  rapida:[2,['¡Vuelta rápida!','¡Rompe el cronómetro!','¡Qué vuelta!','¡Nuevo mejor tiempo!']],
-  ultima:[3,['¡Última vuelta! ¡Todo o nada!','¡Queda una vuelta, todo se decide!','¡Empieza la vuelta final!','¡Ahora o nunca!']],
-  gana:[4,['¡Gana la carrera!','¡Victoria espectacular!','¡Bandera a cuadros, tenemos ganador!','¡Qué triunfo!']],
-  llega:[3,['¡Cruza la meta!','¡Termina la carrera!','¡Bandera a cuadros!','¡Buen cierre!']],
-  manda:[0,['¡Así marcha la punta!','¡El líder marca el ritmo!','¡Todos persiguen al líder!','¡Manda con autoridad!']],
-  pelea:[0,['¡Van pegados!','¡Qué duelo!','¡Aquí hay pelea!','¡Esto se calienta!']],
-  ventaja:[0,['¡El líder se escapa!','¡Abre hueco en la punta!','¡Buena ventaja al frente!','¡Corre con margen!']],
-  puesto:[0,['¡Atentos a la clasificación!','¡Todo puede pasar!','¡La carrera sigue abierta!','¡Sigue en la pelea!']],
-  faltan:[0,['¡Todavía quedan vueltas!','¡Aún hay mucha carrera!','¡Nada está escrito!','¡Sigue la acción!']],
-  remonta:[1,['¡Qué remontada!','¡Viene desde atrás!','¡Imparable!','¡Está escalando la tabla!']]
+  salida:[3,['¡Se apagan las luces y arrancan!','¡Comienza la carrera!','¡Allá van todos!','¡Verde y a fondo!','¡Y arranca la acción!','¡Semáforo en verde!']],
+  lluvia:[3,['¡Arrancan bajo la lluvia!','¡Salida con la pista mojada, cuidado!','¡Llueve y ya están corriendo!','¡Carrera pasada por agua!','¡Agua en la pista, a correr!','¡Salida muy resbalosa!']],
+  rebase:[1,['¡Qué rebase!','¡Gana una posición!','¡Se cuela por dentro!','¡Qué maniobra!','¡Lo pasa limpio!','¡Adelantamiento de lujo!']],
+  perdida:[1,['¡Pierde un lugar!','¡Le ganan la posición!','¡Ojo, que lo superan!','¡Toca responder!','¡Se le escapa el puesto!','¡Retrocede una posición!']],
+  lider:[2,['¡Toma la punta!','¡Tenemos nuevo líder!','¡Cambio de líder!','¡Se pone al frente!','¡Hay nuevo puntero!','¡Manda desde ahora!']],
+  choque:[2,['¡Qué golpe tan fuerte!','¡Uy, qué porrazo!','¡Choque en la pista!','¡Tremendo susto!','¡Fuerte impacto!','¡Se tocan los autos!']],
+  drs:[0,['¡Abre el ala!','¡A fondo en la recta!','¡Ala abierta!','¡Sale disparado!','¡Usa el ala trasera!','¡Gana velocidad!']],
+  rebufo:[0,['¡Se pega al rebufo!','¡Viene pegadísimo!','¡Cuidado, está al acecho!','¡Prepara el ataque!','¡Aprovecha la estela!','¡Lo tiene a tiro!']],
+  rapida:[2,['¡Vuelta rápida!','¡Rompe el cronómetro!','¡Qué vuelta!','¡Nuevo mejor tiempo!','¡Qué ritmo tan alto!','¡Marca la mejor vuelta!']],
+  ultima:[3,['¡Última vuelta! ¡Todo o nada!','¡Queda una vuelta, todo se decide!','¡Empieza la vuelta final!','¡Ahora o nunca!','¡Vuelta definitiva!','¡Solo queda esta vuelta!']],
+  gana:[4,['¡Gana la carrera!','¡Victoria espectacular!','¡Bandera a cuadros, tenemos ganador!','¡Qué triunfo!','¡Se lleva la victoria!','¡Primero en la meta!']],
+  llega:[3,['¡Cruza la meta!','¡Termina la carrera!','¡Bandera a cuadros!','¡Buen cierre!','¡Carrera completada!','¡Llega a la meta!']],
+  manda:[0,['¡Así marcha la punta!','¡El líder marca el ritmo!','¡Todos persiguen al líder!','¡Manda con autoridad!','¡Firme en la primera posición!','¡La punta tiene dueño!']],
+  pelea:[0,['¡Van pegados!','¡Qué duelo!','¡Aquí hay pelea!','¡Esto se calienta!','¡Lucha cerrada!','¡Nadie quiere ceder!']],
+  ventaja:[0,['¡El líder se escapa!','¡Abre hueco en la punta!','¡Buena ventaja al frente!','¡Corre con margen!','¡Se despega del grupo!','¡Toma distancia!']],
+  puesto:[0,['¡Atentos a la clasificación!','¡Todo puede pasar!','¡La carrera sigue abierta!','¡Sigue en la pelea!','¡Esto no está decidido!','¡Cada curva cuenta!']],
+  faltan:[0,['¡Todavía quedan vueltas!','¡Aún hay mucha carrera!','¡Nada está escrito!','¡Sigue la acción!','¡Hay tiempo para remontar!','¡Queda mucho por ver!']],
+  remonta:[1,['¡Qué remontada!','¡Viene desde atrás!','¡Imparable!','¡Está escalando la tabla!','¡Sube posiciones sin parar!','¡Gran recuperación!']]
 };
 const voz=$('vol_voz');voz.parentNode.firstChild.textContent='Comentarista (0 = apagado) ';
 let hasta=0,actual=0,reloj=0;const ultima={};

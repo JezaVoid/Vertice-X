@@ -54,5 +54,5 @@ function retoDelDia(fecha){
 // INTERRUPTOR: true = todo disponible sin comprar. En false vuelven los candados; los puntos y compras no se tocan.
 const TODO_DESBLOQUEADO=true;
 if(TODO_DESBLOQUEADO)for(const c of CELEBRA)c[1]=1;
-globalThis.TIENDA={todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,PRECIOS,REGLAS,articulo,premio,filtra};
+globalThis.TIENDA={todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra};
 })();

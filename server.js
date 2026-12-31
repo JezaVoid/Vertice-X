@@ -9,6 +9,7 @@ const{WebSocketServer}=require('ws');
 const{atiende}=require('./lib/cuentas.js');
 require('./cliente/recorta.js');
 const{almacenRemoto}=require('./lib/almacen.js');
+const reportes=require('./lib/reportes.js');
 
 const modo=process.argv.includes('--en-linea')?'enlinea':process.argv.includes('--funnel')?'funnel':process.argv.includes('--serve')?'serve':'red';
 // el alojamiento (Render, Railway, Fly...) dice en qué puerto escuchar y pone el certificado
@@ -66,23 +67,31 @@ const sinCaer=hacer=>(...a)=>{try{hacer(...a)}catch(e){console.error('Mensaje de
 async function limpia(que,hacer){
   for(let i=0;i<3;i++)try{return await hacer()}catch(e){if(i===2)console.error(`No se pudo limpiar ${que} de una cuenta borrada:`,e.message);else await new Promise(r=>setTimeout(r,500*(i+1)))}
 }
-let ventana=0;const pedidos=new Map();
+let ventana=0,horaAltas=0;const pedidos=new Map(),altas=new Map();
 function api(q,r){
   const responde=(estado,cuerpo)=>{r.writeHead(estado,{'Content-Type':'application/json'});r.end(JSON.stringify(cuerpo))};
   const minuto=Math.floor(Date.now()/60000);if(minuto!==ventana){ventana=minuto;pedidos.clear()}
   const ip=ipDe(q),n=(pedidos.get(ip)||0)+1;pedidos.set(ip,n);
   if(n>120)return responde(429,{error:'Demasiadas peticiones. Espera un minuto'});
+  // cuentas nuevas: 4 por hora por conexión; las que fallan no cuentan
+  const tope={'/api/registro':4,'/api/reporte':5,'/api/reportes':10}[q.url];
+  if(tope){
+    const hora=Math.floor(Date.now()/3600000);if(hora!==horaAltas){horaAltas=hora;altas.clear()}
+    const k=q.url+' '+ip,a=(altas.get(k)||0)+1;altas.set(k,a);
+    if(a>tope)return responde(429,{error:q.url==='/api/registro'?'Demasiadas cuentas nuevas. Espera una hora':'Demasiados intentos. Espera una hora'});
+  }
   let texto='';
   q.on('data',t=>{texto+=t;if(texto.length>4000)q.destroy()});
   q.on('end',async()=>{
     let d=null;try{d=JSON.parse(texto)}catch{}
-    try{const x=await atiende(almacen,q.url.slice(5),d);if(x.cuerpo.borrada&&rangos){await limpia('el rango',()=>rangos.borra(d.alias.trim()));await limpia('los amigos',()=>amigos.borra(d.alias.trim()))}responde(x.estado,x.cuerpo)}catch(e){console.error(e.message);responde(500,{error:'No se pudo guardar'})}
+    try{const x=/^\/api\/reportes?$/.test(q.url)?await reportes.atiende(almacen,q.url.slice(5),d,process.env.CLAVE_REPORTES):await atiende(almacen,q.url.slice(5),d,Date.now(),ip);if(q.url==='/api/registro'&&x.estado!==200){const k=q.url+' '+ip;altas.set(k,(altas.get(k)||1)-1)}if(x.cuerpo.borrada&&rangos){await limpia('el rango',()=>rangos.borra(d.alias.trim()));await limpia('los amigos',()=>amigos.borra(d.alias.trim()))}responde(x.estado,x.cuerpo)}catch(e){console.error(e.message);responde(500,{error:'No se pudo guardar'})}
   });
 }
 const hechos=new Map(); // ruta -> última versión ya comprimida
 function pagina(q,r){
   const ruta=q.url.split('?')[0];
   if(q.method==='POST'&&/^\/api\/[a-z]+$/.test(ruta))return api(q,r);
+  if(ruta==='/reportes'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return r.end(reportes.PAGINA)}
   // solo se entregan la página y los archivos del juego
   const js=/^\/(sim|cliente)\/[a-z-]+\.js$/.test(ruta);
   if(ruta!=='/'&&ruta!=='/index.html'&&!js){r.writeHead(404);return r.end()}

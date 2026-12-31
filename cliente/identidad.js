@@ -190,3 +190,10 @@ const entrada=document.querySelector('#mEntrada form');if(entrada)entrada.insert
 const caja=$('mEntrada');if(caja)new MutationObserver(()=>{const f=caja.querySelector('form');if(f&&!f.querySelector('.vx'))f.insertAdjacentHTML('afterbegin',LOGO())}).observe(caja,{childList:true});
 const carga=$('carga');if(carga)carga.remove();
 })();
+// lectura desde el sillón, tutorial legible y velocímetro que no tapa la sanción en pantallas bajas
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+#menu .pant small,#menu .pant .op small{font-size:max(15px,1.9vh)}
+@media (min-width:1700px) and (min-height:950px){#menu .pant:not(#p-rapida){zoom:1.2}}
+.enTuto:not(:empty){background:#15181ce6;border-radius:10px;padding:.35em .7em}
+.ha .av.san{font-size:clamp(12px,1.8vh,18px);padding:.1em .45em}
+@media (max-height:520px){.vista .pv{width:84px}.vista .ph .av.san{white-space:nowrap;font-size:11px}}`}));

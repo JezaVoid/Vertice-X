@@ -384,6 +384,33 @@ console.log('reglas');
   comprueba(iguales,'correr no modifica los datos guardados de ninguna pista');
 }
 
+// reto con boleto, bloqueo por conexión y tope total
+await (async()=>{
+  const{atiende}=require('./lib/cuentas.js'),datos={};
+  const alm={leer:async k=>datos[k]?{valor:structuredClone(datos[k].v),marca:datos[k].m}:null,borrar:async k=>{delete datos[k]},
+    escribir:async(k,v,m)=>{if((datos[k]?datos[k].m:null)!==m)return false;datos[k]={v:structuredClone(v),m:(m||0)+1};return true}};
+  const h=Date.now(),fecha=new Date(h).toISOString().slice(0,10),pide=(a,d,t=h,o)=>atiende(alm,a,{fecha,alias:'Ana',...d},t,o);
+  comprueba((await pide('diario',{t:200})).estado===400,'reto: sin boleto no entra');
+  const{boleto}=(await pide('salida',{})).cuerpo;
+  comprueba((await pide('diario',{t:200,boleto},h+10000)).estado===400,'reto: antes de tiempo no entra');
+  comprueba((await pide('diario',{t:200,boleto:boleto+'0'},h+500000)).estado===400,'reto: boleto alterado no entra');
+  comprueba((await pide('diario',{t:200,boleto},h+500000)).estado===200,'reto: con boleto y tiempo suficiente sí');
+  await pide('registro',{pin:'123456'});
+  for(let i=0;i<5;i++)await pide('entrar',{pin:'000000'},h,'malo');
+  comprueba((await pide('entrar',{pin:'123456'},h,'malo')).estado===429,'bloqueo: la conexión que falla queda fuera');
+  comprueba((await pide('entrar',{pin:'123456'},h,'dueño')).estado===200,'bloqueo: el dueño entra desde otra conexión');
+  for(let i=0;i<30;i++)await pide('entrar',{pin:'000000'},h,'ip'+(i%8));
+  comprueba((await pide('entrar',{pin:'123456'},h,'dueño')).estado===429,'bloqueo: con 30 fallos repartidos se cierra la cuenta');
+})();
+await (async()=>{ // reportes de fallos
+  const R=require('./lib/reportes.js'),m=new Map(),al={leer:async k=>m.get(k)||null,escribir:async(k,v)=>{m.set(k,{valor:v,marca:1});return true}};
+  const malo=await R.atiende(al,'reporte',{tipo:99});
+  const bien=await R.atiende(al,'reporte',{tipo:1,mapa:'<img onerror=x>',fps:'30'});
+  const sin=await R.atiende(al,'reportes',{clave:'otra-clave'},'clave-buena-1');
+  const lee=await R.atiende(al,'reportes',{clave:'clave-buena-1'},'clave-buena-1');
+  console.assert(malo.estado===400&&bien.estado===200&&sin.estado===401&&lee.cuerpo.lista.length===1&&!lee.cuerpo.lista[0].mapa.includes('<'),'reportes');
+  console.log(malo.estado===400&&bien.estado===200&&sin.estado===401&&lee.cuerpo.lista.length===1?'  bien  reportes: se guardan limpios y solo se leen con la clave':'  FALLA reportes');
+})();
 console.log(fallos?`${fallos} pruebas fallaron`:'todas las pruebas pasaron');process.exitCode=fallos?1:0;
 })().catch(e=>{console.error(e);process.exit(1)});
 
@@ -403,6 +430,10 @@ console.log(fallos?`${fallos} pruebas fallaron`:'todas las pruebas pasaron');pro
    console.log('ok '+g+': '+Object.entries(tabla).map(([k,p])=>k+' '+((cuenta[g][k]||0)*100/N).toFixed(1)+'% (pedido '+p+')').join(', '))}}
 
 // nivel de Gráficos recomendado: se prueba la función tal como está en el cliente
+{const s=require('fs').readFileSync(__dirname+'/cliente/rendimiento.js','utf8'),i=s.indexOf('function pasoResolucion'),p=eval('('+s.slice(i,s.indexOf('\n}',i)+2)+')');
+const corre=(f,det,escala,seg,normal=1)=>{const e={lento:0,bien:0};for(let t=0;t<seg;t++){const x=p(e,f,det,escala,normal);if(x!==null)escala=x}return escala};
+const ok=corre(60,1,1,60)===1&&corre(30,1,1,60)===1&&corre(30,.7,1,4)===1&&corre(30,.7,1,60)===.8&&corre(60,1,.8,60)===1&&corre(50,.7,.9,60)===.9&&corre(30,.7,1,60,.5)===.4;
+if(!ok){console.error('pasoResolucion falla');process.exit(1)}console.log('  bien  resolución automática: baja al ir lento, se recupera y no toca las computadoras rápidas')}
 {const s=require('fs').readFileSync(__dirname+'/cliente/rendimiento.js','utf8'),i=s.indexOf('function recomiendaGraf'),r=eval('('+s.slice(i,s.indexOf('\n}',i)+2)+')');
 const casos=[[r('SwiftShader',8,8),0],[r('NVIDIA GeForce RTX 3060',12,8),2],[r('Intel(R) UHD Graphics 620',8,8),1],[r('Intel(R) Arc A750',12,8),2],[r('NVIDIA',2,8),0],
   [r('',8,8,30,1),0],[r('',8,8,30,0),0],[r('',8,8,50,1),1],[r('',8,8,60,1),2]];

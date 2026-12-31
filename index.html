@@ -68,7 +68,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffc400;outline-offs
 .n3 .vista:nth-child(odd) .pa,.n4 .vista:nth-child(odd) .pa{left:12px;right:auto;text-align:left}
 /* con 3 o 4 pantallas el mapa va justo al centro, donde se juntan */
 #map.n3{left:62%;top:75%;right:auto;transform:translate(-50%,-50%);width:140px;height:140px}
-#map.n4{left:50%;top:44px;right:auto;transform:translateX(-50%);width:110px;height:110px}
+#map.n4{left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:145px;height:145px}
 /* con 2, un mapa por jugador en la esquina de arriba a la derecha de su pantalla */
 #map2{position:fixed;right:12px;top:calc(50% + 12px);z-index:1;display:none}
 #map.n2,html body #map2{width:140px;height:140px}
@@ -103,6 +103,6 @@ body.repitiendo #map2{display:none!important}
 <details style="overflow:auto;min-height:0"><summary>Ajustes</summary><label>Acelerador <select id="man"><option value="1">Manual</option><option value="0">Automático</option></select></label><br><label><input type="checkbox" id="rev"> Voltear pantalla</label></details>
 <button id="r">Volver a la pista (+3 s)</button></div>
 <div id="a" class="pedal"><div class="forma"><div class="cara"><i></i></div></div><div class="letras"><span>ACELERADOR</span><b>0%</b><em>▲ más rápido</em></div></div></div>
-<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="cliente/three.js"></script><script src="cliente/qrcode.js"></script><script src="cliente/peerjs.js"></script>
 <script src="sim/circuitos.js"></script><script src="sim/pistas.js"></script><script src="sim/fisica.js"></script><script src="sim/ia.js"></script><script src="sim/reglas.js"></script><script src="cliente/recorta.js"></script><script src="cliente/control.js"></script>
 </body></html>

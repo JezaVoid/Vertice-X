@@ -107,7 +107,7 @@ if(celulares!==null&&!pista){const desde=Date.now(),espera=setInterval(()=>{
   const hay=J.slice(0,nJug).filter((p,i)=>conectado(i)).length;
   if(Date.now()-desde<1500||hay<+celulares&&Date.now()-desde<12000)return;
   clearInterval(espera);boton.onclick()},300)}
-window.textoPractica=p=>practica?'<strong style="font-size:30px">Tutorial</strong>Paso '+Math.min(PASOS.length-1,((avance[p?p.i:0]||{}).n||0)+1)+' de '+(PASOS.length-1)+'<br>Para salir usa Pausa':'';
+window.textoPractica=p=>practica?'<div style="background:#15181ce6;border-radius:10px;padding:10px 14px;color:#fff"><strong style="font-size:30px">Tutorial</strong>Paso '+Math.min(PASOS.length-1,((avance[p?p.i:0]||{}).n||0)+1)+' de '+(PASOS.length-1)+'<br>Para salir usa Pausa</div>':'';
 window.recordDe=a=>(lee(claveRecord(a))||{}).t;
 // devuelve true cuando el jugador logra el paso en que está
 function logra(e,a,c,dt){

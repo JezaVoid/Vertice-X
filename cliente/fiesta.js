@@ -226,13 +226,14 @@ let tabla=[];
 S3.sinImpulso=!!reto; // el reto del día compara tiempos: sin impulso para nadie
 const local=()=>lee(localStorage,'dia_'+hoy())||[];
 function junta(a,b){const m=new Map();for(const x of[...a,...b]){const k=x.alias.toLowerCase();if(!m.has(k)||x.t<m.get(k).t)m.set(k,x)}return[...m.values()].sort((x,y)=>x.t-y.t).slice(0,10)}
-async function servidor(accion,datos){try{const r=await fetch('api/'+accion,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(datos)});const c=await r.json();return r.ok?c.lista:null}catch(e){return null}}
+async function servidor(accion,datos){try{const r=await fetch('api/'+accion,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(datos)});const c=await r.json();return r.ok?c.lista||c.boleto:null}catch(e){return null}}
 let enLinea=false;
+const boleto=reto?servidor('salida',{fecha:hoy()}):null; // la hora de salida la pone el servidor
 async function refresca(){const l=await servidor('tabla',{alias:'--',fecha:hoy()});enLinea=!!l;tabla=junta(local(),l||[]);pintaReto()}
 async function anota(t){
   const alias=quien(0)==='Tú'?'Teclado':quien(0);
   pon(localStorage,'dia_'+hoy(),junta(local(),[{alias,t}]));tabla=junta(tabla,[{alias,t}]);
-  const l=await servidor('diario',{alias,fecha:hoy(),t});if(l)tabla=junta(local(),l);
+  const l=await servidor('diario',{alias,fecha:hoy(),t,boleto:await boleto});if(l)tabla=junta(local(),l);
   J[0].msg=t<=META[1]?'¡Reto superado! '+fmt(t):'Vuelta del reto: '+fmt(t);J[0].msgT=3;
 }
 const textoReto=()=>{const mio=local().find(x=>x.alias===(quien(0)==='Tú'?'Teclado':quien(0)));return'Reto de hoy: vence '+fmt(META[1])+(mio?'. Tu mejor: '+fmt(mio.t)+(mio.t<=META[1]?' ✓':''):'')};

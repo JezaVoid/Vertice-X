@@ -63,10 +63,27 @@ function junto(k,lado,dist){
   g.position.copy(p).setY(altura(p.x,p.z,i));g.rotation.y=Math.atan2(d.x,d.z);S.add(g);return g;
 }
 const rojo=liso('#D50F1F'),blanco=liso('#ffffff');
-[-26,-18,-10,-2,6].forEach((k,n)=>{for(const l of[-1,1]){const g=junto(k,l,13.4);caja(.14,5,.14,poste,0,2.5,0,g);const f=tela(1.9,1.1,n%2?blanco:rojo,g,0,4.4);f.rotation.y=Math.PI/2}});
+// las 10 banderas salen en 3 dibujos en vez de 20: postes juntos y una tela repetida por color
+const puestos=[-26,-18,-10,-2,6].flatMap((k,n)=>[-1,1].map(l=>{const g=junto(k,l,13.4);S.remove(g);g.updateMatrixWorld();return{g,n}}));
+function repetidas(geo,m,lista,y,giro){
+  const o=new THREE.InstancedMesh(geo,m,lista.length),d=new THREE.Object3D();d.position.y=y;d.rotation.y=giro;d.updateMatrix();
+  lista.forEach(({g},i)=>o.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(g.matrixWorld,d.matrix)));// la esfera que las abarca a todas, para que no se dibujen cuando quedan fuera de la vista
+  const centros=lista.map(({g})=>g.position),c=centros.reduce((t,p)=>t.add(p),new THREE.Vector3()).divideScalar(centros.length);
+  geo.boundingSphere=new THREE.Sphere(c,Math.max(...centros.map(p=>p.distanceTo(c)))+8);S.add(o);
+}
+repetidas(new THREE.BoxGeometry(.14,5,.14),poste,puestos,2.5,0);
+[rojo,blanco].forEach((m,par)=>{const g=new THREE.PlaneGeometry(1.9,1.1,6,1);g.translate(.95,0,0);repetidas(g,m,puestos.filter(p=>p.n%2===par),4.4,Math.PI/2);
+  banderas.push({g,base:g.attributes.position.array.slice(),w:1.9,fase:par*1.7})});
 const juez=junto(3,1,13);
-caja(1.6,1.4,1.6,liso('#2b2f36'),0,.7,0,juez);caja(.22,.8,.25,liso('#20232a'),-.17,1.8,0,juez);caja(.22,.8,.25,liso('#20232a'),.17,1.8,0,juez);
-caja(.7,.8,.4,rojo,0,2.6,0,juez);caja(.42,.42,.42,liso('#e0a878'),0,3.25,0,juez);caja(.48,.16,.48,blanco,0,3.52,0,juez);
+{ // el cuerpo no se mueve: sus 6 cajas van en una sola pieza, con el color en cada vértice
+  const pos=[],col=[];
+  for(const[w,h,d,c,x,y]of[[1.6,1.4,1.6,'#2b2f36',0,.7],[.22,.8,.25,'#20232a',-.17,1.8],[.22,.8,.25,'#20232a',.17,1.8],[.7,.8,.4,'#D50F1F',0,2.6],[.42,.42,.42,'#e0a878',0,3.25],[.48,.16,.48,'#ffffff',0,3.52]]){
+    const g=new THREE.BoxGeometry(w,h,d).toNonIndexed(),k=new THREE.Color(c);g.translate(x,y,0);pos.push(...g.attributes.position.array);
+    for(let i=0;i<g.attributes.position.count;i++)col.push(k.r,k.g,k.b);g.dispose();
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  juez.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
+}
 const brazo=new THREE.Group();brazo.position.set(0,2.9,.25);juez.add(brazo);
 caja(.18,1.1,.18,rojo,0,.45,0,brazo);caja(.07,1,.07,poste,0,1.4,0,brazo);
 const verde=liso('#22c55e'),paño=tela(1.5,1,verde,brazo,0,1.55);paño.rotation.y=Math.PI/2;

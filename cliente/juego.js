@@ -273,7 +273,7 @@ function dibuja(p,dt,orden,[x,y,w,h]){
   if(p.msgT>0)p.msgT-=dt;
   const hud=nJug===1?$('hud'):p.hud,av=nJug===1?$('aviso'):p.aviso,vl=nJug===1?$('vel'):p.vel,ya=performance.now();
   const salida=avisaSalida(p)&&!(p.msgT>0);
-  av.classList.toggle('noacel',salida);
+  av.classList.toggle('noacel',salida);av.classList.toggle('enTuto',!!(window.textoPractica&&textoPractica(p)));
   pon(av,salida?'No aceleres todavía':texto);
   // el panel se refresca 10 veces por segundo
   if(fase!==p.faseHud||!hud.dataset.h||ya-(p.tHud||0)>=100){p.tHud=ya;p.faseHud=fase;pon(hud,marcador(p,orden));velocimetro(vl,p);if(nJug>1)hud.style.borderColor=COLORES[p.i]}

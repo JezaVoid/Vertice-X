@@ -257,6 +257,15 @@ window.dibuja=(p,dt,orden,rect)=>{
 };
 // ----- nivel de Gráficos recomendado (solo se sugiere; no cambia lo que la persona eligió) -----
 // 0 Bajos, 1 Medios, 2 Altos. Primero por el equipo; después de correr mandan los FPS reales.
+// Automática: si va lento baja hasta el 80% de la resolución normal de la pantalla, y al ir bien la recupera
+// (tarda más en subir que en bajar, para que no ande cambiando). Devuelve la escala nueva o null
+function pasoResolucion(e,f,detalle,escala,normal){
+  const piso=.8*normal;
+  e.lento=f<45&&detalle<=.71?e.lento+1:0;e.bien=f>57&&escala<1?e.bien+1:0;
+  if(e.lento>=5&&escala>piso){e.lento=3;return Math.max(piso,Math.round((escala-.05)*100)/100)}
+  if(e.bien>=10){e.bien=0;return Math.min(1,Math.round((escala+.05)*100)/100)}
+  return null;
+}
 function recomiendaGraf(gpu,nucleos,memoria,fps,q){
   const base=/swiftshader|llvmpipe|basic render/i.test(gpu)||nucleos<=2||memoria<=2?0:/intel(?!.*\barc\b)|mali|adreno|powervr/i.test(gpu)||nucleos<=4||memoria<=4?1:2;
   return!fps?base:fps<45?Math.max(0,q-1):fps>=57?Math.max(base,q):q;
@@ -267,7 +276,7 @@ try{const gl=R.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');
 function marcaGraf(q){for(const o of $('graf').options){o.dataset.n=o.dataset.n||o.textContent;o.textContent=o.dataset.n+(+o.value===q?' (recomendado para tu equipo)':'')}}
 // shortcut: se guarda solo la última carrera (con 1 a 4 pantallas), guardar una por número de jugadores si la sugerencia salta mucho
 try{const v=localStorage.getItem('recGraf');marcaGraf(v===null?equipo:+v)}catch(e){marcaGraf(equipo)}
-let antes=0,n=0,suma=0,enCarrera=[],enMenu=[],muyLento=0,probado=false,faseAntes=fase;
+let antes=0,n=0,suma=0,enCarrera=[],enMenu=[],muyLento=0,ritmo={lento:0,bien:0},probado=false,faseAntes=fase;
 function mide(t){
   requestAnimationFrame(mide);
   const d=t-antes;antes=t;if(d<=0||d>500||document.hidden)return;
@@ -288,18 +297,19 @@ function mide(t){
   const f=Math.round(1000*n/suma);n=suma=0;
   const ms=window.pingLinea&&window.pingLinea();
   cont.textContent=f+' FPS'+(ms!==null&&ms!==undefined?' · ping '+ms+' ms':'')+(window.rutaControl?' · control: '+window.rutaControl:'')+(nivel?' · ahorro '+nivel:'');
-  if(fase==='carrera')enCarrera.push(f);
+  if(fase==='carrera')enCarrera.push(window.fpsCarrera=f);
   if(!auto.checked)return;
   // prueba corta al abrir el juego, antes de la primera carrera
   if(!probado&&fase==='menu'){enMenu.push(f);if(enMenu.length===4){probado=true;const m=(enMenu[1]+enMenu[2]+enMenu[3])/3;if(m<35){marcaGraf(0);nivel=m<22?2:1;aplica();avisa('Gráficos ajustados a esta computadora')}}return}
-  if(fase!=='carrera'){muyLento=0;return}
+  if(fase!=='carrera'){muyLento=ritmo.lento=ritmo.bien=0;return}
   probado=true;
   detalle=Math.max(.7,Math.min(1,detalle+(f<45?-.02:f>57?.01:0)));
-  // la resolución es lo último que baja, poco a poco. En Automática nunca por debajo de la
-  // normal de la pantalla; en Rendimiento, solo en caso extremo
-  const modo=modoNitidez(),base=resolucion(+$('graf').value||0),piso=modo==='rend'?.65:Math.min(1,base)/base;
-  muyLento=(modo==='rend'?f<22:f<45&&detalle<=.71)&&modo!=='alta'?muyLento+1:0;
-  if(muyLento>=5&&escala>piso){pendiente=Math.max(piso,Math.round((escala-.05)*100)/100);muyLento=3}
+  // la resolución es lo último que cambia, poco a poco
+  const modo=modoNitidez(),base=resolucion(+$('graf').value||0);
+  if(modo==='auto'){const x=pasoResolucion(ritmo,f,detalle,escala,Math.min(1,base)/base);if(x!==null)pendiente=x;return}
+  // en Rendimiento, solo en caso extremo
+  muyLento=modo==='rend'&&f<22?muyLento+1:0;
+  if(muyLento>=5&&escala>.65){pendiente=Math.max(.65,Math.round((escala-.05)*100)/100);muyLento=3}
 }
 requestAnimationFrame(mide);
 
