@@ -173,7 +173,7 @@ if(ctl){
   window.centrarVolante=ms=>{despierta();setTimeout(()=>{fija(raw);listo()},ms)};
   for(const k of ['r']){const b=$(k);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);inp[k]=1;b.style.filter='brightness(1.5)'};b.onpointerup=b.onpointercancel=()=>{inp[k]=0;b.style.filter=''}}
   if(ws)ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.ocupado){$('goTxt').textContent='Otro celular ya controla el juego';return}if(d.hud)return tablero(d.hud);if(d.vib&&navigator.vibrate)navigator.vibrate(d.vib);if(d.estado&&window.pantallaSala)pantallaSala(d)};
-  for(const f of ['catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','piloto-hd','tienda','cuenta','mando','identidad']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}
+  for(const f of ['catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','piloto-hd','escuderias','rostro','tienda','cuenta','mando','identidad']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}
   // aviso de conexión, visible en los menús y en la carrera
   if(sala){
     const aviso=document.createElement('div');aviso.id='conex';
@@ -216,4 +216,4 @@ if(ctl){
   },33);
 }else
   // la computadora carga el resto del juego, en este orden
-  for(const f of ['mundo','catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','ambiente','autos','menus','escenario','decoracion','sonido','multi','piloto-hd','vistas','circuitos-menu','tierras','globo','juego','cielo','clima','interfaz','anfitrion','inicio','personalizar','rendimiento','sombras-pintadas','identidad','bienvenida','conexion','progreso','tienda','fiesta','podio','final','premios','calibra','efectos','portal','sonido-extra','voces','comentarista','amigos','enlinea']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}
+  for(const f of ['mundo','catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','ambiente','autos','menus','escenario','decoracion','sonido','multi','piloto-hd','escuderias','rostro','vistas','circuitos-menu','tierras','globo','juego','cielo','clima','interfaz','anfitrion','inicio','personalizar','rendimiento','sombras-pintadas','identidad','bienvenida','conexion','progreso','tienda','fiesta','podio','final','premios','calibra','efectos','portal','sonido-extra','voces','comentarista','amigos','enlinea']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}

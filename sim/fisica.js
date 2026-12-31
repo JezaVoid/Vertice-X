@@ -28,7 +28,7 @@ function mover(S,a,c,dt){
   const{pts,N,paso,dir,vc,ref}=S;
   let cerca=1e9;{const de=a.i;for(let k=-30;k<=30;k++){const j=(de+k+N)%N,d=pts[j].distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}}}
   if(cerca>900)pts.forEach((p,j)=>{const d=p.distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}});
-  const dist=Math.sqrt(cerca),fuera=dist>9.5,piano=dist>7.4&&!fuera;
+  const dist=Math.sqrt(cerca),fuera=dist>10.94,piano=dist>8.84&&!fuera;
   const zona=(S.zonas||(S.zonas=pts.map((p,i)=>dir(i).angleTo(dir((i+25)%N))<.12)))[a.i];if(!zona||c.f>.1||S.sinDRS)a.recta=false;
   if(a.drsE>0){a.drsE-=dt;a.recta=false}
   if(a.recta){a.drsT=(a.drsT||0)+dt;if(a.drsT>=DRS.dura)a.recta=false}

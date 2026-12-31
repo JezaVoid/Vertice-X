@@ -64,7 +64,7 @@
   const giraOpc=(lista,n,s)=>(n+s+lista.length)%lista.length;
   // qué artículo de la tienda corresponde a cada opción
   const articuloDe=(lista,k)=>{const r=TIENDA.REGLAS.find(x=>x[0]===lista&&x[1]===k);return r?()=>TIENDA.articulo(r[2],inp[lista][k],r[3]):null};
-  const dePiloto=k=>({articulo:articuloDe('pil',k),t:OPC_PILOTO[k][0],v:()=>OPC_PILOTO[k][1][inp.pil[k]],mover:s=>inp.pil=mueveOpcion(inp.pil.slice(),k,s)});
+  const dePiloto=k=>({articulo:articuloDe('pil',k),oculta:k!==FILA_ESCUDERIA&&(()=>bloqueada(inp.pil,k)),get t(){return etiquetaPiloto(inp.pil,k)},v:()=>OPC_PILOTO[k][1][inp.pil[k]],mover:s=>inp.pil=mueveOpcion(inp.pil.slice(),k,s)});
   // deshacer y los 3 conjuntos guardados de este jugador
   const pasado=[];let hueco=0;
   const extras=claves=>[dado(()=>inp.pil=azarEn(inp.pil.slice(),claves)),
@@ -82,7 +82,7 @@
   const ponSonido=(k,v)=>{const s=sonidoAhora().slice();s[k]=Math.max(0,Math.min(10,v));s[4]=(s[4]+1)%1000;inp.sn=s};
   const volumen=(t,k)=>({t,libre:1,v:()=>sonidoAhora()[k]*10+'%',mover:d=>ponSonido(k,sonidoAhora()[k]+d)});
   // cada sección lleva su título encima de la primera fila
-  const seccion=(sec,filas,extra)=>filas.map((f,i)=>({...f,...extra,...(i?{}:{sec})}));
+  const seccion=(sec,filas,extra)=>filas.map((f,i)=>Object.assign(Object.defineProperties({},Object.getOwnPropertyDescriptors(f)),extra,i?{}:{sec})); // sin copiar el valor de los getters (nombre según el género)
   const clavesPiloto=Object.values(TABS_PILOTO).flatMap(([,c])=>c);
   const PESTANAS={
     sonido:[volumen('Volumen general',0),volumen('Motor',1),volumen('Efectos',2),volumen('Comentarista',3),

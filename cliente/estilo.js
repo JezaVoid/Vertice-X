@@ -143,14 +143,15 @@ construirCasco=function(p){
 // El corredor en los autos descubiertos: su piel, peinado, pelo, traje, guantes y casco abierto.
 // El origen es el centro de la cabeza; las piezas se funden en una sola malla.
 function construirBusto(p,sinCuerpo){
-  const g=new THREE.Group(),traje=PINTURAS[p[1]],casco=PINTURAS[p[3]],piel=PIELES[p[6]||0],pelo=CABELLOS[p[8]||0],peinado=p[7]||0,
-    guante=p[13]?PINTURAS[p[13]-1]:'#22242a',B=(w,h,d,c,x,y,z)=>pieza3(g,new THREE.BoxGeometry(w,h,d),c,x,y,z);
+  const eq=window.uniforme&&uniforme(p),g=new THREE.Group(),traje=eq?eq.a:PINTURAS[p[1]],casco=eq?eq.a:PINTURAS[p[3]],piel=PIELES[p[6]||0],pelo=CABELLOS[p[8]||0],peinado=[0,1,2,3,4,5,6,7,4,0,0,5,1,1,6,1][p[7]||0], // en carrera, los nuevos usan la forma más parecida
+   
+    guante=eq?eq.g:p[13]?PINTURAS[p[13]-1]:'#22242a',B=(w,h,d,c,x,y,z)=>pieza3(g,new THREE.BoxGeometry(w,h,d),c,x,y,z);
   pieza3(g,new THREE.CylinderGeometry(.23,.2,.36,10),piel); // cabeza
   for(const s of [-1,1]){B(.065,.085,.03,'#ffffff',s*.085,.01,.218);B(.035,.055,.03,'#17191f',s*.08,.005,.232);B(.09,.022,.03,pelo,s*.085,.078,.222)}
   B(.1,.028,.03,'#8a3b35',0,-.1,.208);
   // casco abierto: deja la cara a la vista
   pieza3(g,new THREE.SphereGeometry(.265,12,5,0,Math.PI*2,0,Math.PI*.42),casco,0,.05,-.01);
-  B(.07,.02,.44,PINTURAS[p[11]?p[11]-1:5],0,.315,-.01);
+  B(.07,.02,.44,eq?eq.b:PINTURAS[p[11]?p[11]-1:5],0,.315,-.01);
   for(const s of [-1,1])B(.06,.2,.16,casco,s*.235,0,-.03);
   if(peinado!==4){ // 4 = rapado
     B(.4,.2,.08,pelo,0,.02,-.205);B(.3,.045,.04,pelo,0,.135,.225);
@@ -163,7 +164,7 @@ function construirBusto(p,sinCuerpo){
   }
   // tronco, hombros y brazos hacia el volante (kart y monoplazas ya los traen)
   if(sinCuerpo)return g;
-  B(.56,.27,.28,traje,0,-.33,-.03);B(.1,.28,.02,PINTURAS[p[9]?p[9]-1:5],0,-.33,.115);
+  B(.56,.27,.28,traje,0,-.33,-.03);B(.1,.28,.02,eq?eq.b:PINTURAS[p[9]?p[9]-1:5],0,-.33,.115);
   for(const s of [-1,1]){B(.14,.14,.2,traje,s*.33,-.26,-.02);B(.11,.11,.34,traje,s*.34,-.36,.18).rotation.x=.25;B(.1,.1,.11,guante,s*.3,-.4,.38)}
   return g;
 }

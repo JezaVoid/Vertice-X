@@ -80,21 +80,21 @@ const curvaLenta=k=>vc[k]<62,fuera=k=>off[k]>0?-1:1;
 // ---- suelo, asfalto, huella de goma, líneas, pianos y grava ----
 suelo.material=pintado(lienzo(256,256,(k,w,h)=>{grano(TEMA.pasto[0],[TEMA.pasto[1],'#86b85a44','#2f5a2544'],2600)(k,w,h);k.fillStyle='#00000024';k.fillRect(0,0,w,h/2);k.fillStyle='#ffffff14';k.fillRect(0,h/2,w,h/2);(TEMA.especie==='sahuaro'?arena:pastoVivo)(k,w,h)},350,350),TEMA.pasto[0]);
 for(const m of suelo.children)m.material=suelo.material; // los bloques del suelo usan la misma textura
-const asfaltoM=pintado(lienzo(512,512,(k,w,h)=>{grano('#454951',['#41454d','#4b4f57','#50545b','#3f424a'],14000)(k,w,h);asfalto(k,w,h)},1,1),'#43474f');franja(-8,8,0,0,asfaltoM,9,0,1,'plano');
-const blanco=pintado(lienzo(64,64,(k,w,h)=>{k.fillStyle='#eef0f2';k.fillRect(0,0,w,h);gastado(k,w,h,45)}),'#eef0f2');franja(7.45,7.95,.022,.022,blanco,10,0,1,'plano');franja(-7.95,-7.45,.022,.022,blanco,10,0,1,'plano');
+const asfaltoM=pintado(lienzo(512,512,(k,w,h)=>{grano('#454951',['#41454d','#4b4f57','#50545b','#3f424a'],14000)(k,w,h);asfalto(k,w,h)},1,1),'#43474f');franja(-9.44,9.44,0,0,asfaltoM,9,0,1,'plano');
+const blanco=pintado(lienzo(64,64,(k,w,h)=>{k.fillStyle='#eef0f2';k.fillRect(0,0,w,h);gastado(k,w,h,45)}),'#eef0f2');franja(8.89,9.39,.022,.022,blanco,10,0,1,'plano');franja(-9.39,-8.89,.022,.022,blanco,10,0,1,'plano');
 // pianos con los colores del país (sin bandera: rojo y blanco)
 const colPiano=(TEMA.bandera||[]).filter(c=>!['#ffffff','#f4f5f0'].includes(c));
 const [piano1,piano2]=[colPiano[0]||'#d92b23',colPiano[1]||colPiano[0]||'#d92b23'];
 const rayas=pintado(lienzo(128,16,(k,w,h)=>{[piano1,'#f4f4f4',piano2,'#f4f4f4'].forEach((c,i)=>{k.fillStyle=c;k.fillRect(i*w/4,0,w/4,h)});gastado(k,w,h,40)}),piano1);
 const enCurva=k=>curvaLenta(k)||curvaLenta((k+6)%N)||curvaLenta((k+N-6)%N);
 for(const s of [-1,1]){
-  franja(s*8,s*8.7,.03,.1,rayas,8,enCurva);franja(s*8.7,s*9.4,.1,.02,rayas,8,enCurva);
-  franja(s*9.4,s*12.8,.004,.004,pintado(lienzo(128,128,(k,w,h)=>{grano('#c2a878',['#a88f60','#d9c393','#8f7a52'],2400)(k,w,h);arena(k,w,h)},1,1),'#c2a878'),5,(k,A,B,p,q)=>enCurva(k)&&fuera(k)===s&&separacion(q.x,q.z)>11);
+  franja(s*9.44,s*10.14,.03,.1,rayas,8,enCurva);franja(s*10.14,s*10.84,.1,.02,rayas,8,enCurva);
+  franja(s*10.84,s*12.8,.004,.004,pintado(lienzo(128,128,(k,w,h)=>{grano('#c2a878',['#a88f60','#d9c393','#8f7a52'],2400)(k,w,h);arena(k,w,h)},1,1),'#c2a878'),5,(k,A,B,p,q)=>enCurva(k)&&fuera(k)===s&&separacion(q.x,q.z)>11);
 }
 // franja verde por fuera de las curvas rápidas
 const giro_=k=>dir((k+5)%N).dot(lat[(k+N-5)%N]),rapida=k=>!enCurva(k)&&vc[k]>=80&&Math.abs(giro_(k))>.07;
-for(const s of [-1,1])franja(s*8.05,s*9.3,.01,.01,mat('#1f8a5b'),10,(k,A,B,p,q)=>rapida(k)&&(giro_(k)>0?-1:1)===s&&separacion(q.x,q.z)>8.6);
-const meta=malla(new THREE.PlaneGeometry(16,2.4),pintado(lienzo(128,32,(k,w,h)=>{for(let x=0;x<16;x++)for(let y=0;y<4;y++){k.fillStyle=(x+y)%2?'#111316':'#f4f4f4';k.fillRect(x*8,y*8,8,8)}},1,1,2),'#ffffff'),0,.03,0,S);
+for(const s of [-1,1])franja(s*9.49,s*10.74,.01,.01,mat('#1f8a5b'),10,(k,A,B,p,q)=>rapida(k)&&(giro_(k)>0?-1:1)===s&&separacion(q.x,q.z)>10.04);
+const meta=malla(new THREE.PlaneGeometry(18.88,2.4),pintado(lienzo(128,32,(k,w,h)=>{for(let x=0;x<16;x++)for(let y=0;y<4;y++){k.fillStyle=(x+y)%2?'#111316':'#f4f4f4';k.fillRect(x*8,y*8,8,8)}},1,1,2),'#ffffff'),0,.03,0,S);
 meta.position.copy(pts[0]).setY(altura(pts[0].x,pts[0].z,0)+.03);meta.rotation.order='YXZ';meta.rotation.set(-Math.PI/2,Math.atan2(dir(0).x,dir(0).z),0);
 // ---- muros con publicidad y malla de protección ----
 const anuncios=lienzo(1536,64,(k,w,h)=>{MARCAS.forEach((m,i)=>letrero(k,i*256,0,256,h,m));k.fillStyle='#00000055';k.fillRect(0,h-7,w,7)},1,1,2);
@@ -288,7 +288,7 @@ const ESPECIES={
 // árboles típicos de cada país: otra especie y color
 const italia=n=>n%2?['paraguas','#4a7a32']:['cipres','#2c5e2e'],inglaterra=n=>['roble',['#56873a','#679440','#77a648'][n%3]],alemania=()=>['pino','#225640'],
   francia=n=>['alamo',n%2?'#9dbd45':'#e2ae3b'],japon=n=>['cerezo',['#f7b6cf','#ef8fb4','#fbd0df'][n%3]],
-  sahuaro=n=>['sahuaro',['#3f7a3f','#4d8a48'][n%2]],palmera=n=>['palmera',['#2f8a3a','#3fa046'][n%2]],sierraMex=()=>['pino','#35603a'],nevados=n=>['pino',['#dcebf0','#3f6b62','#b7d3da'][n%3]];
+  sahuaro=n=>['sahuaro',['#3f7a3f','#4d8a48'][n%2]],palmera=n=>['palmera',['#2f8a3a','#3fa046'][n%2]],sierraMex=()=>['pino','#35603a'],nevados=n=>['pino',['#e8f3f8','#c3d9e2','#d6e8ee'][n%3]];
 const PAIS={'Fiordos de Noruega':nevados,'Luces de Singapur':palmera,'Arenas de Egipto':palmera,'Desierto de Sonora':sahuaro,'Barrancas del Cobre':sierraMex,'Bahía de Río':palmera,'Cumbres Alpinas':alemania,'Parque de Lombardía':italia,'Colinas de Emilia':italia,'Llanos de Northampton':inglaterra,'Colinas de Kent':inglaterra,'Montes de Eifel':alemania,'Bosque de Baden':alemania,'Llanuras del Sarthe':francia,'Costa de Provenza':francia,'Ocho de Mie':japon,'Faldas del Fuji':japon}[nombrePista()];
 const FLORES={'Fiordos de Noruega':['#ffffff','#cfe6f5'],'Luces de Singapur':['#ff5c7a','#c76bd9'],'Arenas de Egipto':['#f2c230','#2a8f8a'],'Desierto de Sonora':['#ffb000','#e8548a'],'Barrancas del Cobre':['#f2c230','#e2574c'],'Bahía de Río':['#ff5c7a','#ffd60a'],'Cumbres Alpinas':['#f4f4f4','#e2574c'],'Parque de Lombardía':['#e8d44a','#d9481f'],'Colinas de Emilia':['#e8d44a','#d9481f'],'Llanos de Northampton':['#f4f4f4','#7c5fd1'],'Colinas de Kent':['#f4f4f4','#7c5fd1'],'Montes de Eifel':['#e2574c','#f2c230'],'Bosque de Baden':['#e2574c','#f2c230'],'Llanuras del Sarthe':['#8d6cc9','#a98fdc'],'Costa de Provenza':['#8d6cc9','#a98fdc'],'Ocho de Mie':['#ef6fa5','#ffffff'],'Faldas del Fuji':['#ef6fa5','#ffffff']}[nombrePista()]||['#f4f4f4','#f2c230'];
 const claro=c=>new THREE.Color(c).multiplyScalar(1.12).getStyle(); // los tonos bajos oscurecen: se compensa
@@ -302,7 +302,8 @@ function anota(x,z){const k=Math.floor(x/SEP)+','+Math.floor(z/SEP);if(!celdas.h
 const arboles={},meta_=Math.round(TEMA.cuantos*.62*QUEDA*(TEMA.especie==='sahuaro'?.85:1));let puestos=0;
 for(let intento=0;intento<meta_*8&&puestos<meta_;intento++){
   const centroB=buscar(21,intento%3?85:42);if(!centroB)continue;
-  const r=azar(),tipo=r<TEMA.arboles[0]?0:r<TEMA.arboles[0]+TEMA.arboles[1]?1:2,propio=PAIS&&(TEMA.especie||intento%3===0),cuantos=2+((azar()*6)|0),radioB=6+cuantos*1.8,en=[];
+  const r=azar(),tipo=r<TEMA.arboles[0]?0:r<TEMA.arboles[0]+TEMA.arboles[1]?1:2,propio=PAIS&&(TEMA.especie||intento%3===0||nombrePista()==='Fiordos de Noruega'), // en Noruega todo nevado
+    cuantos=2+((azar()*6)|0),radioB=6+cuantos*1.8,en=[];
   for(let k=0;k<cuantos*2&&en.length<cuantos&&puestos<meta_;k++){
     const a=azar()*Math.PI*2,d=Math.sqrt(azar())*radioB,x=centroB.x+Math.cos(a)*d,z=centroB.z+Math.sin(a)*d;
     if(separacion(x,z)<19||!libreDe(x,z)||apretado(x,z))continue;anota(x,z);
@@ -436,7 +437,7 @@ function ayudas(yo=autos[0]){
 }
 // arco de salida con semáforo y cajones de la parrilla
 const arco=new THREE.Group(),d0=dir(0);arco.position.copy(pts[0]).setY(altura(pts[0].x,pts[0].z,0));arco.rotation.y=Math.atan2(d0.x,d0.z);S.add(arco);
-for(const x of [-10,10])box(.7,7.5,.7,'#2b3138',x,3.7,0,arco);box(20.7,1.4,.8,'#15181c',0,7.4,0,arco);box(20.7,.25,.85,'#e1261c',0,8.2,0,arco);
+for(const x of [-11.44,11.44])box(.7,7.5,.7,'#2b3138',x,3.7,0,arco);box(23.6,1.4,.8,'#15181c',0,7.4,0,arco);box(23.6,.25,.85,'#e1261c',0,8.2,0,arco);
 const focos=[-3,-1.5,0,1.5,3].map(x=>malla(new THREE.SphereGeometry(.45,8,6),new THREE.MeshBasicMaterial({color:'#33191a'}),x,7.4,-.55,arco));
 [2,3,4,5,6,7].forEach(n=>{const i=N-2-n*4+4,j=(i+N)%N,d=dir(j),p=pts[j].clone().addScaledVector(lado(j),n%2?3:-3),c=box(3,.01,.25,'#f2f4f3',p.x,altura(p.x,p.z,j)+.06,p.z,S);c.rotation.y=Math.atan2(d.x,d.z)});
 let giroMenu=2.4;

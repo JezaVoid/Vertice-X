@@ -31,7 +31,7 @@ const AMBIENTES={
 Object.assign(AMBIENTES,{
  'Fiordos de Noruega':{icono:'faro',pasto:['#e9f1f6','#dbe7ef'],arboles:[1,0,0],cuantos:2000,monte:'#5f7896',cielo:['#d6e8f5','#3d74b8',.5],bandera:['#ba0c2f','#ffffff','#00205b'],picos:true,mar:true,
    cosas:[['pico',9],['cabanaRoja',16],['lago',6],['faro',2],['roca',14],['puenteC',1]]},
- 'Luces de Singapur':{icono:'torres',pasto:['#4f9a4a','#468c42'],arboles:[.05,.9,.05],cuantos:1500,monte:'#4d6b7d',cielo:['#d9f0f5','#2b7fd0',.5],bandera:['#ed2939','#ffffff','#ed2939'],especie:'palmera',mar:true,
+ 'Luces de Singapur':{icono:'torres',pasto:['#4f9a4a','#468c42'],arboles:[.05,.9,.05],cuantos:1500,monte:'#4d6b7d',cielo:['#d9f0f5','#2b7fd0',.5],bandera:['#ed2939','#ffffff','#ed2939'],especie:'palmera',
    cosas:[['rascacielos',34],['superarbol',20],['torres',2],['lago',6],['puenteC',1]]},
  'Arenas de Egipto':{icono:'piramide',pasto:['#e8c98a','#dfbd7c'],arboles:[0,.3,.7],cuantos:1400,monte:'#c9975a',cielo:['#fbe3b0','#4a90d0',.25],bandera:['#ce1126','#ffffff','#000000'],especie:'palmera',
    cosas:[['piramide',9],['esfinge',6],['templo',9],['obelisco',16],['lago',8]]}});
@@ -131,17 +131,17 @@ function ambientar(){
   // puente: losa, barandales, terraplén y pilares
   if(S3.cruce>=0){
     const alto=k=>puente(k)>.3,cemento=mat('#9aa1ab'),xc=pts[S3.cruce];
-    franja(-10.5,10.5,-.45,-.45,cemento,10,alto);
-    for(const s of [-1,1]){franja(s*10.5,s*10.5,-.45,.9,mat('#d5321f'),10,alto);
-      franja(s*10.4,s*10.4,k=>-puente(k)-.1,-.45,mat('#8a8f96'),10,(k,A0,B0,p)=>alto(k)&&Math.hypot(p.x-xc.x,p.z-xc.z)>24)}
-    for(const d of [-9,9])for(const s of [-1,1]){const i=(S3.cruce+d+N)%N,p=pts[i].clone().addScaledVector(lat[i],s*10);if(separacion(p.x,p.z)<9||Math.hypot(p.x-xc.x,p.z-xc.z)<13)continue;box(1.2,7.4,1.2,'#7d838d',p.x,relieve(p.x,p.z)+3.4,p.z,S)}
+    franja(-11.74,11.74,-.45,-.45,cemento,10,alto);
+    for(const s of [-1,1]){franja(s*11.74,s*11.74,-.45,.9,mat('#d5321f'),10,alto);
+      franja(s*11.64,s*11.64,k=>-puente(k)-.1,-.45,mat('#8a8f96'),10,(k,A0,B0,p)=>alto(k)&&Math.hypot(p.x-xc.x,p.z-xc.z)>24)}
+    for(const d of [-9,9])for(const s of [-1,1]){const i=(S3.cruce+d+N)%N,p=pts[i].clone().addScaledVector(lat[i],s*11.24);if(separacion(p.x,p.z)<9||Math.hypot(p.x-xc.x,p.z-xc.z)<13)continue;box(1.2,7.4,1.2,'#7d838d',p.x,relieve(p.x,p.z)+3.4,p.z,S)}
   }
   // carril de boxes junto a los garajes
   const boxes=(k)=>k<44||k>N-44;
   franja(-17.8,-14,.012,.012,mat('#5a5f69'),10,boxes);franja(-14.4,-14.1,.02,.02,mat('#f2f4f3'),10,boxes);
   // escapes pintados
   if(A.escapes){const t=pintado(lienzo(64,16,(k,w,h)=>{k.fillStyle='#1f5fbf';k.fillRect(0,0,w,h);k.fillStyle='#d8372c';k.fillRect(w/2,0,w/2,h)}),'#1f5fbf');
-    for(const s of [-1,1])franja(s*9.5,s*13,.008,.008,t,14,(k,a,b,p,q)=>!boxes(k)&&separacion(q.x,q.z)>12)}
+    for(const s of [-1,1])franja(s*10.94,s*13,.008,.008,t,14,(k,a,b,p,q)=>!boxes(k)&&separacion(q.x,q.z)>12)}
   // carteles con el nombre del circuito y los colores del país
   const cartel=pintado(lienzo(512,128,(k,w,h)=>{A.bandera.forEach((c,n)=>{k.fillStyle=c;k.fillRect(n*w/3,0,w/3,h)});letrero(k,20,24,w-40,80,[nombrePista().toUpperCase(),'#15181c','#ffffff'])}),'#ffffff');
   for(const f of [.06,.3,.55,.8]){const i=Math.round(N*f);if(puente(i)>.3)continue;
@@ -188,7 +188,17 @@ function horizonte(){
     const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;
     aurora=malla(new THREE.CylinderGeometry(600,600,170,32,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false,side:THREE.BackSide,blending:THREE.AdditiveBlending}),0,200,0,sierra);
     aurora.userData.sinSombra=aurora.userData.pintado=true;aurora.visible=false}
-  if(A.mar){const o=malla(new THREE.CylinderGeometry(640,640,34,48,1,true),new THREE.MeshBasicMaterial({color:'#2f8fc9',side:THREE.BackSide,fog:false}),0,8,0,sierra);o.userData.sinSombra=true}
+  if(A.mar){ // una sola imagen repetida: degradado, olas, espuma en la orilla y veleros en el horizonte
+    const c=document.createElement('canvas');c.width=1024;c.height=128;const k=c.getContext('2d'),g=k.createLinearGradient(0,30,0,96);
+    g.addColorStop(0,'#bfe6f2');g.addColorStop(.18,'#5fb6da');g.addColorStop(1,'#14609c');k.fillStyle=g;k.fillRect(0,30,1024,98);
+    let n=7;const al=()=>(n=(n*16807)%2147483647)/2147483647; // siempre el mismo mar
+    for(let i=0;i<260;i++){const d=al(),y=36+d*54,x=al()*1000,w=5+d*20;k.strokeStyle='rgba(255,255,255,'+(.35+d*.45)+')';k.lineWidth=1+d*1.8;
+      k.beginPath();k.moveTo(x,y);k.quadraticCurveTo(x+w/2,y-2-d*3,x+w,y);k.stroke()}
+    k.fillStyle='#ffffff';for(let x=0;x<1024;x+=16){k.beginPath();k.arc(x+8,95,9,Math.PI,0);k.fill()}
+    for(const[x,e]of[[130,1],[470,.7],[760,.85]]){const y=46,poli=(col,p)=>{k.fillStyle=col;k.beginPath();p.forEach(([a,b],i)=>k[i?'lineTo':'moveTo'](x+a*e,y+b*e));k.fill()};
+      poli('#ffffff',[[-2,-44],[-2,-6],[-26,-6]]);poli('#ff5a4f',[[2,-36],[2,-6],[20,-6]]);poli('#7a3b2a',[[-28,-3],[24,-3],[16,7],[-20,7]])}
+    const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.repeat.x=10;
+    const o=malla(new THREE.CylinderGeometry(640,640,34,48,1,true),new THREE.MeshBasicMaterial({map:t,alphaTest:.5,side:THREE.BackSide,fog:false}),0,8,0,sierra);o.userData.sinSombra=o.userData.pintado=true}
 }
 
 // El suelo con lomas se parte en bloques para dibujar solo los que se ven. Mismos vértices: se ve igual.

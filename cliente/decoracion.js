@@ -36,7 +36,7 @@ if(tintas){
 if(!(AMBIENTES[nombre]||{}).escapes){
   const azul=pintado(lienzo(64,16,(k,w,h)=>{k.fillStyle='#1f5fbf';k.fillRect(0,0,w,h);k.fillStyle='#eef1f4';k.fillRect(w*.7,0,w*.3,h)}),'#1f5fbf');
   const media=k=>!curvaLenta(k)&&vc[k]<80&&puente(k)<.3;
-  for(const s of [-1,1])franja(s*9.5,s*11.8,.008,.008,azul,9,(k,A,B,p,q)=>media(k)&&fuera(k)===s&&separacion(q.x,q.z)>11&&k>46&&k<N-46);
+  for(const s of [-1,1])franja(s*10.94,s*12.7,.008,.008,azul,9,(k,A,B,p,q)=>media(k)&&fuera(k)===s&&separacion(q.x,q.z)>11&&k>46&&k<N-46);
 }
 
 // ----- letrero sobre el arco de salida -----
@@ -216,8 +216,9 @@ function pintaPaisaje(k,W){
   if(tipo==='austria'){
     picos(11,200,95,55,mezcla(lejos,'#ffffff',.2),lejos,'#f2f7ff','#d3e0f4');
     picos(8,250,100,105,medio,mezcla(medio,'#243b63',.3),'#ffffff','#c4d5ee');
-    const a=loma(22,30,22,'#5f8a86');pinos(a,420,14,26,'#4f7d74','#416c67');
-    const b=loma(6,20,26,'#4f8a52');pueblos(b,6,4,'#f4efe4','#a9473b','#3f5570');pinos(b,280,16,34,'#2f6a43','#255738');suelo('#3f7d45');
+    const n=nombrePista()==='Fiordos de Noruega'; // allí todo nevado
+    const a=loma(22,30,22,n?'#c4d8e6':'#5f8a86');pinos(a,420,14,26,n?'#8aa6b8':'#4f7d74',n?'#e4eef5':'#416c67');
+    const b=loma(6,20,26,n?'#e3eef5':'#4f8a52');pueblos(b,6,4,'#f4efe4','#a9473b','#3f5570');pinos(b,280,16,34,n?'#6f8fa3':'#2f6a43',n?'#f4f9fc':'#255738');suelo(n?'#e9f1f6':'#3f7d45');
   }else if(tipo==='japon'){ // el monte grande se pinta aparte
     picos(9,300,40,45,lejos,mezcla(lejos,'#2c4470',.2));
     const a=loma(16,30,24,medio);pinos(a,260,14,28,cerca,mezcla(cerca,'#000000',.15));

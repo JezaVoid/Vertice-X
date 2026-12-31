@@ -14,7 +14,7 @@ OPC_AUTO.push(['Color libre',LIBRE],['Secundario libre',LIBRE],['Rin libre',LIBR
   ['Forma del humo',['Cubos','Nubes','Anillos','Rombos']],['Cantidad de humo',['Normal','Poco','Mucho']],
   ['Color del fuego',['Naranja','Azul','Verde','Morado','Rosa']],['Tamaño del fuego',['Normal','Pequeño','Grande']]);
 // tuning: solo se ve, no cambia la física
-OPC_AUTO.push(['Escapes',['De serie','Doble','Cuádruple','Lateral','Vertical']],['Ensanchadores',['Sin ensanchadores','Atornillados']]);
+OPC_AUTO.push(['Escapes',['De serie','Doble','Cuádruple','Lateral','Vertical','Central','Cañón','Elevados','Salida corta']],['Ensanchadores',['Sin ensanchadores','Atornillados','Pintados','Cuadrados','De pista','Todoterreno']]);
 const FUEGO=[['#ff8a00','#fff3a0'],['#2f8bff','#d6ecff'],['#39d353','#dcffd6'],['#a855f7','#f0dcff'],['#ff4fa3','#ffdcee']];
 
 // ----- auto -----
@@ -40,11 +40,12 @@ function pintar(m,u,clave){
 // Lo guardado no se borra: solo no se dibuja ni se ofrece.
 const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'11.2':[41],'23.1':[4,8,13,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36],
   // tuning: sin salpicadera (flotarían), o ya trae tubos
-  '28.3':[6,48,50],'28.4':[48,50],'29.1':[48,49,50]};
+  '28.8':[6,48,50],'28.4':[48,50],'29.1':[48,49,50],'29.2':[48,49,50],'29.3':[48,49,50],'29.4':[48,49,50],'29.5':[48,49,50]};
 window.leQueda=(m,k,v)=>{const d=CARROCERIAS[m]||{};
   if(!v)return true;
+  if(k===28&&v===3)return false; // lateral retirado; se deja en la lista para no mover lo guardado
   if(d.fijo&&[4,10,11,12].includes(k))return false;
-  if(k>=28&&(ABIERTOS.has(m)||!CARROCERIAS[m]))return k===28&&v<3; // abiertos: solo escapes traseros
+  if(k>=28&&(ABIERTOS.has(m)||!CARROCERIAS[m]))return k===28&&[1,2,5,6,7].includes(v); // abiertos: solo escapes traseros
   if((k===22||k===23)&&(ABIERTOS.has(m)||d.propio))return false;
   if(k===22&&(d.compresor||d.toma||d.capo))return false;
   if(k===12&&v===1&&(d.sinTecho||d.domo||d.toma_techo))return false;
@@ -144,20 +145,31 @@ window.construirAuto=function(modelo,color,num=7,est){
     const tubo=(r,largo,x,y,zz,rx)=>{l.pon(new THREE.CylinderGeometry(r,r,largo,8,1,true),mRin,x,y,zz,rx);l.pon(new THREE.CircleGeometry(r*.78,8),mNegro,x,y+(rx?0:largo/2-.01),zz-(rx?largo/2-.01:0),rx?Math.PI:-Math.PI/2)};
     const esc=leQueda(modelo,28,est[28])?est[28]:0;
     if(esc===1||esc===2)for(const s of[-1,1])for(const x of esc===1?[.62]:[.55,.75])tubo(.085,.34,s*x,.4,cola-.1,Math.PI/2);
-    if(esc===3)for(const s of[-1,1]){const x=s*(Math.max(lado(.42,.2,1),1)+.09);for(const y of[.36,.5])tubo(.065,1.5,x,y,.2,Math.PI/2)}
     if(esc===4)for(const s of[-1,1]){tubo(.11,1.15,s*.86,cy+.33,-1.05,0)}
+    if(esc===5)for(const s of[-1,1])tubo(.11,.36,s*.14,.42,cola-.1,Math.PI/2);
+    if(esc===6){tubo(.17,.4,.55,.45,cola-.1,Math.PI/2);l.pon(new THREE.CylinderGeometry(.178,.178,.1,8,1,true),phong('#4a63c8',120),.55,.45,cola-.27,Math.PI/2)}
+    if(esc===7)for(const s of[-1,1]){const a=.6,L=.55,x=s*.6,y=.6,zz=cola-.12; // apuntan hacia arriba
+      l.pon(new THREE.CylinderGeometry(.095,.095,L,8,1,true),mRin,x,y,zz,a-Math.PI/2);l.pon(new THREE.CircleGeometry(.075,8),mNegro,x,y+Math.sin(a)*(L/2-.01),zz-Math.cos(a)*(L/2-.01),Math.PI+a)}
+    if(esc===8)for(const s of[-1,1])for(const zz of[-.25,.05]){const x=s*(Math.max(lado(.42,zz,1),1)+.08);
+      l.pon(new THREE.CylinderGeometry(.09,.09,.26,8,1,true),mRin,x,.4,zz,0,0,Math.PI/2);l.pon(new THREE.CircleGeometry(.07,8),mNegro,x+s*.12,.4,zz,0,s*Math.PI/2)}
     // ensanchadores: arco negro por fuera de cada llanta, con remaches
-    if(est[29]&&leQueda(modelo,29,est[29]))for(const s of[-1,1])for(const w of RUEDA_Z){const R=d.todoterreno?.7:.62,cr=d.todoterreno?.575:.485;
-      // tira de 5 tramos: arriba, costado y abajo (30 triángulos por arco)
-      const v=[],p=(t,r,x)=>[s*x,cr+Math.sin(t)*r,w+Math.cos(t)*r],cara=(q,n)=>{const[A,B,C,D]=q.map(e=>new THREE.Vector3(...e));
-        const bien=B.clone().sub(A).cross(C.clone().sub(A)).dot(new THREE.Vector3(...n))>0;
-        for(const e of bien?[A,B,C,A,C,D]:[A,C,B,A,D,C])v.push(e.x,e.y,e.z)};
-      for(let k=0;k<5;k++){const t=Math.PI*(.06+k*.176),u=Math.PI*(.06+(k+1)*.176),m=(t+u)/2,fuera=[0,Math.sin(m),Math.cos(m)];
-        cara([p(t,R+.045,1.14),p(u,R+.045,1.14),p(u,R+.045,1.5),p(t,R+.045,1.5)],fuera);
-        cara([p(t,R-.045,1.5),p(u,R-.045,1.5),p(u,R+.045,1.5),p(t,R+.045,1.5)],[s,0,0]);
-        cara([p(t,R-.045,1.14),p(u,R-.045,1.14),p(u,R-.045,1.5),p(t,R-.045,1.5)],[0,-Math.sin(m),-Math.cos(m)]);
-        if(k%2===0)l.pon(new THREE.CircleGeometry(.032,6),mRin,...p(m,R,1.503),0,s*Math.PI/2)}
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();l.pon(g,mNegro)}
+    if(est[29]&&leQueda(modelo,29,est[29])){
+      // una tira curva: entre los radios r1 y r2, desde x1 hasta x2 (6 triángulos por tramo)
+      const tira=(s,w,cr,r1,r2,x1,x2,n,mat)=>{const v=[],p=(t,r,x)=>[s*x,cr+Math.sin(t)*r,w+Math.cos(t)*r],cara=(q,nn)=>{const[A,B,C,D]=q.map(e=>new THREE.Vector3(...e));
+          const bien=B.clone().sub(A).cross(C.clone().sub(A)).dot(new THREE.Vector3(...nn))>0;
+          for(const e of bien?[A,B,C,A,C,D]:[A,C,B,A,D,C])v.push(e.x,e.y,e.z)},paso=.88/n;
+        for(let k=0;k<n;k++){const t=Math.PI*(.06+k*paso),u=Math.PI*(.06+(k+1)*paso),m=(t+u)/2,fuera=[0,Math.sin(m),Math.cos(m)];
+          cara([p(t,r2,x1),p(u,r2,x1),p(u,r2,x2),p(t,r2,x2)],fuera);cara([p(t,r1,x2),p(u,r1,x2),p(u,r2,x2),p(t,r2,x2)],[s,0,0]);
+          cara([p(t,r1,x1),p(u,r1,x1),p(u,r1,x2),p(t,r1,x2)],[0,-Math.sin(m),-Math.cos(m)])}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();l.pon(g,mat)};
+      // [radio, medio grosor, borde exterior, tramos, material, remaches]
+      const[R0,h,xo,n,mat,rem]=[[.62,.045,1.5,5,mNegro,3],[.61,.035,1.47,5,P,0],[.63,.065,1.52,3,mNegro,2],[.62,.03,1.62,5,P,0],[.66,.11,1.55,4,mNegro,0]][est[29]-1];
+      for(const s of[-1,1])for(const w of RUEDA_Z){const R=R0+(d.todoterreno?.08:0),cr=d.todoterreno?.575:.485;
+        tira(s,w,cr,R-h,R+h,1.14,xo,n,mat);
+        if(est[29]===4)tira(s,w,cr,R-.07,R-.02,xo-.07,xo+.015,n,mNegro); // labio negro del de pista
+        for(let k=0;k<rem;k++){const t=Math.PI*(rem===3?.23+k*.27:.3+k*.4),rr=rem===2?R*.9:R;
+          l.pon(new THREE.CircleGeometry(.032,6),mRin,s*(xo+.004),cr+Math.sin(t)*rr,w+Math.cos(t)*rr,0,s*Math.PI/2)}}
+    }
   }
   l.crea(a.c);
   if(cal===4){const t=String(num);

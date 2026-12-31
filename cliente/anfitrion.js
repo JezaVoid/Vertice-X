@@ -34,7 +34,7 @@ function fundeCasco(g){
   const m=new THREE.Mesh(u,yelmoMat);m.castShadow=true;return m;
 }
 window.ponerBusto=(a,p)=>{if(a.yelmo&&a.yelmo.children.length){a.yelmo.clear();a.yelmo.add(fundeCasco(construirBusto(p,a.torso)));
-  if(a.torso){const m=liso(PINTURAS[p[1]]);a.torso.children.forEach(o=>o.material=m)}}};
+  if(a.torso){const eq=window.uniforme&&uniforme(p),m=liso(eq?eq.a:PINTURAS[p[1]]);a.torso.children.forEach(o=>o.material=m)}}};
 function ponerCascos(){
   autos.forEach((a,i)=>{
     if(!a.yelmo||!a.yelmo.children.length)return;
