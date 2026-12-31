@@ -185,5 +185,5 @@ const TIZON={fijo:true,acento:'#ff7b00',sinKit:true,suelto:true,abierto:true,num
 [[45,OLEAJE,1.02,.82,[-1.2,.6,1.6,.6]],[46,YUNQUE,1.02,.8,[-.5,.6,1.95,.8]],[47,PRISMA,1.12,.8,[-.75,.3,1.68,.6]],[48,RAYO,1.0,.8,[-1.2,-.6,1.75,.4]],[49,BALA,.8,.8,[.55,1.25,1.5,.4]],[50,TIZON,1.3,1.0,[-1.3,.6,2.55,.86]]].forEach(([id,d,cola,morro,techo])=>{
   CARROCERIAS[id]={propio:(color,segundo,num)=>armar(d,color,segundo,num),base:[[-2.12,1.27,.3,cola],[3.22,1.27,.32,morro]],techo,faros:'rectos',nuevo:true,fijo:d.fijo};
 });
-console.assert(CARROCERIAS[50]&&MODELOS.length===51,'faltan los autos nuevos en el catálogo');
+console.assert(CARROCERIAS[50]&&MODELOS.length===52,'faltan los autos nuevos en el catálogo');
 })();
