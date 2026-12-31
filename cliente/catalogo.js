@@ -68,11 +68,10 @@ function rotulo(texto,w,h,fondo,tinta,padre,x,y,z,rx,ry,rz=0){
   p.userData.texto=texto;p.position.set(x,y,z);p.rotation.order='YXZ';p.rotation.set(rx,ry,rz);padre.add(p);
 }
 const gLlanta=new THREE.LatheGeometry([[.29,-.29],[.42,-.29],[.47,-.23],[.485,-.12],[.485,.12],[.47,.23],[.42,.29],[.29,.29]].map(p=>new THREE.Vector2(p[0],p[1])),18);
-const gRin=new THREE.CylinderGeometry(.3,.3,.5,18,1,true),gFranja=new THREE.TorusGeometry(.412,.012,3,18),gDisco=new THREE.TorusGeometry(.19,.055,4,14);
+const gFranja=new THREE.TorusGeometry(.412,.012,3,18);
 // llanta de carrera: menos lados
-const gRinL=new THREE.CylinderGeometry(.3,.3,.5,12,1,true),gDiscoL=new THREE.TorusGeometry(.19,.055,3,10);
-const gLlantaL=new THREE.LatheGeometry(gLlanta.parameters.points,12),gFranjaL=new THREE.TorusGeometry(.412,.012,3,12);
-// pantalla dividida (2 a 4 en esta pantalla): llanta de 8 lados
+// el rin es una figura plana con un dibujo de la textura de la llanta (ver modelos.js)
+const gRinPlano=new THREE.CircleGeometry(.318,18),gRinPlano8=new THREE.CircleGeometry(.318,8),gCentro=new THREE.CircleGeometry(.052,6);
 const gLlanta8=new THREE.LatheGeometry(gLlanta.parameters.points,8),gFranja8=new THREE.TorusGeometry(.412,.012,3,8);
 function monoplaza(color,dos,num){
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
@@ -141,18 +140,11 @@ function ponerRuedas(g,P,aro){
   const goma=phong('#17181b',8),disco=phong('#4a4d52',40),franjas=new THREE.MeshBasicMaterial({color:COMP[1]}),ruedas=[];
   for(const x of [-1.15,1.15])for(const z of [-1.3,1.8]){
     const eje=new THREE.Group(),r=new THREE.Group();eje.position.set(x,.485,z);eje.add(r);g.add(eje);
-    const s=Math.sign(x),w=lote(),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,magro=lig&&window.MAGRO,ocho=lig&&(window.LLANTA8||magro),n=lig?14:18;
-    const t=pieza(ocho?gLlanta8:lig?gLlantaL:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
-    if(!lig)w.pon(new THREE.TorusGeometry(.298,.016,3,n),aro,s*(.29*ancho+.006),0,0,0,Math.PI/2); // ceja del rinw.pon(lig?gRinL:gRin,aro,0,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.CircleGeometry(.3,lig?10:n),mCarbono,s*.2,0,0,0,s*Math.PI/2);
-    for(let k=0;k<6;k++){const a=k*Math.PI/3,y=Math.cos(a)*.15,z=Math.sin(a)*.15;
-      if(magro)w.pon(new THREE.PlaneGeometry(.055,.29),aro,s*.265,y,z,a,s*Math.PI/2);else w.pon(cubito(.03,.29,.055),aro,s*.25,y,z,a)}
-    w.pon(new THREE.CylinderGeometry(.07,.07,.1,8),P,s*.27,0,0,0,0,Math.PI/2);
-    w.pon(new THREE.TorusGeometry(.295,.018,lig?3:4,magro?16:lig?22:20),aro,s*(lig?.29*ancho+.006:.262),0,0,0,Math.PI/2);
-    for(let k=0;k<(lig?0:5);k++){const a=k*Math.PI*2/5;w.pon(cubito(.03,.035,.035),aro,s*.3,Math.cos(a)*.1,Math.sin(a)*.1,a)}
-    w.crea(r);
-    const fx=s*.29*ancho+s*.004;
-    pieza(ocho?gFranja8:lig?gFranjaL:gFranja,franjas,fx,0,0,r).rotation.y=Math.PI/2;pieza(lig?gDiscoL:gDisco,disco,s*.22,0,0,r).rotation.y=Math.PI/2;
+    const s=Math.sign(x),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,cara=s*(.29*ancho+.006);
+    const t=pieza(lig?gLlanta8:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
+    const rin=pieza(lig?gRinPlano8:gRinPlano,aro,cara,0,0,r);rin.rotation.y=s*Math.PI/2;rin.userData.rin=0;
+    pieza(gCentro,P,cara+s*.004,0,0,r).rotation.y=s*Math.PI/2; // centro del color del auto
+    pieza(lig?gFranja8:gFranja,franjas,cara+s*.006,0,0,r).rotation.y=Math.PI/2;
     ruedas.push({eje,r,delantera:z>0});
   }
   return{ruedas,goma,disco,franjas};

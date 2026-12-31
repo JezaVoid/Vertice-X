@@ -214,12 +214,12 @@ function juntaLetreros(c){
 
 // Imagen compartida por todas las llantas: banda con ranuras, costados con letras, un punto blanco y la marca del disco.
 // Filas 0-224 la llanta (según su perfil), 224-256 los dos rellenos.
-const lienzo=()=>{const c=document.createElement('canvas');c.width=512;c.height=256;return c};
+const lienzo=()=>{const c=document.createElement('canvas');c.width=1024;c.height=768;return c}; // arriba la llanta; abajo, 8 rines de 256
 const hojaRueda=lienzo(),brilloRueda=lienzo(),mapaRueda=new THREE.CanvasTexture(hojaRueda),mapaBrillo=new THREE.CanvasTexture(brilloRueda);
 mapaRueda.anisotropy=8;
 window.rodada=lluvia=>{
   if(hojaRueda.lluvia===lluvia)return;hojaRueda.lluvia=lluvia;
-  const k=hojaRueda.getContext('2d');
+  const k=hojaRueda.getContext('2d');k.setTransform(2,0,0,1,0,0); // la llanta se dibuja en 512 y se estira a lo ancho
   k.fillStyle='#161719';k.fillRect(0,0,512,224);
   k.fillStyle='#1d1e21';k.fillRect(0,32,512,160); // banda de rodadura
   const surco=(pts,w)=>{for(const[tinta,d,g]of[['#3d4046',2,w],['#000000',0,w]]){k.strokeStyle=tinta;k.lineWidth=g;k.beginPath();pts.forEach((p,i)=>k[i?'lineTo':'moveTo'](p[0]+d,p[1]+d));k.stroke()}};
@@ -236,7 +236,32 @@ window.rodada=lluvia=>{
   k.fillStyle='#ffffff';k.fillRect(0,224,256,32);k.fillStyle='#4a4d52';k.fillRect(256,224,256,32);
   mapaRueda.needsUpdate=true;
 };
-{const k=brilloRueda.getContext('2d');k.fillStyle='#000';k.fillRect(0,0,512,256);k.fillStyle='#fff';k.fillRect(256,224,256,32)}
+// los dibujos de rin, en gris para que el color elegido los tiña. Con "sombra" sirven para el brillo del freno
+function dibujaRin(k,n,sombra){
+  const T=Math.PI*2,gris=r=>{if(sombra)return'#000';const g=k.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#c4c8ce');g.addColorStop(1,'#80858d');return g};
+  const disco=(r,col)=>{k.beginPath();k.arc(0,0,r,0,T);k.fillStyle=col;k.fill()};
+  const forma=pts=>{k.beginPath();pts.forEach(([x,y],i)=>k[i?'lineTo':'moveTo'](x,y));k.closePath();k.fillStyle=gris(120);k.fill();k.strokeStyle=sombra?'#000':'#4a4e55';k.lineWidth=2;k.stroke()};
+  const cada=(v,f)=>{for(let i=0;i<v;i++){k.save();k.rotate(i*T/v);f();k.restore()}};
+  const rayos=(v,a,b)=>cada(v,()=>forma([[-a,-20],[-b,-114],[b,-114],[a,-20]]));
+  disco(128,gris(128));
+  if(sombra){disco(112,'#000');k.strokeStyle='#fff';k.lineWidth=26;k.beginPath();k.arc(0,0,72,0,T);k.stroke()}
+  else{disco(112,'#1b1d22');disco(70,'#2c2f36');cada(12,()=>{k.fillStyle='#555a63';k.beginPath();k.arc(0,-58,5,0,T);k.fill()})}
+  if(n===0)rayos(5,22,15);
+  if(n===1){cada(5,()=>forma([[-34,-26],[0,-116],[34,-26]]));cada(5,()=>{k.fillStyle=sombra?'#000':'#1b1d22';k.beginPath();k.moveTo(-7,-42);k.lineTo(0,-82);k.lineTo(7,-42);k.fill()})}
+  if(n===2)cada(10,()=>{k.beginPath();k.moveTo(-8,-24);k.quadraticCurveTo(10,-75,44,-106);k.lineTo(14,-114);k.quadraticCurveTo(-18,-72,-22,-14);k.fillStyle=gris(120);k.fill();k.strokeStyle=sombra?'#000':'#4a4e55';k.lineWidth=2;k.stroke()});
+  if(n===3){disco(108,gris(108));cada(8,()=>{k.fillStyle=sombra?'#fff':'#1b1d22';k.beginPath();k.ellipse(0,-72,15,27,0,0,T);k.fill()})}
+  if(n===4)rayos(4,28,24);
+  if(n===5){disco(108,gris(108));for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++){const x=(q+r/2)*36,y=r*31,d=Math.hypot(x,y);if(d<40||d>92)continue;
+    k.beginPath();for(let i=0;i<6;i++){const a=i*T/6+T/12;k[i?'lineTo':'moveTo'](x+Math.cos(a)*16,y+Math.sin(a)*16)}k.fillStyle=sombra?'#fff':'#1b1d22';k.fill()}}
+  if(n===6)rayos(6,15,9);
+  if(n===7)cada(6,()=>{forma([[-6,-22],[-30,-114],[-17,-114],[2,-40]]);forma([[6,-22],[30,-114],[17,-114],[-2,-40]])});
+  k.strokeStyle=sombra?'#000':'#ffffff';k.lineWidth=4;k.beginPath();k.arc(0,0,118,0,T);k.stroke();
+  disco(34,gris(34));disco(22,sombra?'#000':'#3a3e45');
+}
+for(const[c,sombra]of[[hojaRueda,false],[brilloRueda,true]]){const k=c.getContext('2d');
+  if(sombra){k.fillStyle='#000';k.fillRect(0,0,1024,768)}
+  for(let n=0;n<8;n++){k.setTransform(1,0,0,1,n%4*256+128,256+(n>>2)*256+128);dibujaRin(k,n,sombra)}
+  k.setTransform(1,0,0,1,0,0)}
 window.rodada(false);
 // cada rueda queda en una sola pieza: llanta, rin, adornos, franja y disco de freno
 function juntaRuedas(a){
@@ -248,11 +273,14 @@ function juntaRuedas(a){
     for(const o of lista){
       o.updateMatrix();
       const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);
-      const llanta=o.material===a.goma,disco=o.material===a.disco,c=llanta||disco?blanco:o.material.color,t=g.attributes.uv;
+      const llanta=o.material===a.goma,n=o.userData.rin,c=llanta?blanco:n!==undefined?o.material.color.clone().lerp(blanco,.6):o.material.color,t=g.attributes.uv; // el dibujo ya es gris: el color del rin se aclara
       pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);
       for(let i=0;i<g.attributes.position.count;i++){
         col.push(c.r,c.g,c.b);
-        if(llanta)uv.push(t.getX(i),.125+t.getY(i)*.875);else uv.push(disco?.75:.25,.0625);
+        // la imagen tiene 3 filas: arriba la llanta, abajo los rines
+        if(llanta)uv.push(t.getX(i),2/3+(.125+t.getY(i)*.875)/3);
+        else if(n!==undefined)uv.push((n%4+t.getX(i))/4,(1-(n>>2)+t.getY(i))/3);
+        else uv.push(.25,2/3+.0625/3);
       }
       g.dispose();r.remove(o);
     }
@@ -260,14 +288,14 @@ function juntaRuedas(a){
     for(const[k,v,n]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,n));
     const u=new THREE.Mesh(g,m);u.castShadow=lista.some(o=>o.castShadow);u.receiveShadow=lista.some(o=>o.receiveShadow);r.add(u);
   }
-  a.goma=a.disco=m; // el disco se enciende al frenar por el mapa de brillo
+  a.goma=a.disco=m; // detrás del rin, el freno se enciende por el mapa de brillo
 }
 
 // Une las piezas fijas de cada parte del auto para que se dibujen de una sola vez.
 // Los colores lisos pasan a los vértices, así piezas de distinto color comparten material.
 const lisos=new Map();
 // libera lo propio de un auto que se quita; los materiales y formas que usan todos se quedan
-const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRin,gRinL,gFranja,gFranjaL,gDisco,gDiscoL,gLlantaL,gLlanta8,gFranja8];
+const DE_TODOS=[mapaRueda,mapaBrillo,mNegro,mCarbono,mRin,mVisor,mGuante,mCristal,mOro,mLuz,mFaro,gLlanta,gRinPlano,gRinPlano8,gCentro,gFranja,gLlanta8,gFranja8];
 window.liberaAuto=g=>{
   const propios=new Set(),todos=new Set([...DE_TODOS,...lisos.values()]);
   g.traverse(o=>{if(o.geometry)propios.add(o.geometry);for(const m of [].concat(o.material||[])){propios.add(m);if(m.map)propios.add(m.map)}});

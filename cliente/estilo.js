@@ -6,7 +6,7 @@ const NUMEROS=['Del equipo',1,3,7,11,16,22,27,33,44,55,63,77,88,99];
 const AUTO_AL_COLOR=['Automático',...NOMBRE_PINTURA];
 // orden de la elección del auto
 const OPC_AUTO=[['Secundario',AUTO_AL_COLOR],['Detalles',['Carbono',...NOMBRE_PINTURA]],['Acabado',['Brillante','Mate','Metálico']],['Diseño',['Liso','Franjas','Franjas laterales','Degradado','Cuadros','Doble raya','Diagonal','Bandera México','Bandera Italia','Bandera Francia','Bandera Alemania','Bandera Japón','Retro','Neón','Camuflaje','Dorado','Navidad']],['Patrocinador',MARCAS_P],
-  ['Rines',['De serie','Estrella','Turbina','Cerrados','Cruz','Panal','Seis radios']],['Color de rin',['De serie',...NOMBRE_PINTURA]],['Banda',['Amarilla','Blanca','Roja','Azul','Sin banda']],['Humo',['Blanco','Del color del auto','Rosa','Azul','Verde','Morado','Naranja']],['Número',NUMEROS.map(String)]];
+  ['Rines',['De serie','Estrella','Turbina','Cerrados','Cruz','Panal','Seis radios','Rayos en V']],['Color de rin',['De serie',...NOMBRE_PINTURA]],['Banda',['Amarilla','Blanca','Roja','Azul','Sin banda']],['Humo',['Blanco','Del color del auto','Rosa','Azul','Verde','Morado','Naranja']],['Número',NUMEROS.map(String)]];
 // ----- garaje: los campos nuevos van al final para que lo guardado siga valiendo -----
 // color libre: 0 = el predefinido; cualquier otro valor es el color + 1
 const LIBRE={length:0x1000001};
@@ -62,12 +62,7 @@ function autoConEstilo(modelo,color,num=7,est){
     if(o.material===mCarbono){if(D)o.material=D}else if(o.material===mRin||o.material===mOro){}else if(h===base)o.material=P;else if(h===base2)o.material=Q});
   for(const rueda of a.ruedas){const s=Math.sign(rueda.eje.position.x);
     if(R2)rueda.r.traverse(o=>{if(o.material===mRin||o.material===mOro)o.material=R2});
-    if(rin){const l=lote(),claro=R2||mRin;
-      l.pon(new THREE.CircleGeometry(.29,18),rin===3?claro:mNegro,s*.27,0,0,0,s*Math.PI/2);
-      const radios=rin===1?5:rin===2?11:rin===4?4:rin===6?6:0;
-      if(rin===5){l.pon(new THREE.TorusGeometry(.2,.03,4,6),claro,s*.285,0,0,0,Math.PI/2);l.pon(new THREE.TorusGeometry(.11,.025,4,6),claro,s*.29,0,0,0,Math.PI/2)}
-      for(let k=0;k<radios;k++){const t=k*Math.PI*2/radios;l.pon(cubito(.025,.27,rin===1?.085:rin===4?.13:rin===6?.055:.035),claro,s*.285,Math.cos(t)*.14,Math.sin(t)*.14,t+(rin===2?.0:0),rin===2?.5:0)}
-      l.pon(new THREE.CylinderGeometry(.065,.065,.04,10),P,s*.3,0,0,0,0,Math.PI/2);l.crea(rueda.r)}}
+    for(const o of rueda.r.children)if('rin' in o.userData)o.userData.rin=rin}
   // las carrocerías nuevas van sin aro salvo que se elija un color en el garaje
   if(banda===4||(banda===0&&CARROCERIAS[modelo]&&CARROCERIAS[modelo].nuevo))a.franjas.visible=false;else a.franjas.color.set(['#ffd60a','#f5f5f5','#ff2b2b','#3b82f6'][banda]);
   a.banda=banda;
