@@ -22,7 +22,7 @@ const MODELOS=[
   {cat:1,nombre:'Kitsune'},,,{cat:3,nombre:'Ocaso 80'},{cat:2,nombre:'Mantarraya'},{cat:5,nombre:'Duna'},
   ,,{cat:3,nombre:'Orca'},{cat:3,nombre:'Avispa'},,
   {cat:4,nombre:'Chispa'},{cat:4,nombre:'Cajón'},{cat:5,nombre:'Burbuja'},{cat:3,nombre:'Trébol'},{cat:3,nombre:'Trueno'},,
-  {cat:2,nombre:'Oleaje'},{cat:6,nombre:'Yunque Monte'},{cat:4,nombre:'Prisma R'},{cat:2,nombre:'Centella'},{cat:3,nombre:'Bala'},{cat:1,nombre:'Tizón'}]; // 45 a 47: ver autos-nuevos.js
+  {cat:2,nombre:'Oleaje'},{cat:6,nombre:'Yunque Monte'},{cat:4,nombre:'Prisma R'},{cat:2,nombre:'Centella'},{cat:3,nombre:'Bala'},{cat:1,nombre:'Tizón'},{cat:3,nombre:'Vértex X'}]; // 45 a 50: ver autos-nuevos.js
 // autos sin techo: se ve el casco del piloto
 const ABIERTOS=new Set([0,1,15,18,45]);
 const COMP=['#ff2b2b','#ffd60a','#f5f5f5'];
@@ -485,6 +485,8 @@ Object.assign(CARROCERIAS,{
   // Burbuja: chiquito, cabina de domo y salpicaderas redondas
   41:nueva([[-1.6,.7,.5,.86],[-1.15,1.12,.34,1.16],[.2,1.06,.3,1.06],[1.6,1.12,.34,1.0],[2.4,.62,.5,.66]],[[-1.3,.7,1.0,1.2],[-.7,.82,1.0,1.8],[.3,.82,.96,1.8],[1.15,.66,.9,.96]],[-.6,.2,1.93,.4],{faros:'redondos',aleron:'no',dos_tonos:true,domo:true})
 });
+// Vértex X: cola redondeada con caderas marcadas; su firma (luces en X y franjas) la pone firmaVertex
+CARROCERIAS[51]=nueva([[-2.0,.8,.42,.84],[-1.3,1.26,.27,1.1],[.4,.92,.26,.72],[2.0,1.14,.26,.78],[3.3,.7,.26,.4]],[[-1.3,.34,.98,1.04],[-.2,.7,.82,1.3],[.8,.68,.72,1.28],[2.0,.5,.62,.68]],[-.05,.75,1.33,.42],{faros:'finos',aleron:'',splitter:true,lateral:true});
 // todos comparten el acabado nuevo, menos Reliquia, que lleva las ruedas al aire
 for(const k in CARROCERIAS)if(k!=='12')CARROCERIAS[k].nuevo=true;
 // Saeta: monoplaza en cuña de la época del turbo
@@ -531,9 +533,25 @@ function abierto(g,c,P,Q,color,dos,num,alaD,alaT,sube){
 }
 // crea el modelo 3D de un auto del catálogo
 function carroceria(modelo,color,num=7,segundo){
-  const dos=segundo||'#e1261c'; // sin secundario elegido, el rojo de siempre
+  const dos=segundo||(modelo===51?'#f4f4f4':'#e1261c'); // sin secundario elegido, el rojo de siempre (blanco en el Vértex X)
   const a=CARROCERIAS[modelo]&&CARROCERIAS[modelo].propio?CARROCERIAS[modelo].propio(color,segundo,num):modelo===0?monoplaza(color,dos,num):modelo===1?retro(color,dos,num):modelo===15?kart(color,dos,num):modelo===18?saeta(color,dos,num):cerrado(modelo,color,dos,num);
+  if(modelo===51)firmaVertex(a,dos);
   a.color=color;return a;
+}
+// franjas pegadas a la carrocería y luces traseras en X
+function firmaVertex(a,dos){
+  a.g.updateMatrixWorld(true);
+  const mallas=[];a.g.traverse(o=>{if(o.isMesh)mallas.push(o)});
+  const ray=new THREE.Raycaster(),toca=(o,d)=>{ray.set(new THREE.Vector3(...o),new THREE.Vector3(...d));const h=ray.intersectObjects(mallas)[0];return h&&h.point};
+  const l=lote(),P=phong(dos,90),m=new THREE.Object3D();
+  const franja=(de,al,pasos,ancho)=>{let p;for(let i=0;i<=pasos;i++){const q=toca([de[0]+(al[0]-de[0])*i/pasos,5,de[1]+(al[1]-de[1])*i/pasos],[0,-1,0]);
+    if(p&&q){m.position.copy(p).add(q).multiplyScalar(.5);m.position.y+=.015;m.lookAt(q.x,q.y+.015,q.z);
+      l.pon(cubito(ancho,.025,p.distanceTo(q)+.02),P,m.position.x,m.position.y,m.position.z,m.rotation.x,m.rotation.y,m.rotation.z)}p=q}};
+  for(const s of [-1,1])franja([s*.55,2.9],[0,2.1],5,.09);
+  franja([0,-1],[0,-1.98],7,.34);
+  for(const s of [-1,1]){const h=toca([s*.62,.66,-6],[0,0,1]),z=(h?h.z:-2.16)-.05;
+    l.pon(cubito(.52,.3,.02),mNegro,s*.62,.66,z+.012);for(const k of [-1,1])l.pon(cubito(.4,.065,.03),mLuz,s*.62,.66,z-.015,0,0,k*.62)}
+  l.crea(a.c);
 }
 // Marca de VÉRTICE X (V negra sobre X blanca); la usan la portada, el menú y el celular.
 window.MARCA_X='<path stroke="#D50F1F" stroke-width="26" paint-order="stroke" d="M143 161H197L433 519L297 720H144L337 440ZM767 161H713L477 519L613 720H766L573 440Z" fill="#fff"/><path stroke="#D50F1F" stroke-width="26" paint-order="stroke" d="M158 60H320L455 252L595 60H752L455 483Z" fill="#17181c"/>';
