@@ -37,7 +37,11 @@ if(C.puente){const e=C.escala,cx=-C.puente[0]*e,cz=C.puente[1]*e;
   let m=1e18;for(let i=Math.floor(N*.6);i<N;i++){const d=(pts[i].x-cx)**2+(pts[i].z-cz)**2;if(d<m){m=d;cruce=i}}}
 const puente=i=>{if(cruce<0)return 0;const d=Math.abs(i-cruce)*paso;return d>150?0:d<30?7.5:7.5*(.5+.5*Math.cos((d-30)/120*Math.PI))};
 const altura=(x,z,i)=>relieve(x,z)+puente(i);
-return{pts,N,paso,dir,lado,off,lat,lin,rumbo,vc,ref,META,relieve,puente,altura,cruce};
+// pilas de llantas en el lado de afuera de las curvas lentas: las usan el dibujo y el choque
+const separacion=(x,z)=>{let m=1e18;for(let i=0;i<N;i+=2){const d=(x-pts[i].x)**2+(z-pts[i].z)**2;if(d<m)m=d}return Math.sqrt(m)};
+const pilas=[],muro=new Int8Array(N); // muro[i]: lado (1 o -1) con pilas en ese tramo, 0 si no hay
+for(let i=0;i<N;i++)if(vc[i]<62){const s=off[i]>0?-1:1;for(const d of [0,.5]){const p=pts[(i+(d?1:0))%N].clone().lerp(pts[i],.5).addScaledVector(lat[i],s*12.75);if(separacion(p.x,p.z)>11.8){pilas.push({i,x:p.x,z:p.z});muro[i]=s}}}
+return{pts,N,paso,dir,lado,off,lat,lin,rumbo,vc,ref,META,relieve,puente,altura,cruce,pilas,muro};
 }
 g.crearPista=crearPista;
 })(typeof module!=='undefined'?module.exports:window);

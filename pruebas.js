@@ -118,6 +118,11 @@ console.log('reglas');
   comprueba(new Set(lista.map(x=>x.nombre.toLowerCase())).size===8&&lista[0].pil[0]===120,'alias distintos y piloto recortado');
   jefe.c.recibe({t:'sacar',i:7});comprueba(!jefe.ultimo('sala').jugadores[7],'se puede sacar al octavo')}
 
+{console.log('pilas de llantas');const{mover}=require('./sim/fisica.js'),S=nueva(0,true),a=S.autos[0];
+  // auto parado y paralelo a la pista, a 11.5 del centro: con pilas lo empujan hasta que su llanta toca la cara; sin pilas se queda
+  const prueba=(i,s)=>{const d=S.dir(i);a.i=i;a.h=Math.atan2(d.x,d.z);a.p.copy(S.pts[i]).addScaledVector(S.lat[i],s*11.5);a.vx=a.vz=a.v=a.giro=0;mover(S,a,{s:0,a:0,f:0},DT);return Math.abs((a.p.x-S.pts[i].x)*S.lat[i].x+(a.p.z-S.pts[i].z)*S.lat[i].z)};
+  const recta=k=>[...Array(13)].every((_,n)=>!S.muro[(k+n-6+S.N)%S.N]),con=S.muro.findIndex((s,i)=>s&&S.muro[(i+3)%S.N]===s&&S.muro[(i-3+S.N)%S.N]===s),sin=[...S.pts.keys()].find(recta);
+  comprueba(S.pilas.length>0&&con>=0&&prueba(con,S.muro[con])<10.8,'las pilas frenan al auto por el costado');comprueba(prueba(sin,1)>11.4,'donde no hay pilas el límite sigue igual')}
 {console.log('choques de costado');const{chocar}=require('./sim/fisica.js'),lado=d=>{const S=nueva(0,true),[a,b]=S.autos;S.autos.length=2;a.h=b.h=0;b.p.copy(a.p);b.p.x+=d;b.p.z+=.2;a.vx=a.vz=b.vx=b.vz=0;const x=a.p.x;chocar(S);return a.p.x!==x};
   // llantas contra llantas ya chocaban a 3.2; lo nuevo es la llanta contra la carrocería
   const desfasado=d=>{const S=nueva(0,true),[a,b]=S.autos;S.autos.length=2;a.h=b.h=0;b.p.copy(a.p);b.p.x+=d;b.p.z+=1.55;const x=a.p.x;chocar(S);return a.p.x!==x};

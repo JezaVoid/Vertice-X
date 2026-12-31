@@ -118,7 +118,7 @@ const mPlanta=(lados=THREE.FrontSide)=>{const m=new THREE.MeshLambertMaterial({v
   m.onBeforeCompile=s=>{s.vertexShader='attribute float fijo;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nif(fijo>.5)vColor.xyz=color;\n#endif')};return m};
 // ---- pilas de neumáticos en curvas lentas ----
 // cada pila es una sola pieza (tres aros), sin las caras que quedaban tapadas entre uno y otro
-const pilas=[];for(let i=0;i<N;i++)if(curvaLenta(i)){const s=fuera(i);for(const d of [0,.5]){const p=pts[(i+(d?1:0))%N].clone().lerp(pts[i],.5).addScaledVector(lat[i],s*(12.75));if(separacion(p.x,p.z)>11.8)pilas.push({i,x:p.x,y:0,z:p.z,c:i%4<2?'#d92b23':'#f4f4f4'})}}
+const pilas=S3.pilas.map(p=>({...p,y:0,c:p.i%4<2?'#d92b23':'#f4f4f4'}));
 // perfil: [radio, altura]; el aro de en medio se tiñe rojo o blanco
 function pilaLlantas(lados,perfil){
   const partes=[];

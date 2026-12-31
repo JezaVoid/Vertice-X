@@ -64,6 +64,7 @@ function mover(S,a,c,dt){
     const jx=-nx*choque*(blanda?1.1:1.35),jz=-nz*choque*(blanda?1.1:1.35),roce=1-Math.min(blanda?.6:.4,choque*(blanda?.03:.014));
     a.vx=(a.vx+jx)*roce;a.vz=(a.vz+jz)*roce;a.giro+=d*(jx*Math.cos(a.h)-jz*Math.sin(a.h))*.04;
     golpear(S,a,d,choque*(blanda?.5:1),x+nx,z+nz,true)}
+  if(S.muro)pegaPilas(S,a);
   a.parado=c.a>0&&a.v<4?(a.parado||0)+dt:0;
   if(a.parado>2.5){a.parado=0;recolocar(S,a)}
   const derrapa=a.v>10&&(Math.abs(w)>3||derrape||bloqueo||patina>0);
@@ -72,6 +73,27 @@ function mover(S,a,c,dt){
 }
 
 function recolocar(S,a){a.p.copy(S.pts[a.i]);const d=S.dir(a.i);a.h=Math.atan2(d.x,d.z);a.vx=a.vz=a.v=0}
+
+// pilas de llantas: barrera blanda que frena al auto por su costado, no solo por su línea central
+const CARA=12.13; // del centro de la pista a la cara de las pilas
+function pegaPilas(S,a){
+  const{pts,lat,muro,N}=S,i=a.i;
+  let cerca=0;for(let k=-2;k<=2&&!cerca;k++)cerca=muro[(i+k+N)%N];
+  // lejos de las pilas no se calcula nada: ningún círculo se aleja más de 3.2 del centro del auto
+  if(!cerca||Math.abs((a.p.x-pts[i].x)*lat[i].x+(a.p.z-pts[i].z)*lat[i].z)<CARA-3.2)return;
+  let hondo=0,nx,nz,d,x,z;
+  for(const q of puntosChoque(a,PA)){
+    let j=i,m=1e9;for(let k=-3;k<=3;k++){const n=(i+k+N)%N,t=(q[0]-pts[n].x)**2+(q[1]-pts[n].z)**2;if(t<m){m=t;j=n}}
+    const s=muro[j];if(!s)continue;
+    const e=((q[0]-pts[j].x)*lat[j].x+(q[1]-pts[j].z)*lat[j].z)*s+q[2]-CARA;
+    if(e>hondo){hondo=e;nx=lat[j].x*s;nz=lat[j].z*s;d=q[3];x=q[0];z=q[1]}}
+  if(!hondo)return;
+  a.p.x-=nx*hondo;a.p.z-=nz*hondo;
+  const f=a.vx*nx+a.vz*nz;if(f<=0)return;
+  const jx=-nx*f*1.1,jz=-nz*f*1.1,roce=1-Math.min(.6,f*.03);
+  a.vx=(a.vx+jx)*roce;a.vz=(a.vz+jz)*roce;a.giro+=d*(jx*Math.cos(a.h)-jz*Math.sin(a.h))*.04;
+  golpear(S,a,d,f*.5,x,z,true);
+}
 
 // choques entre autos
 // solo: en línea, cada computadora resuelve al instante nada más su auto; golpes y daño los sigue mandando el servidor
