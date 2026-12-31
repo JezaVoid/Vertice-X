@@ -71,7 +71,7 @@ const gLlanta=new THREE.LatheGeometry([[.29,-.29],[.42,-.29],[.47,-.23],[.485,-.
 const gFranja=new THREE.TorusGeometry(.412,.012,3,18);
 // llanta de carrera: menos lados
 // el rin es una figura plana con un dibujo de la textura de la llanta (ver modelos.js)
-const gRinPlano=new THREE.CircleGeometry(.318,18),gRinPlano8=new THREE.CircleGeometry(.318,8),gCentro=new THREE.CircleGeometry(.052,6);
+const gRinPlano=new THREE.CircleGeometry(.291,18),gRinPlano8=new THREE.CircleGeometry(.291,8),gCentro=new THREE.CircleGeometry(.048,6);
 const gLlanta8=new THREE.LatheGeometry(gLlanta.parameters.points,8),gFranja8=new THREE.TorusGeometry(.412,.012,3,8);
 function monoplaza(color,dos,num){
   const g=new THREE.Group(),c=new THREE.Group();g.add(c);
@@ -142,8 +142,8 @@ function ponerRuedas(g,P,aro){
     const eje=new THREE.Group(),r=new THREE.Group();eje.position.set(x,.485,z);eje.add(r);g.add(eje);
     const s=Math.sign(x),ancho=z<0?1.12:.95,lig=window.AUTO_LIGERO,cara=s*(.29*ancho+.006);
     const t=pieza(lig?gLlanta8:gLlanta,goma,0,0,0,r);t.rotation.z=Math.PI/2;t.scale.y=ancho; // suelta: conserva su UV para el dibujo
-    const rin=pieza(lig?gRinPlano8:gRinPlano,aro,cara,0,0,r);rin.rotation.y=s*Math.PI/2;rin.userData.rin=0;
-    pieza(gCentro,P,cara+s*.004,0,0,r).rotation.y=s*Math.PI/2; // centro del color del auto
+    const hondo=cara-s*.045,rin=pieza(lig?gRinPlano8:gRinPlano,aro,hondo,0,0,r); /* metido en la llanta */ rin.rotation.y=s*Math.PI/2;rin.userData.rin=0;
+    pieza(gCentro,P,hondo+s*.004,0,0,r).rotation.y=s*Math.PI/2; // centro del color del auto
     pieza(lig?gFranja8:gFranja,franjas,cara+s*.006,0,0,r).rotation.y=Math.PI/2;
     ruedas.push({eje,r,delantera:z>0});
   }
