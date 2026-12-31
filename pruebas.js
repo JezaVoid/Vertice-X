@@ -118,6 +118,10 @@ console.log('reglas');
   comprueba(new Set(lista.map(x=>x.nombre.toLowerCase())).size===8&&lista[0].pil[0]===120,'alias distintos y piloto recortado');
   jefe.c.recibe({t:'sacar',i:7});comprueba(!jefe.ultimo('sala').jugadores[7],'se puede sacar al octavo')}
 
+{console.log('choques de costado');const{chocar}=require('./sim/fisica.js'),lado=d=>{const S=nueva(0,true),[a,b]=S.autos;S.autos.length=2;a.h=b.h=0;b.p.copy(a.p);b.p.x+=d;b.p.z+=.2;a.vx=a.vz=b.vx=b.vz=0;const x=a.p.x;chocar(S);return a.p.x!==x};
+  // llantas contra llantas ya chocaban a 3.2; lo nuevo es la llanta contra la carrocería
+  const desfasado=d=>{const S=nueva(0,true),[a,b]=S.autos;S.autos.length=2;a.h=b.h=0;b.p.copy(a.p);b.p.x+=d;b.p.z+=1.55;const x=a.p.x;chocar(S);return a.p.x!==x};
+  comprueba(desfasado(2.7)&&!desfasado(2.95),'de costado chocan a la distancia de la carrocería y no antes');comprueba(lado(3.1)&&!lado(3.4),'llanta con llanta sigue igual')}
 {console.log('choques y salida en línea');const{chocar}=require('./sim/fisica.js'),p=(x,v)=>({p:{x,z:0,distanceToSquared(o){return(this.x-o.x)**2+(this.z-o.z)**2}},vx:v,vz:0,h:0,giro:0,i:0});
   const S=nueva(0,true),[a,b]=S.autos;b.p.copy(a.p);b.p.x+=.4;const bx=b.p.x,ax=a.p.x;chocar(S,a);
   comprueba(a.p.x<ax&&b.p.x===bx&&!S.eventos.some(e=>e.tipo==='golpe'),'en línea el choque mueve solo mi auto, sin duplicar golpes');

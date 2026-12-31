@@ -7,7 +7,9 @@ const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 const agarreDe=a=>(17+28*Math.min(a.v/92,1)**2)*COMP[a.comp]*(1-.3*a.desg)*(1-.35*a.dano)*(a.recta?.75:1);
 
 // círculos de choque: las cuatro llantas, la carrocería y las puntas del alerón delantero
-const HIT=[[-1.15,-1.3,.46],[-1.15,1.8,.46],[1.15,-1.3,.46],[1.15,1.8,.46],[0,2.4,.4],[0,1.4,.55],[0,0,.85],[0,-1.5,.75],[-.8,2.45,.3],[.8,2.45,.3]];
+const HIT=[[-1.15,-1.3,.46],[-1.15,1.8,.46],[1.15,-1.3,.46],[1.15,1.8,.46],[0,2.4,.4],[0,1.4,.55],[0,0,.85],[0,-1.5,.75],[-.8,2.45,.3],[.8,2.45,.3],
+  // costados entre las llantas: llegan a 1.2 de medio ancho, igual para todos los autos
+  ...[-.45,.25,.95].flatMap(z=>[[-.7,z,.5],[.7,z,.5]])];
 // sin crear listas nuevas en cada paso (la basura de memoria causa tirones): chocar reutiliza siempre las mismas dos
 const lista=()=>HIT.map(()=>[0,0,0,0]),PA=lista(),PB=lista(),TRAMOS=[1.7,0,-1.5],COMP=[1.08,1,.93];
 function puntosChoque(a,o=lista()){
