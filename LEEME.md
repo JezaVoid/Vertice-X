@@ -26,27 +26,6 @@ Si todos ya usan tu red de Tailscale: `npm run tailscale-privado`.
 ## Opción B: misma red Wi-Fi, sin Tailscale
 `npm start` y abre la dirección que aparece. El celular avisa del certificado: acepta continuar.
 
-## Opción C: página pública en Netlify (cualquiera con el link)
-Con cuentas, desde la carpeta vertice-x:
-1. `npm install`
-2. `npx netlify login`
-3. `npx netlify deploy --prod` (si pregunta, elige tu sitio o crea uno).
-4. Comparte la dirección que termina en netlify.app. Revisa que el sitio no tenga contraseña.
-
-Solo invitados: arrastra vertice-x-web.zip en app.netlify.com/drop.
-
-Plan gratuito (según la documentación de Netlify): 300 créditos al mes. Cada publicación gasta 15,
-cada GB de tráfico 20 y cada 10 000 visitas a archivos 2. Si se acaban, la página se pausa hasta el mes siguiente.
-
-La conexión entre celular y computadora usa el servicio gratuito de PeerJS; si falla o la red lo bloquea, no conectan.
-
-## Servidor de respaldo (opcional, solo en Netlify)
-Sirve cuando una red no deja conectar el celular con la computadora. La conexión ya trae el respaldo público de PeerJS, sin garantía.
-Para usar uno propio con Cloudflare (1 000 GB gratis al mes, después 0.05 USD por GB):
-1. En dash.cloudflare.com, en Realtime, crea una "TURN key". Te da un ID y un token.
-2. En Netlify, en las variables de entorno del sitio, agrega `TURN_KEY_ID` y `TURN_KEY_API_TOKEN` con esos valores.
-3. Vuelve a publicar. No escribas esas claves en el código.
-
 ## Práctica, ayudas y récords
 - Práctica: en el menú principal. Ayudas: cada jugador las elige en su celular, pestaña Auto.
 - Récords y fantasma se guardan en el navegador de la computadora. El fantasma sale a partir de la segunda vuelta.
@@ -109,7 +88,7 @@ El botón "Garaje" tiene color por zonas (predefinido o libre), número del 00 a
 
 ## Cuentas y puntos
 - Con A y B las cuentas quedan en `datos/cuentas.json` en tu computadora. Al actualizar el juego, conserva esa carpeta.
-- En Render quedan en Upstash. Con C quedan en Netlify. No se comparten entre A y C.
+- En Render quedan en Upstash.
 - El PIN no se puede recuperar.
 - Los puntos de invitado viven en ese celular y esa dirección web.
 

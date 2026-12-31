@@ -157,16 +157,10 @@ function ponerRuedas(g,P,aro){
 // ----- autos cerrados: misma huella que el monoplaza (largo, ancho y distancia entre ejes) -----
 // base: carrocería baja [z, medio ancho, y abajo, y arriba, ancho de arriba]; cab: cabina; techo: [z atrás, z delante, y, medio ancho]
 const CARROCERIAS={
-  2:{base:[[-2.1,.95,.34,.86,.85],[-1.3,1.08,.3,.94,.85],[.2,1.02,.28,.86,.85],[1.8,1.06,.3,.78,.8],[3.0,.9,.3,.6,.7],[3.2,.75,.32,.5,.7]],cab:[[-1.55,.82,.86,.95,.9],[-.7,.86,.86,1.38,.68],[.25,.86,.82,1.4,.68],[1.05,.84,.8,.85,.9]],techo:[-.62,.2,1.42,.6],aleron:'gt',faros:'finos'},
-  3:{nuevo:true,bicolor:true,base:[[-2.1,1.08,.34,.98],[-1.2,1.12,.3,.96],[.9,1.08,.3,.94],[2.2,1.04,.3,.9],[3.2,.94,.32,.68]].map(q=>[...q,.85]),cab:[[-2.0,.94,.94,1.0,.9],[-1.55,.94,.92,1.44,.74],[.1,.94,.88,1.46,.72],[1.0,.9,.86,.9,.9]],techo:[-1.52,.08,1.48,.68],aleron:'labio',faros:'escamoteables',raya:true,rotulo:'PIXEL'},
   4:{base:[[-2.1,1.05,.36,.98,.92],[-1.1,1.1,.3,.98,.92],[.5,1.04,.3,.9,.9],[2.4,1.08,.3,.88,.9],[3.2,1.02,.34,.8,.9]],cab:[[-1.35,.86,.96,1.0,.9],[-.8,.86,.95,1.4,.74],[.1,.86,.9,1.4,.74],[.55,.86,.9,.95,.92]],techo:[-.76,.06,1.42,.64],aleron:'cola',faros:'dobles',toma:true,franjas:true},
   5:{base:[[-2.15,1.1,.36,.92,.85],[-1.3,1.12,.3,1.0,.85],[.3,1.02,.28,.9,.85],[1.8,1.06,.3,.86,.85],[3.2,1.04,.32,.72,.85]],cab:[[-2.0,.8,.9,.96,.9],[-.6,.86,.95,1.38,.7],[.15,.86,.9,1.38,.7],[.8,.84,.86,.9,.92]],techo:[-.6,.1,1.4,.6],aleron:'labio',faros:'dobles',lateral:true,parrilla:true},
-  6:{base:[[-2.1,1.05,.3,.8,.85],[-1.2,1.14,.26,.88,.75],[0,.98,.26,.72,.75],[1.8,1.08,.26,.72,.72],[3.25,.8,.26,.42,.6]],cab:[[-1.3,.7,.8,.86,.8],[-.3,.74,.75,1.2,.6],[.45,.74,.72,1.18,.6],[1.6,.7,.68,.7,.9]],techo:[-.28,.4,1.22,.46],aleron:'fino',faros:'finos',tomas:true},
-  7:{base:[[-2.05,1.0,.3,.88,.88],[-1.3,1.12,.26,.94,.85],[.2,1.0,.26,.8,.85],[1.8,1.1,.26,.82,.8],[3.15,.95,.26,.56,.75]],cab:[[-1.3,.8,.88,.92,.9],[-.8,.8,.85,1.34,.66],[-.1,.8,.8,1.34,.66],[.8,.8,.78,.84,.9]],techo:[-.75,-.12,1.36,.54],aleron:'cisne',faros:'finos',splitter:true,toma:false,franja:true},
-  8:{base:[[-2.1,.98,.36,.98,.95],[-1.3,1.04,.32,1.0,.95],[1.0,1.02,.32,.94,.95],[2.5,1.0,.32,.86,.92],[3.15,.95,.36,.74,.9]],cab:[[-1.3,.88,.98,1.02,.95],[-.85,.88,.98,1.52,.78],[.55,.88,.94,1.52,.78],[1.15,.88,.92,.98,.95]],techo:[-.82,.52,1.54,.7],aleron:'labio',faros:'rectos',parrilla:true},
-  9:{base:[[-1.85,1.0,.36,1.04,.95],[-1.2,1.08,.32,1.04,.92],[.8,1.02,.32,.96,.92],[2.2,1.02,.32,.84,.9],[3.05,.9,.36,.66,.8]],cab:[[-1.8,.88,1.02,1.2,.9],[-1.35,.9,1.02,1.58,.76],[.35,.9,.96,1.56,.76],[1.3,.86,.92,.96,.92]],techo:[-1.32,.32,1.6,.7],aleron:'techo',faros:'finos',franja:true},
   10:{base:[[-1.9,1.02,.46,1.08,.95],[-1.2,1.1,.42,1.08,.9],[.8,1.04,.42,1.0,.9],[2.3,1.06,.42,.92,.88],[3.1,.96,.46,.76,.85]],cab:[[-1.88,.9,1.06,1.3,.9],[-1.4,.9,1.06,1.64,.76],[.2,.9,1.0,1.62,.76],[1.1,.88,.98,1.02,.92]],techo:[-1.36,.18,1.66,.72],aleron:'gt',faros:'dobles',focos:true,barro:true,toma_techo:true},
-  11:{nuevo:true,base:[[-2.05,1.08,.42,1.06],[-1.3,1.12,.4,1.08],[.4,1.04,.4,.98],[1.8,1.08,.4,.96],[3.2,.96,.42,.74]].map(q=>[...q,.85]),cab:[[-1.45,.88,1.04,1.1,.9],[-.85,.9,1.02,1.58,.72],[.2,.9,.96,1.58,.72],[1.05,.88,.94,.98,.92]],techo:[-.84,.18,1.61,.65],aleron:'cola',faros:'rectos',barro:true,toma:true,oro:true,niebla:true,banda:true,rotulo:'NOVA'}};
+};
 const PIEZAS={cofre:0,faros:0,sinAleron:false};
 // Busca la superficie real de un auto, para que las piezas se apoyen en ella y no floten.
 const rayo=new THREE.Raycaster();
@@ -271,7 +265,6 @@ function cerrado(id,color,dos,num){
   l.pon(cubito(cola[0]>-1.95?1.5:2,.08,.25),mCarbono,0,.3,cola[0]+.05);
   if(d.todoterreno)for(const s of [-1,1])barra(l,mCarbono,[s*.5,.3,cola[0]+.05],[s*.5,cola[2]+.06,cola[0]+.12],.05);
   if(d.parrilla){l.pon(cubito(.8,.2,.05),mNegro,0,morro[3]-.12,morro[0]+.02);l.pon(cubito(.84,.04,.06),mRin,0,morro[3]-.12,morro[0]+.03)}
-  const incl=z=>-Math.atan((altoEn(z+.15)-altoEn(z-.15))/.3);
   // franjas de una sola pieza, apoyadas en la chapa (y en el techo) para que no queden en escalones
   const cinta=(x,ancho,z0,z1,mt)=>{if(z1<=z0)return;const nz=Math.ceil((z1-z0)/.1),nx=Math.ceil(ancho/.12),v=[],ix=[];
     for(let i=0;i<=nz;i++){const z=z0+(z1-z0)*i/nz;for(let k=0;k<=nx;k++){const xx=x-ancho/2+ancho*k/nx;v.push(xx,topeDe(chapa,xx,z,altoEn(z))+.016,z)}}
@@ -400,61 +393,26 @@ Object.assign(CARROCERIAS,{
   12:perfil([[-2.0,.72,.42,.92],[-.9,.8,.38,.96],[.4,.66,.38,.9],[2.6,.5,.4,.84],[3.1,.46,.42,.78]],[[-1.6,.62,.92,1.2],[-1.2,.66,.92,1.6],[-.35,.66,.9,1.6],[-.1,.62,.88,1.1]],[-1.2,-.35,1.64,.56],{redondos:true,faros:'redondos',aleron:'',parrilla:true}),
   // Nocturno: prototipo muy bajo con la cabina en burbuja adelantada
   13:perfil([[-2.3,1.08,.26,.78],[-1.0,1.12,.24,.84],[.4,1.0,.24,.62],[2.0,1.1,.24,.66],[3.3,.9,.24,.36]],[[-.6,.4,.7,.78],[.2,.52,.66,1.1],[1.0,.5,.62,1.06],[1.8,.36,.6,.62]],[.3,.9,1.12,.34],{faros:'finos',aleron:'cisne',splitter:true,tomas:true,lateral:true}),
-  // Colibrí: cupé corto y ligero
-  16:perfil([[-1.85,.9,.36,.94],[-1.0,.98,.32,.92],[.8,.96,.3,.82],[2.1,1.0,.3,.72],[2.95,.82,.34,.56]],[[-1.55,.76,.92,1.02],[-.8,.8,.9,1.42],[.1,.8,.86,1.4],[1.05,.8,.82,.88]],[-.75,.06,1.44,.6],{faros:'rectos',aleron:'techo',dos_tonos:true,lateral:true}),
-  // Cóndor: compacto de rally, corto y alto
-  19:perfil([[-1.75,1.02,.46,1.12],[-1.1,1.14,.42,1.1],[.9,1.08,.42,1.0],[2.2,1.1,.42,.9],[2.85,.94,.46,.72]],[[-1.72,.88,1.08,1.4],[-1.3,.86,1.08,1.66],[0,.86,1.02,1.66],[1.0,.86,.96,1.04]],[-1.25,-.02,1.7,.68],{faros:'redondos',aleron:'techo',focosTecho:true,barro:true,lateral:true,zocalo:true,oro:true}),
   // Titán: prototipo de resistencia, cola larga y redondeada
   20:perfil([[-2.6,.86,.34,.62],[-1.4,1.1,.28,.96],[0,.98,.28,.72],[1.6,1.1,.28,.86],[3.0,.72,.3,.46]],[[-1.2,.46,.8,.96],[-.3,.56,.74,1.16],[.5,.54,.7,1.12],[1.15,.44,.68,.74]],[-.2,.35,1.18,.4],{redondos:true,faros:'redondos',aleron:'labio',franjas:true,tomas:true}),
-  // Halcón: deportivo de pista con la cola alta
-  21:perfil([[-2.1,1.08,.34,1.06],[-1.2,1.14,.3,1.02],[.2,.98,.3,.82],[1.9,1.04,.3,.74],[3.2,.86,.3,.5]],[[-1.1,.74,.96,1.06],[-.35,.78,.86,1.34],[.45,.76,.82,1.32],[1.35,.74,.76,.82]],[-.3,.4,1.36,.54],{faros:'finos',aleron:'cisne',splitter:true,toma:false,franja:true,oscuro:true}),
-  // Escorpión: cuña muy baja con tomas laterales
-  23:perfil([[-2.0,1.14,.3,.98],[-1.0,1.16,.26,.9],[.4,1.04,.26,.7],[2.0,1.06,.26,.58],[3.3,.72,.26,.36]],[[-.9,.72,.86,.94],[-.2,.72,.74,1.14],[.55,.7,.68,1.12],[1.9,.66,.6,.62]],[-.15,.5,1.16,.46],{faros:'finos',aleron:'fino',tomas:true,splitter:true,oscuro:true}),
-  // Cometa: perfil de gota, futurista
-  24:perfil([[-2.2,.7,.4,.86],[-1.3,1.0,.3,.94],[.6,1.08,.28,.84],[2.2,.98,.28,.62],[3.3,.5,.34,.46]],[[-1.7,.5,.86,.92],[-.7,.72,.88,1.3],[.5,.72,.82,1.3],[1.9,.5,.68,.72]],[-.5,.3,1.33,.44],{faros:'rectos',aleron:'',lateral:true,zocalo:true}),
-  // Lince: sedán deportivo anguloso
-  25:perfil([[-2.1,1.0,.34,1.04],[-1.2,1.1,.3,1.0],[.9,1.06,.3,.9],[2.3,1.08,.3,.8],[3.1,1.02,.34,.68]],[[-1.35,.84,1.0,1.06],[-.95,.82,.98,1.42],[.25,.82,.92,1.42],[1.05,.84,.88,.94]],[-.9,.2,1.45,.64],{faros:'dobles',aleron:'gt',splitter:true,lateral:true,parrilla:true})
-,
-  // Furia: cuña de motor central con alerón integrado y branquias laterales
-  26:{nuevo:true,base:[[-2.1,1.1,.34,1.0],[-1.2,1.14,.3,.98],[.9,1.06,.3,.82],[2.2,1.02,.3,.66],[3.25,.9,.32,.5]].map(q=>[...q,.85]),cab:[[-1.25,.84,.94,1.0,.9],[-.6,.9,.9,1.4,.7],[.15,.9,.84,1.4,.7],[1.35,.86,.78,.82,.92]],techo:[-.58,.13,1.42,.62],aleron:'no',faros:'escamoteables',splitter:true,branquias:true,puente:true,rotulo:'AEROLUZ'},
   // Tiburón Baja: camioneta alta de desierto, con caja, barra de luces y llantas grandes
   27:{nuevo:true,bicolor:true,todoterreno:true,banda:true,raya:true,base:[[-2.2,1.1,.66,1.24],[-1.2,1.14,.62,1.24],[.4,1.06,.62,1.22],[1.8,1.12,.62,1.2],[3.2,.98,.64,1.04]].map(q=>[...q,.85]),cab:[[-.62,.92,1.2,1.26,.92],[-.5,.96,1.18,1.98,.8],[.62,.96,1.18,1.98,.8],[1.3,.92,1.16,1.22,.92]],techo:[-.5,.6,2.0,.76],aleron:'no',faros:'cuadrados',focosTecho:true,barro:false,rotulo:'TORQUE'}
 });
 // carrocerías del catálogo nuevo: base y cabina igual que las demás, con anchos de arriba fijos
 const nueva=(base,cab,techo,extra)=>({nuevo:true,base:base.map(q=>[...q,.85]),cab:cab.map(q=>[...q,.9]),techo,...extra});
 Object.assign(CARROCERIAS,{
-  // cupé de drift: bajo, afilado, faldones anchos
-  2:nueva([[-2.1,1.08,.32,1.0],[-1.2,1.12,.28,.98],[.6,1.04,.28,.9],[2.2,1.04,.28,.82],[3.25,.9,.3,.56]],[[-1.55,.84,.96,1.02],[-.8,.9,.92,1.42],[.2,.9,.88,1.42],[1.15,.86,.84,.9]],[-.77,.18,1.44,.66],{faros:'rasgados',aleron:'labio',splitter:true,raya:true,zocalo:true,rotulo:'KRONO'}),
-  // hiperauto redondeado en dos tonos
-  6:nueva([[-2.15,1.04,.32,1.08],[-1.2,1.18,.28,1.14],[.3,1.02,.28,.86],[1.8,1.16,.28,.94],[3.2,.8,.3,.52]],[[-1.0,.62,1.08,1.12],[-.2,.7,.94,1.44],[.6,.7,.86,1.4],[1.6,.66,.82,.9]],[-.16,.58,1.45,.46],{bicolor:2,faros:'finos',aleron:'labio',splitter:true,parrilla:true}),
-  // motor trasero, faros redondos, alerón de cisne
-  7:nueva([[-2.15,1.06,.34,.8],[-1.3,1.16,.3,1.02],[.4,.96,.3,.9],[1.8,1.08,.3,.94],[3.2,.86,.32,.56]],[[-2.0,.74,.82,.86],[-.75,.82,.96,1.46],[.05,.82,.9,1.48],[1.0,.8,.86,.92]],[-.73,.03,1.5,.58],{faros:'redondos',aleron:'cisne',splitter:true,lateral:true,rotulo:'NOVA'}),
   // muscle negro con compresor en el cofre
   4:nueva([[-2.35,1.12,.36,1.06],[-1.2,1.12,.3,1.06],[.6,1.1,.3,1.0],[2.4,1.12,.3,1.0],[3.4,1.12,.34,.94]],[[-1.75,.9,1.02,1.08],[-1.05,.9,1.0,1.44],[-.25,.9,.98,1.44],[.4,.92,.96,1.04]],[-1.03,-.27,1.46,.68],{faros:'dobles',aleron:'cola',compresor:true,parrilla:true}),
   // fastback con dos franjas
   5:nueva([[-2.15,1.1,.36,1.04],[-1.3,1.14,.3,1.06],[.3,.98,.3,.96],[1.8,1.1,.3,.94],[3.25,1.04,.32,.84]],[[-2.1,.86,1.02,1.08],[-.8,.88,1.0,1.46],[.05,.88,.94,1.46],[.8,.86,.92,1.0]],[-.78,.03,1.48,.62],{faros:'dobles',aleron:'labio',franjas:true,parrilla:true,splitter:true}),
-  // sedán cuadrado de turismo con franjas diagonales
-  8:nueva([[-2.15,1.06,.34,1.06],[-1.3,1.1,.3,1.06],[.6,1.04,.3,.98],[1.8,1.1,.3,.96],[3.15,1.06,.32,.88]],[[-1.35,.92,1.04,1.1],[-1.15,.92,1.02,1.66],[.45,.92,.98,1.66],[.85,.92,.96,1.04]],[-1.13,.43,1.68,.76],{faros:'dobles',aleron:'labio',banda:true,splitter:true,rotulo:'PIXEL'}),
-  // cuña de acero con persianas traseras
-  9:nueva([[-2.15,1.1,.34,.98],[-1.2,1.12,.3,.98],[.8,1.06,.3,.9],[2.2,1.06,.3,.82],[3.2,1.0,.32,.64]],[[-1.75,.84,.94,1.0],[-.8,.9,.94,1.38],[.15,.9,.9,1.38],[1.3,.88,.84,.9]],[-.78,.13,1.4,.66],{faros:'barra',aleron:'',persianas:true,lateral:true}),
   // sedán de rally, toma en el cofre
   10:nueva([[-2.05,1.08,.4,1.04],[-1.3,1.12,.38,1.04],[.6,1.04,.38,.96],[1.8,1.1,.38,.94],[3.15,.96,.4,.72]],[[-1.35,.86,1.02,1.08],[-.85,.9,1.0,1.5],[.25,.9,.96,1.5],[1.0,.88,.92,1.0]],[-.83,.23,1.52,.66],{faros:'rasgados',aleron:'gt',toma:true,barro:true,niebla:true,oro:true,rotulo:'KRONO'}),
-  // Kitsune: cupé curvo con alerón grande
-  28:nueva([[-2.1,1.06,.32,1.06],[-1.2,1.18,.3,1.14],[.4,.98,.3,.92],[1.9,1.12,.3,.92],[3.2,.82,.32,.54]],[[-1.85,.76,1.04,1.08],[-.8,.84,1.02,1.54],[.0,.84,.94,1.52],[1.15,.8,.86,.92]],[-.75,-.02,1.56,.56],{faros:'finos',aleron:'gt',splitter:true,lateral:true,parrilla:true,raya:true,rotulo:'TORQUE'}),
-  // Ocaso 80: cuña muy angular de rines dorados
-  31:nueva([[-2.1,1.2,.3,1.1],[-1.1,1.2,.28,1.06],[.6,1.04,.28,.82],[2.0,1.12,.28,.6],[3.4,1.06,.3,.38]],[[-.95,.78,1.02,1.08],[-.3,.82,.92,1.32],[.3,.82,.84,1.32],[1.5,.8,.72,.76]],[-.28,.28,1.34,.58],{faros:'escamoteables',aleron:'gt',splitter:true,branquias:true,oro:true}),
   // Mantarraya: nariz larga, salpicaderas marcadas, escapes laterales
   32:nueva([[-2.1,1.0,.34,.94],[-1.3,1.18,.3,1.1],[-.4,.88,.3,.86],[1.8,1.16,.3,1.02],[3.55,.62,.32,.5]],[[-1.6,.7,.96,1.0],[-1.3,.76,.94,1.36],[-.6,.78,.9,1.36],[.2,.74,.88,.94]],[-1.28,-.62,1.38,.56],{faros:'redondos',aleron:'labio',branquias:true,escapes:true,parrilla:true}),
-  // Duna: cuña corta de rally con parabrisas envolvente
-  33:nueva([[-1.5,1.14,.42,1.12],[-.9,1.18,.38,1.1],[.6,.98,.36,.86],[1.8,1.1,.36,.82],[2.8,.86,.4,.52]],[[-.95,.96,1.08,1.14],[-.55,1.02,1.0,1.52],[.25,1.02,.9,1.52],[1.2,.78,.82,.88]],[-.53,.23,1.54,.72],{faros:'escamoteables',aleron:'labio',barro:true,niebla:true,banda:true,oro:true,rotulo:'AEROLUZ'})
 });
 Object.assign(CARROCERIAS,{
   // Orca: auto de pista, frente ancho, cofre negro y alerón elevado
   36:nueva([[-2.3,1.18,.32,.9],[-1.3,1.2,.3,1.02],[.3,.94,.3,.82],[1.8,1.2,.3,.96],[3.1,1.18,.28,.62]],[[-1.3,.6,.96,1.02],[-.55,.72,.92,1.46],[.3,.72,.9,1.46],[1.2,.7,.84,.9]],[-.52,.27,1.48,.46],{faros:'cuadrados',aleron:'cisne',splitter:true,capo:true,tomas:true}),
-  // Avispa: corto y redondo, tipo targa
-  37:nueva([[-1.8,.9,.36,.96],[-1.2,1.06,.3,1.06],[.4,.96,.3,.92],[1.8,1.06,.3,.92],[2.7,.78,.36,.72]],[[-1.1,.74,1.02,1.08],[-.65,.82,.98,1.54],[.2,.82,.96,1.54],[.95,.76,.9,.98]],[-.6,.14,1.56,.56],{faros:'redondos',aleron:'',dos_tonos:true}),
-  // Chispa: compacto corto y alto con alerón
-  39:nueva([[-1.75,1.02,.36,1.12],[-1.1,1.1,.32,1.12],[.6,1.02,.3,1.0],[1.9,1.08,.3,.94],[2.55,.84,.36,.72]],[[-1.65,.84,1.08,1.14],[-1.4,.9,1.04,1.74],[.1,.9,1.0,1.72],[1.05,.86,.94,1.02]],[-1.38,.08,1.76,.62],{faros:'redondos',aleron:'gt',splitter:true,parrilla:true}),
   // Cajón: sedán de líneas rectas
   40:nueva([[-2.3,1.1,.34,1.06],[-1.2,1.1,.3,1.06],[.6,1.1,.3,1.04],[2.0,1.1,.3,1.02],[3.05,1.1,.32,.98]],[[-1.25,.94,1.06,1.1],[-1.15,.96,1.04,1.6],[.35,.96,1.04,1.6],[.65,.94,1.02,1.08]],[-1.13,.33,1.62,.8],{faros:'dobles',aleron:'labio',parrilla:true,splitter:true}),
   // Burbuja: hatch alto de techo en otro color
@@ -466,22 +424,12 @@ Object.assign(CARROCERIAS,{
 });
 // rediseño: nueve autos que se parecían a otros, con silueta propia
 Object.assign(CARROCERIAS,{
-  // Lince: sedán de tres volúmenes, cajuela larga y plana
-  25:nueva([[-2.45,1.08,.34,1.16],[-1.2,1.1,.3,1.16],[.7,1.04,.3,1.0],[2.2,1.08,.3,.9],[3.15,1.02,.32,.8]],[[-1.0,.88,1.12,1.18],[-.6,.86,1.08,1.68],[.45,.86,1.02,1.68],[1.15,.86,.96,1.04]],[-.58,.43,1.7,.66],{faros:'dobles',aleron:'',splitter:true,parrilla:true,lateral:true}),
-  // Kitsune: dos puertas corto, cola levantada en pico
-  28:nueva([[-1.7,1.14,.42,1.34],[-1.15,1.16,.3,1.08],[.4,.98,.3,.9],[1.9,1.1,.3,.86],[2.75,.82,.34,.56]],[[-1.05,.74,1.06,1.1],[-.4,.8,1.0,1.52],[.2,.8,.94,1.5],[1.1,.78,.86,.92]],[-.38,.18,1.53,.54],{faros:'finos',aleron:'labio',splitter:true,raya:true,rotulo:'TORQUE'}),
   // Glaciar: compacto de rally alto y cuadrado, cola recta
   10:nueva([[-1.75,1.12,.5,1.3],[-1.2,1.14,.46,1.28],[.8,1.1,.46,1.2],[2.2,1.1,.46,1.14],[2.8,1.06,.5,1.02]],[[-1.74,1.0,1.26,1.9],[-1.6,1.02,1.24,1.98],[.55,1.02,1.18,1.98],[1.05,.98,1.14,1.2]],[-1.58,.52,2.0,.84],{faros:'cuadrados',aleron:'no',focosTecho:true,dosFocos:true,barro:true,oro:true,parrilla:true,rotulo:'KRONO'}),
-  // Cronos 81: todo en ángulo recto, frente alto y plano, cabina chica
-  9:nueva([[-2.15,1.16,.34,1.14],[-1.2,1.16,.3,1.14],[.8,1.16,.3,1.04],[2.2,1.16,.3,1.04],[3.2,1.16,.32,1.04]],[[-.92,.96,1.1,1.14],[-.88,.98,1.1,1.5],[.42,.98,1.04,1.5],[.62,.96,1.0,1.06]],[-.86,.4,1.52,.86],{faros:'barra',aleron:'',lateral:true,parrilla:true}),
-  // Furia: muy bajo, cola muy ancha y tomas grandes
-  26:nueva([[-2.1,1.34,.26,.9],[-1.2,1.36,.22,.96],[.5,.94,.22,.64],[2.1,.98,.22,.54],[3.35,.78,.24,.34]],[[-1.0,.66,.9,.94],[-.35,.72,.74,1.14],[.35,.72,.66,1.12],[1.55,.66,.6,.64]],[-.33,.33,1.16,.48],{faros:'finos',aleron:'',splitter:true,bocas:true,rotulo:'AEROLUZ'}),
   // Espectro 67: cofre largo, cabina atrás y lomo pintado en una línea hasta la cola
   5:nueva([[-2.3,1.16,.36,1.22],[-1.3,1.18,.3,1.14],[.3,.98,.3,.9],[1.8,1.08,.3,.9],[3.35,1.06,.32,.84]],[[-1.6,.86,1.1,1.2],[-.55,.88,.98,1.62],[.15,.88,.94,1.6],[.85,.86,.9,.96]],[-.55,.12,1.61,.64],{faros:'rectos',aleron:'cola',franjas:true,lomo:true}),
   // Cajón: vagoneta cuadrada
   40:nueva([[-2.35,1.12,.34,1.08],[-1.2,1.12,.3,1.08],[.6,1.12,.3,1.04],[2.0,1.12,.3,1.02],[3.05,1.12,.32,.98]],[[-2.33,.98,1.06,1.68],[-2.25,.98,1.06,1.72],[.45,.98,1.04,1.72],[1.0,.94,1.02,1.08]],[-2.22,.42,1.74,.84],{faros:'dobles',aleron:'no'}),
-  // Colina: hatchback de rally, portón inclinado y alerón en el techo
-  11:nueva([[-1.7,1.14,.42,1.1],[-1.15,1.18,.4,1.08],[.4,1.02,.4,.94],[1.9,1.12,.4,.9],[2.95,.92,.44,.66]],[[-1.68,.86,1.06,1.14],[-.95,.9,1.02,1.62],[0,.9,.96,1.6],[1.15,.84,.9,.96]],[-.92,0,1.63,.66],{faros:'redondos',aleron:'techo',barro:true,oro:true,banda:true,rotulo:'NOVA'}),
   // Burbuja: chiquito, cabina de domo y salpicaderas redondas
   41:nueva([[-1.6,.7,.5,.86],[-1.15,1.12,.34,1.16],[.2,1.06,.3,1.06],[1.6,1.12,.34,1.0],[2.4,.62,.5,.66]],[[-1.3,.7,1.0,1.2],[-.7,.82,1.0,1.8],[.3,.82,.96,1.8],[1.15,.66,.9,.96]],[-.6,.2,1.93,.4],{faros:'redondos',aleron:'no',dos_tonos:true,domo:true})
 });

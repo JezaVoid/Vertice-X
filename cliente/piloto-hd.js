@@ -123,7 +123,6 @@ function casquete(g,c,frente,nuca,vol,alto){const N=24,anillos=[[],[],[],[],[],[
 const tono=(c,k)=>'#'+new THREE.Color(c).multiplyScalar(k).getHexString();
 function peinar(cab,estilo,PELO,TINTE,liga,gorra){
   const C1=tono(PELO,1.18),C2=tono(PELO,1.34),C3=tono(PELO,.82),m=(pts,a,al,c,s)=>mechon(cab,pts,a,al,c,s);
-  const flequillo=()=>{m([[.18,H+.01,.14],[.06,H+.08,.24],[-.12,H+.06,.27],[-.27,H-.07,.24]],.11,.065,C1);m([[.19,H+.02,.05],[.06,H+.09,.12],[-.14,H+.08,.14],[-.31,H-.05,.1]],.12,.06,PELO)};
   if(estilo===4){casquete(cab,PELO,.2,-.12,0,0);return}
   if(gorra)casquete(cab,PELO,.17,-.17,0,0);
   else if(estilo===1)casquete(cab,PELO,.175,-.22,1,.045);else if(estilo===2||estilo===7)casquete(cab,PELO,.19,-.15,.45,.025);else casquete(cab,PELO,.175,-.17,1,.05);

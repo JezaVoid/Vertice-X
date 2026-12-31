@@ -24,7 +24,6 @@ function fx(k,x,y,z,base=relieve(x,z),mat2){const t=tipos[k],o=parts[np++%250];o
 const humos={};const humoDe=c=>c?humos[c]||(humos[c]=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55})):null;
 // temperatura de las llantas: azul fría, verde ideal, naranja caliente, rojo sobrecalentada
 const CALOR=[[0,new THREE.Color('#2f7bff')],[.25,new THREE.Color('#2f7bff')],[.45,new THREE.Color('#22c55e')],[.6,new THREE.Color('#22c55e')],[.75,new THREE.Color('#ff8c00')],[.92,new THREE.Color('#ef2020')],[1,new THREE.Color('#ef2020')]],tCalor=new THREE.Color(),GOMA=new THREE.Color('#17181b');
-const estadoLlanta=t=>t<.35?['Frías','#60a5fa']:t<.67?['Ideales','#4ade80']:t<.84?['Calientes','#fb923c']:['Sobrecalentadas','#f87171'];
 const negro=mat('#141519'),marcas=new THREE.InstancedMesh(cubo,negro,500);let nm=0;
 // las 500 marcas de derrape van en una sola llamada de dibujo
 marcas.count=0;marcas.frustumCulled=false;S.add(marcas);const unaMarca=new THREE.Object3D();unaMarca.scale.set(.45,.01,1.2);

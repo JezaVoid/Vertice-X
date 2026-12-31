@@ -140,6 +140,6 @@ for(const[n,f]of Object.entries(RASGOS)){const d=D[n],antes=d.extra;// las aleta
 // ninguna línea de arriba puede cruzar un paso de rueda
 for(const[n,d]of Object.entries(D))for(const c of RUEDA_Z){const r=arco(d),p=d.arriba,i=p.findIndex(q=>q[0]<=c);
   const a=p[i-1],b=p[i],y=b[1]+(a[1]-b[1])*(c-b[0])/(a[0]-b[0]);console.assert(y>.485*(r/.55)+r,'paso de rueda',n,c,y)}
-for(const[n,d]of Object.entries(D)){const id=MODELOS.findIndex(m=>m&&m.nombre===n),antes=CARROCERIAS[id];
-  CARROCERIAS[id]={propio:(color,segundo,num)=>armar(d,color,segundo,num),base:[[d.atras,1.15,.34,1.12],[d.frente,1.15,.32,.62]],techo:[d.cab[1][0],d.cab[2][0],d.cab[2][1],.7],faros:'rectos',nuevo:true,fijo:antes.fijo||true}}
+for(const[n,d]of Object.entries(D)){const id=MODELOS.findIndex(m=>m&&m.nombre===n);
+  CARROCERIAS[id]={propio:(color,segundo,num)=>armar(d,color,segundo,num),base:[[d.atras,1.15,.34,1.12],[d.frente,1.15,.32,.62]],techo:[d.cab[1][0],d.cab[2][0],d.cab[2][1],.7],faros:'rectos',nuevo:true,fijo:true}}
 })();
