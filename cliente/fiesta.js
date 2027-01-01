@@ -158,6 +158,8 @@ function fin_(){pon(sessionStorage,'torneo',null);torneo=null;$('podio').style.d
 // empate: más primeros lugares; si sigue, mejor puesto en la última carrera
 const tablaTorneo=()=>autos.map((a,i)=>({a,i,p:torneo.pts[i],g:torneo.gan?.[i]||0,u:torneo.ult?.[i]??i})).sort((x,y)=>y.p-x.p||y.g-x.g||x.u-y.u);
 const limpio=a=>nombreDe(a).replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c));
+// líder y segundo, solo en la última carrera del minitorneo
+window.granFinal=()=>torneo&&torneo.r===torneo.pistas.length-1?tablaTorneo().slice(0,2).map(x=>({a:x.a,n:limpio(x.a),p:x.p})):null;
 function tablaPuntos(){
   const celda=(t,c)=>nuevo('td',{textContent:t,className:c||''});
   const filas=tablaTorneo().map((x,k)=>nuevo('tr',{className:(k?'':'gana ')+(x.i<nJug?'humano':'')},celda((k+1)+'º'),celda(limpio(x.a),'piloto'),celda('+'+(PUNTOS_T[x.u]||0)),celda(x.p+' pts')));

@@ -27,6 +27,9 @@ function pinta(caja,m,pista,d,aviso){
   if(d.mio)linea('','Tu mejor: '+tiempo(d.mio));
   else if(!cuenta().token)linea('','Para publicar tu tiempo, inicia sesión con alias y PIN en tu celular');
 }
+// la vuelta a vencer, para la presentación del circuito (null si este modo no tiene récords)
+window.recordVuelta=async()=>{const m=modo();if(!m||!pista)return null;const d=await tabla(m,pista);
+  return!d||d.desactivado?null:d.top[0]?'Récord a vencer: '+tiempo(d.top[0].t)+' · '+d.top[0].alias:'Sin récord todavía. ¡Ponlo tú!'};
 // ----- al elegir mapa -----
 const caja=document.createElement('div');caja.id='recMapa';caja.className='rec';caja.hidden=true;
 const cabeza=window.SELECTOR&&SELECTOR.caja.querySelector('header');if(cabeza)cabeza.append(caja);

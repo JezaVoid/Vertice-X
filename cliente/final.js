@@ -224,6 +224,18 @@ window.simular=dt=>{
 };
 
 // ----- repetición -----
+// donas del ganador: al acabar la repetición gira pasando la meta. Solo es dibujo, la carrera no se entera
+const DONAS=2.8;
+function donas(t){
+  const a=autos[rep.gana],d=S3.dir(0),l=S3.lado(0),ang=t*5.2,r=3;
+  const c=S3.pts[0].clone().addScaledVector(d,16),x=c.x+(d.x*Math.cos(ang)+l.x*Math.sin(ang))*r,z=c.z+(d.z*Math.cos(ang)+l.z*Math.sin(ang))*r,y=altura(x,z,0);
+  // la trompa apunta un poco hacia dentro del círculo, como derrapando
+  const tx=-d.x*Math.sin(ang)+l.x*Math.cos(ang),tz=-d.z*Math.sin(ang)+l.z*Math.cos(ang),h=Math.atan2(tx+(c.x-x)/r*.7,tz+(c.z-z)/r*.7);
+  autos.forEach(o=>{if(o!==a)o.g.position.y=-500}); // los demás se apartan de la toma
+  a.g.position.set(x,y,z);a.g.rotation.set(0,h,0);a.p.set(x,a.p.y,z);
+  const ax=x-Math.sin(h)*1.6,az=z-Math.cos(h)*1.6;
+  if(++rep.n%3===0){fx('humo',ax,y+.3,az,y);unaMarca.position.set(ax,y+.04,az);unaMarca.rotation.y=h;unaMarca.updateMatrix();marcas.setMatrixAt(nm%500,unaMarca.matrix);marcas.count=Math.min(500,++nm);marcas.instanceMatrix.needsUpdate=true}
+}
 function graba(){
   if(repetida||rep||(fase!=='carrera'&&fase!=='fin')||(lider!==null&&S3.T>lider+1.5))return;
   if(paso_%2)return;
@@ -234,7 +246,7 @@ function graba(){
 function empiezaRepeticion(){
   repetida=true;if(primero===null||cuadrosGrabados.length<30||esReto())return;
   const p=S3.pts[0].clone().addScaledVector(S3.lado(0),10.8).addScaledVector(S3.dir(0),9);
-  rep={t:0,gana:primero,ojo:p.setY(altura(p.x,p.z,0)+2.6)};
+  rep={t:0,n:0,gana:primero,ojo:p.setY(altura(p.x,p.z,0)+2.6)};
   document.body.classList.add('repitiendo');letrero.style.display='block';
 }
 function termina(callado){if(!rep)return;rep=null;document.body.classList.remove('repitiendo');letrero.style.display='none';if(!callado)pint=0;const f=alAcabar;alAcabar=null;if(f)f()}
@@ -248,11 +260,12 @@ window.dibuja=(p,dt,orden,rect)=>{
   rep.t+=dt;
   const n=cuadrosGrabados.length,k=Math.min(n-1,Math.floor(rep.t/REPETICION*n));
   // los autos se llevan a donde estaban solo mientras se dibuja este cuadro
-  const reales=autos.map(a=>a.p.clone());
+  const reales=autos.map(a=>a.p.clone()),vistos=autos.map(a=>a.g.visible);
   autos.forEach((a,i)=>{const v=cuadrosGrabados[k].c[i];a.g.position.set(v[0],v[1],v[2]);a.g.rotation.set(v[3],v[4],v[5]);a.p.set(v[0],reales[i].y,v[2]);estelas[i].visible=false;saludos[i].g.visible=false});
+  if(rep.t>REPETICION)donas(rep.t-REPETICION);
   dibujaBase(p,dt,orden,[0,0,1,1]);
-  autos.forEach((a,i)=>a.p.copy(reales[i]));
-  if(rep.t>=REPETICION)termina();
+  autos.forEach((a,i)=>{a.p.copy(reales[i]);a.g.visible=vistos[i]});
+  if(rep.t>=REPETICION+DONAS)termina();
 };
 // saltar: toque, teclado o el botón de aceptar del celular
 addEventListener('pointerdown',e=>{if(rep){e.stopPropagation();e.preventDefault();termina()}},true);
@@ -367,3 +380,30 @@ window.publico=t=>{
 })();
 
 ;document.head.insertAdjacentHTML('beforeend','<style>@media (min-width:901px){html body section#p-resultados>.pie{box-shadow:none}}</style>');
+
+// ----- récord a vencer y gran final: mientras vuela la cámara, sin tapar el centro -----
+(function(){
+const css=document.createElement('style');css.textContent=`.presenta{position:fixed;z-index:5;pointer-events:none;color:#fff;font-family:Barlow,system-ui,sans-serif;background:#17171Ae6;border:2px solid #D50F1F;border-radius:4px 16px 4px 16px;animation:entra .5s ease-out}
+.presRecord{display:block;color:#D50F1F;font-weight:700;font-size:20px}
+#presFinal{top:18px;left:50%;translate:-50% 0;padding:8px 18px;text-align:center}#presFinal h2{margin:0;font:italic 800 26px Barlow,system-ui;color:#ffd60a}
+#presFinal .duelo{display:flex;align-items:center;gap:14px}#presFinal canvas{width:144px;height:78px;display:block}#presFinal em{font:italic 800 24px Barlow,system-ui;color:#D50F1F}
+@keyframes entra{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){.presenta{animation:none}}`;
+document.head.append(css);
+const el=(tag,texto,clase)=>{const e=document.createElement(tag);if(texto)e.textContent=texto;if(clase)e.className=clase;return e};
+let puestos=[],antes='';
+function presenta(){
+  // el letrero de salida ya trae circuito y clima: solo se le agrega la vuelta a vencer
+  window.recordVuelta?.().then(t=>{if(t&&fase==='intro'){const r=el('span',t,'presRecord');$('intro').append(r);puestos.push(r)}});
+  const d=window.granFinal?.();if(!d||d.length<2)return;
+  const f=el('div','','presenta');f.id='presFinal';const duelo=el('div','','duelo');
+  const lado=x=>{const l=el('div'),lienzo=el('canvas');lienzo.width=240;lienzo.height=130;l.append(lienzo,el('div',x.n+' · '+x.p+' pts'));window.dibujaFigura&&dibujaFigura(lienzo,datosPiloto(x.a));return l};
+  const dif=d[0].p-d[1].p;
+  duelo.append(lado(d[0]),el('em','VS'),lado(d[1]));f.append(el('h2','GRAN FINAL'),duelo,el('div',dif?'Los separan '+dif+' pts':'¡Van empatados!'));
+  puestos.push(f);document.body.append(f);
+}
+setInterval(()=>{
+  if(fase===antes)return;antes=fase;
+  puestos.forEach(e=>e.remove());puestos=[];
+  if(fase==='intro')presenta();
+},100);
+})();

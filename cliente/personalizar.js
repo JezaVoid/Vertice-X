@@ -161,6 +161,18 @@ let tabVista='',dibujado=0,cerca=1,altura=3;const mira=new THREE.Vector3(0,.55,0
 // contorno blanco alrededor de todo el auto o piloto, también donde queda encima de la plataforma:
 // primero el fondo, luego la silueta blanca corrida hacia cada lado y al final el modelo
 const blanco=new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false,depthWrite:false});
+// lo que no está desbloqueado se ve oscurecido y con un candado encima
+const oscuro=new THREE.MeshLambertMaterial({color:0x2a2d34});
+const candado=document.createElement('div');candado.textContent='🔒';candado.setAttribute('role','img');candado.setAttribute('aria-label','Bloqueado');
+candado.style.cssText='position:absolute;display:none;z-index:2;pointer-events:none;translate:-50% -50%;font-size:84px;filter:drop-shadow(0 4px 10px #000)';
+caja.append(candado);
+let bloqueado=false;
+function revisaCandado(esAuto){
+  if(esAuto)bloqueado=revisa(jug).falta;
+  else{const t=permitido(jug);bloqueado=!!t.pil&&t.pil.join()!==pilotoDe(jug).join()}
+  candado.style.display=bloqueado?'block':'none';
+  if(bloqueado){candado.style.left=lienzo.offsetLeft+lienzo.clientWidth/2+'px';candado.style.top=lienzo.offsetTop+lienzo.clientHeight*.52+'px'}
+}
 function dibujaConBorde(){
   const conPlato=plato&&plato.visible,W=lienzo.width,H=lienzo.height,g=2*r3.getPixelRatio();
   r3.autoClear=false;r3.clear();
@@ -168,7 +180,8 @@ function dibujaConBorde(){
   obj.visible=false;r3.render(escena,camara);obj.visible=true;if(plato)plato.visible=false;
   escena.overrideMaterial=blanco;
   for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){camara.setViewOffset(W,H,x*g,y*g,W,H);r3.render(escena,camara)}
-  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);r3.render(escena,camara);
+  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);if(bloqueado){verFx(false);escena.overrideMaterial=oscuro}
+  r3.render(escena,camara);escena.overrideMaterial=null;verFx(true);
   if(plato)plato.visible=conPlato;r3.autoClear=true;
 }
 // vista previa en la sección Humo y fuego: las mismas formas, colores y llama que usa la carrera
@@ -185,6 +198,26 @@ function efectosAuto(si){
       m.position.set((paso%4?1:-1)*(.85+Math.random()*.2),.2,cola+.4);m.rotation.set(Math.random()*6,Math.random()*6,0)}}
   for(const m of nube.children)if(m.visible){const v=m.userData.t-=.032;m.position.y+=.035;m.position.z-=.08;m.scale.setScalar(.14+(1-v)*.28);if(v<=0)m.visible=false}
 }
+// destape: al elegir otro auto sale cubierto con una lona que se levanta con un destello de luz
+const DESTAPE=1.4;
+let lona=null,modeloVisto='';
+function quitaLona(){if(!lona)return;escena.remove(lona.m,lona.luz);lona.m.geometry.dispose();lona.m.material.dispose();lona=null}
+function preparaLona(){
+  const caja3=new THREE.Box3().setFromObject(obj),m3=caja3.getSize(new THREE.Vector3()),c=caja3.getCenter(new THREE.Vector3());
+  const g=new THREE.PlaneGeometry(1,1,18,30);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position,base=[];
+  for(let i=0;i<p.count;i++){const u=p.getX(i)*2,v=p.getZ(i)*2,borde=Math.max(0,1-Math.pow(Math.abs(u),6))*Math.max(0,1-Math.pow(Math.abs(v),8));
+    base.push([c.x+u*m3.x*.62,.06+(caja3.max.y+.1)*Math.pow(borde,.35)+.04*Math.sin(u*9)*Math.sin(v*11),c.z+v*m3.z*.58,v])}
+  lona={m:new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0xc8102e,side:THREE.DoubleSide,transparent:true})),luz:new THREE.PointLight(0xfff2c0,0,14),base,t0:performance.now()};
+  lona.luz.position.set(c.x,caja3.max.y+1.6,c.z);lona.m.frustumCulled=false;escena.add(lona.m,lona.luz);mueveLona();
+}
+function mueveLona(){
+  if(!lona)return;const t=(performance.now()-lona.t0)/1000;if(t>=DESTAPE)return quitaLona();
+  const p=lona.m.geometry.attributes.position;
+  lona.base.forEach(([x,y,z,v],i)=>{const k=Math.max(0,t-.35-(1-v)*.12);p.setXYZ(i,x*(1-Math.min(.35,k*.5)),y+k*k*7,z-k*k*2.5)});
+  p.needsUpdate=true;lona.m.geometry.computeVertexNormals();
+  lona.m.material.opacity=Math.min(1,(DESTAPE-t)/.4);lona.luz.intensity=2.2*Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.35)/(DESTAPE-.35)))));
+}
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
   const ahora=performance.now();if(ahora-dibujado<31){reloj=requestAnimationFrame(dibuja3d);return}
@@ -193,10 +226,16 @@ function dibuja3d(){
   if(tab!==tabVista){tabVista=tab;if(tab==='cara')giro=.7}
   const clave=esAuto?'a'+auto()+'/'+estilo()+'/'+pilotoDe(jug):(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
-  const av=esAuto?avisosEfecto(auto()[0],estilo()).join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
+  const av=esAuto?[...avisosEfecto(auto()[0],estilo()),...(revisa(jug).falta?['🔒 Bloqueado: al salir se usa el básico. Consíguelo en tu celular']:[])].join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
-    autoVisto=null;obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),(autoVisto=a).g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
+    autoVisto=null;obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),(autoVisto=a).g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj);
+    // si cambia de auto otra vez mientras sigue tapado, se quita la lona para poder comparar rápido
+    const modelo=esAuto?jug+':'+auto()[0]:'';
+    if(modelo&&modeloVisto.split(':')[0]===String(jug)&&modelo!==modeloVisto&&!matchMedia('(prefers-reduced-motion:reduce)').matches){if(lona)quitaLona();else preparaLona()}
+    else if(!modelo)quitaLona();
+    if(modelo)modeloVisto=modelo}
+  mueveLona();
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
   if(esAuto){const libre=performance.now()>quieto,ver=enEfectos();if(libre){foco=ver?[2.3,.8,.5,-.6,3]:null;if(!ver)giro+=.016}
@@ -206,6 +245,7 @@ function dibuja3d(){
     const r=9.4*lejos*zoom*cerca;camara.position.set(Math.sin(giro)*r,altura*zoom,mira.z+Math.cos(giro)*r);camara.lookAt(mira)}
   else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);if(tab!=='cara'&&tab!=='gestos'&&obj.userData.vivo)obj.userData.vivo(performance.now()/1000);camara.position.z*=zoom}
   efectosAuto(esAuto&&enEfectos());
+  revisaCandado(esAuto);
   dibujaConBorde();
   reloj=requestAnimationFrame(dibuja3d);
 }
@@ -276,7 +316,14 @@ function abrir(){
     const aro=new THREE.Mesh(new THREE.TorusGeometry(3.7,.04,6,64),new THREE.MeshBasicMaterial({color:'#D50F1F'}));aro.rotation.x=Math.PI/2;plato.add(disco,aro,...pisoPulido());escena.add(plato)}catch(e){r3=null}
   jug=Math.min(jug,3);puesto='';foco=null;fondoTaller();caja.classList.add('ver');pinta();cancelAnimationFrame(reloj);dibuja3d();
 }
-function cerrar(){caja.classList.remove('ver');cancelAnimationFrame(reloj);guardar();if(fase==='menu'){aplicarAutos();pintaSala()}}
+// en el garaje se puede ver todo; al salir, lo que no es tuyo vuelve al básico
+const revisa=i=>{jug=i;const t=permitido(i);return{t,falta:t.mo!==auto()[0]||t.co!==auto()[1]||t.est.join()!==estilo().join()}};
+function devuelve(){
+  const antes=jug;
+  for(let i=0;i<nJug;i++){const{t,falta}=revisa(i);if(falta)cambia([t.mo,t.co],t.est);if(t.pil&&t.pil.join()!==pilotoDe(i).join())ponPiloto(i,t.pil)}
+  jug=antes;
+}
+function cerrar(){caja.classList.remove('ver');cancelAnimationFrame(reloj);devuelve();guardar();if(fase==='menu'){aplicarAutos();pintaSala()}}
 lienzo.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.55,Math.min(1.35,zoom+Math.sign(e.deltaY)*.08))},{passive:false});
 lienzo.onpointerdown=e=>{arrastra=e.clientX;foco=null;lienzo.setPointerCapture(e.pointerId)};
 lienzo.onpointermove=e=>{if(arrastra===null)return;giro-=(e.clientX-arrastra)*.01;arrastra=e.clientX;quieto=performance.now()+2500};

@@ -6,6 +6,15 @@ const nueva=(pista,humano)=>crearCarrera({THREE,pista,azar:azar(),parrilla:[1,2,
   pilotos:[{humano},...[1.04,.92,.98,1,.95].map((estilo,n)=>({estilo,carril:n%2?3:-3}))]});
 const DT=1/60;
 
+// contenedores: sin repetidos, lo mejor nunca sale, 25 como máximo y garantía de auto
+{require('./cliente/tienda.js');const T=globalThis.TIENDA,r=azar(),n=x=>Math.floor(r()*x),tengo=[];let secas=0,peor=0,x;
+  while((x=T.sortea('basico',tengo,secas,n))){tengo.push(x.id);secas=x.rareza==='legendaria'?0:secas+1;if(tengo.filter(i=>i[0]==='m').length<33)peor=Math.max(peor,secas)}
+  comprueba(new Set(tengo).size===tengo.length&&!tengo.some(i=>T.SOLO_TIENDA.includes(i))&&tengo.length===Object.keys(T.PRECIOS).length-T.SOLO_TIENDA.length&&peor<T.GARANTIA,'contenedores: sin repetidos, lo exclusivo no sale y auto garantizado')
+  comprueba(Object.keys(T.CAJAS).every(k=>{const u={alias:'Ana',compras:[]},vistas=new Set(),azar2=x=>Math.floor(r()*x);
+    for(let t=0;t<12;t++){const de=T.contenido(k,u.compras,T.semillaDe(u)).flat(),p=T.sortea(k,u.compras,0,azar2,T.semillaDe(u));
+      if(de.length!==25||!de.includes(p.id))return false;vistas.add(de.join());u.compras.push(p.id)}
+    return vistas.size===12&&T.CAJAS[k].prob.reduce((a,b)=>a+b)===100}),'contenedores: 25 al azar en cada tirada y el premio sale de ellas')}
+
 // carreras completas entre los pilotos del juego
 for(let pista=0;pista<22;pista++){
   const S=nueva(pista,false);S.largar(3,1);let golpes=0,pases=0,orden=null,nan=false;
@@ -361,6 +370,16 @@ console.log('reglas');
     p.kill();
   }
 
+  // abrir contenedores en el servidor: cobra una vez, entrega una cosa y no deja sin puntos
+  {const{atiende,clave}=require('./lib/cuentas.js'),d={},alm=almacenDe(d,[]),tk=(await atiende(alm,'registro',{alias:'Caja',pin:'111111'})).cuerpo.token,abre=h=>atiende(alm,'abrir',{alias:'Caja',token:tk,caja:'basico'},h);
+    const sin=await abre(5000),hay=await alm.leer(clave('Caja'));await alm.escribir(clave('Caja'),{...hay.valor,puntos:350},hay.marca);
+    const si=await abre(9000),otra=await abre(20000);
+    comprueba(sin.estado===402&&si.estado===200&&si.cuerpo.puntos===50&&si.cuerpo.compras.includes(si.cuerpo.premio.id)&&otra.estado===402,'contenedores: el servidor cobra, entrega y rechaza sin puntos')}
+  // candados: sin comprar sale lo básico, y el servidor solo cree lo de una sesión válida
+  {require('./cliente/tienda.js');const T=globalThis.TIENDA,{atiende,clave,comprasDe}=require('./lib/cuentas.js'),d={},alm=almacenDe(d,[]),
+      tk=(await atiende(alm,'registro',{alias:'Llave',pin:'111111'})).cuerpo.token,hay=await alm.leer(clave('Llave'));await alm.escribir(clave('Llave'),{...hay.valor,compras:['m6','c11']},hay.marca);
+    const ver=c=>T.filtra({mo:6,co:11,est:[],pil:[]},c,0),sin=ver([]),con=ver(await comprasDe(alm,'Llave',tk)),falso=await comprasDe(alm,'Llave','0'.repeat(48));
+    comprueba(sin.mo===T.INICIAL&&sin.co===0&&con.mo===6&&con.co===11&&!falso.length&&ver([]).mo!==6,'candados: sin comprar sale el básico y una sesión falsa no desbloquea')}
   // cuentas con el PIN guardado como antes siguen entrando
   const{atiende}=require('./lib/cuentas.js'),datos={},leidas=[],almacen=almacenDe(datos,leidas);
   const tk={};for(const a of['Ana','Beto'])tk[a]=(await atiende(almacen,'registro',{alias:a,pin:'654321'})).cuerpo.token;

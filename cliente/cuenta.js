@@ -15,7 +15,7 @@ async function servidor(accion,datos){
   catch(e){return{error:'Aquí no hay servidor de cuentas. Puedes jugar como invitado.',sinRed:true}}
   return r.ok?c:{error:c.error||'No se pudo completar',estado:r.status};
 }
-const toma=c=>{sesion={alias:c.alias,token:c.token||sesion.token,puntos:c.puntos,compras:c.compras,retos:c.retos,xp:c.xp};guarda()};
+const toma=c=>{sesion={secas:c.secas,alias:c.alias,token:c.token||sesion.token,puntos:c.puntos,compras:c.compras,retos:c.retos,xp:c.xp};guarda()};
 
 const css=document.createElement('style');css.textContent=`
 #mEntrada{position:fixed;inset:0;z-index:20;background:#14233b;display:flex;align-items:center;justify-content:center;overflow:auto;padding:12px;font-family:Barlow,system-ui,sans-serif}
@@ -65,7 +65,43 @@ function perfil(){
     el('div',{id:'eNivel',textContent:'Nivel '+TIENDA.nivel(u.xp)+' · '+((u.xp||0)%300)+' de 300 para el siguiente'}),
     el('div',{id:'eRetos',style:'font-size:14px;line-height:1.6;white-space:pre-line',textContent:'Retos\n'+TIENDA.RETOS.map(([id,t,p])=>((u.retos||[]).includes(id)?'✓ ':'○ ')+t+' (+'+p+')').join('\n')}),
     boton('Seguir jugando',cierra,'pri','eSeguir'),
+    boton('Contenedores y tienda',()=>cajas(),'','eCajas'),
     ...(sesion?[boton('Cerrar sesión',()=>{sesion=null;guarda();inicio()},'','eSalir'),boton('Borrar mi cuenta',borrar,'','eBorrar')]:[boton('Cambiar alias',()=>{invitado.alias='';guarda();inicio()}),boton('Registrarme para no perder mis puntos',acceso)])]);
+}
+// contenedores y tienda: todo con puntos ganados corriendo; el sorteo y el cobro los hace el servidor
+const nombreCosa=id=>id[0]==='m'?'Auto '+MODELOS[+id.slice(1)].nombre:TIENDA.NOMBRE_COSA[id]||id;
+// lo que puede salir ahora mismo en ese contenedor
+function verContenido(k,u){
+  const grupos=TIENDA.contenido(k,u.compras,TIENDA.semillaDe(u)),n=grupos.reduce((a,g)=>a+g.length,0);
+  const d=el('details');d.append(el('summary',{textContent:'Ver contenido ('+n+')'}),
+    ...grupos.flatMap((g,i)=>g.length?[el('div',{style:'font-size:14px;line-height:1.5;margin-top:6px',textContent:TIENDA.RAREZAS[i].toUpperCase()+' ('+g.length+'): '+g.map(nombreCosa).join(', ')})]:[]));
+  return d;
+}
+function cajas(resultado){
+  const u=yo(),hijos=[el('div',{textContent:u.puntos+' puntos'})];
+  if(resultado)hijos.push(el('div',{id:'eGanado',textContent:'¡Te salió '+nombreCosa(resultado.id)+'! ('+resultado.rareza+')',style:'background:#ffd60a;color:#15181c;font:800 20px Barlow,system-ui;padding:12px;border-radius:10px;text-align:center'}));
+  for(const[k,c]of Object.entries(TIENDA.CAJAS))hijos.push(
+    boton(c.nombre+' · '+c.precio+' pts',async()=>{
+      if(!sesion)return dice('Regístrate para abrir contenedores');
+      if(ocupado)return;if(u.puntos<c.precio)return dice('Te faltan '+(c.precio-u.puntos)+' puntos');
+      ocupado=true;dice('Abriendo…');const r=await servidor('abrir',{alias:sesion.alias,token:sesion.token,caja:k});ocupado=false;
+      if(r.error)return dice(r.error);toma(r);if(navigator.vibrate)navigator.vibrate([40,60,120]);cajas(r.premio)},'pri','eAbre_'+k),
+    el('small',{textContent:'Común '+c.prob[0]+'% · Rara '+c.prob[1]+'% · Épica '+c.prob[2]+'% · Legendaria '+c.prob[3]+'%'}),
+    verContenido(k,u));
+  hijos.push(el('small',{textContent:'El premio sale de las 25 que ves; después de cada tirada cambian. Nunca sale algo repetido. Cada '+TIENDA.GARANTIA+' aperturas, al menos un auto (legendaria). Lo marcado con ★ en la tienda (lo más exclusivo) solo se compra ahí.'}),
+    boton('Tienda directa',()=>sesion?tienda():dice('Regístrate para comprar'),'','eTienda'),
+    ...(sesion?[]:[boton('Registrarme',acceso)]),boton('Regresar',perfil));
+  const dice=pantalla('Contenedores',hijos);
+}
+// la tienda va por grupos: son más de cien cosas
+const GRUPOS=[['Autos','m'],['Pintura','cadl'],['Rines y llantas','rbx'],['Piezas','wnjqos'],['Humo y fuego','hfg'],['Piloto','kvt']];
+function tienda(){
+  const u=yo(),faltan=Object.keys(TIENDA.PRECIOS).filter(id=>!u.compras.includes(id))
+    .sort((a,b)=>(TIENDA.SOLO_TIENDA.includes(b)-TIENDA.SOLO_TIENDA.includes(a))||TIENDA.PRECIOS[a]-TIENDA.PRECIOS[b]);
+  pantalla('Tienda',[el('div',{textContent:u.puntos+' puntos'}),
+    ...GRUPOS.flatMap(([titulo,letras])=>{const de=faltan.filter(id=>letras.includes(id[0]));return de.length?[el('b',{textContent:titulo}),
+      ...de.map(id=>boton((TIENDA.SOLO_TIENDA.includes(id)?'★ ':'')+nombreCosa(id)+' · '+TIENDA.PRECIOS[id]+' pts',async()=>{await window.CUENTA.comprar(id);tienda()}))]:[]}),
+    boton('Regresar',()=>cajas(),'pri')]);
 }
 function borrar(){
   const p=el('input',{id:'ePin',placeholder:'PIN de 6 números',type:'password',inputMode:'numeric',maxLength:6});
@@ -102,6 +138,7 @@ window.CUENTA={
     if(sesion){sesion=null;guarda()}invitado.alias='';guarda();inicio()},
   async comprar(id){
     const precio=TIENDA.PRECIOS[id];if(!precio||ocupado||this.tiene(id))return;
+    if(!sesion&&id[0]==='m')return alert('Regístrate para conseguir más autos');
     if((yo().puntos||0)<precio)return alert('Te faltan '+(precio-(yo().puntos||0))+' puntos');
     if(!confirm('¿Comprar por '+precio+' puntos?'))return;
     if(!sesion){invitado.puntos-=precio;invitado.compras.push(id);return guarda()}

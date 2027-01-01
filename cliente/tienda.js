@@ -8,15 +8,66 @@ const PRECIOS={c8:300,c9:300,c10:300,c11:300, // colores Rosa, Cian, Negro, Dora
   k2:200,k3:300, // cascos con aletas y con estrella
   v1:150,v2:150,v3:150,v4:250, // visores
   t2:200,t3:250}; // trajes mitades y cuadros
+// autos: m<número>. Sin cuenta se usan los BASICOS (uno de cada categoría); el resto se gana o se compra
+const BASICOS=[8,33,1,24,27],INICIAL=1; // Leyenda 88
+const AUTOS_NORMALES=[49,2,3,4,5,9,10,11,12,13,15,16,18,19,20,21,23,25,28,31,32,36,37,39,40,41,42,43,45,6,47,48,50];
+const AUTOS_TOP=[46,7,26,0,51];
+for(const m of AUTOS_NORMALES)PRECIOS['m'+m]=800;
+for(const m of AUTOS_TOP)PRECIOS['m'+m]=2000;
+PRECIOS.c11=600;PRECIOS.v4=500;
+// piezas: [letra, posición en "est", precio, nombres por valor (0 = de serie, gratis; null = ya tiene artículo arriba)]
+const PIEZAS_TIENDA=[
+  ['d',3,250,[0,'Diseño Franjas',null,null,null,'Diseño Doble raya','Diseño Diagonal','Bandera México','Bandera Italia','Bandera Francia','Bandera Alemania','Bandera Japón','Diseño Retro','Diseño Neón','Diseño Camuflaje','Diseño Dorado','Diseño Navidad']],
+  ['r',5,250,[0,null,null,null,'Rin Cruz','Rin Panal','Rin Seis radios','Rin Rayos en V']],
+  ['b',7,150,[0,'Banda Blanca','Banda Roja','Banda Azul','Sin banda']],
+  ['h',8,200,[0,'Humo del color del auto','Humo Rosa','Humo Azul','Humo Verde','Humo Morado','Humo Naranja']],
+  ['w',10,350,[0,'Alerón Doble plano','Alerón Aleta central','Alerón Cola de pato','Alerón Gran ala']],
+  ['n',11,200,[0,'Nariz Punta afilada','Nariz Con aletas']],
+  ['j',12,200,[0,'Toma alta','Tomas laterales']],
+  ['q',22,300,[0,'Cofre Toma central','Cofre Ventilas','Cofre Doble joroba','Cofre Carbono']],
+  ['o',23,200,[0,'Faros Dobles','Faros Rasgados','Faros Barra LED','Faros Cuadrados']],
+  ['f',24,200,[0,'Humo en Nubes','Humo en Anillos','Humo en Rombos']],
+  ['g',26,300,[0,'Fuego Azul','Fuego Verde','Fuego Morado','Fuego Rosa']],
+  ['s',28,350,[0,'Escape Doble','Escape Cuádruple','Escape Lateral','Escape Vertical','Escape Central','Escape Cañón','Escapes Elevados','Escape Salida corta']],
+  ['x',29,400,[0,'Ensanchadores Atornillados','Ensanchadores Pintados','Ensanchadores Cuadrados','Ensanchadores De pista','Ensanchadores Todoterreno']]];
+const NOMBRE_PIEZA={l1:'Color libre'};
+for(const[letra,,precio,nombres]of PIEZAS_TIENDA)nombres.forEach((n,v)=>{if(n){PRECIOS[letra+v]=precio;NOMBRE_PIEZA[letra+v]=n}});
+PRECIOS.d13=PRECIOS.d15=600;PRECIOS.l1=800; // l1: color libre, un solo desbloqueo para las tres zonas
+// las piezas cuestan el doble de su precio base en la tienda (los autos no), para que las cajas sigan conviniendo
+for(const id in PRECIOS)if(id[0]!=='m')PRECIOS[id]*=2;
+// lo mejor NUNCA sale en contenedores: solo tienda directa. El color libre va aquí porque permite pintar de dorado
+const SOLO_TIENDA=[...AUTOS_TOP.map(m=>'m'+m),'c11','v4','l1','d13','d15','r7','w4','s6','s7','x5','q4','o3','g3'];
+const rareza=id=>SOLO_TIENDA.includes(id)?'exclusivo':id[0]==='m'?'legendaria':PRECIOS[id]>=700?'épica':PRECIOS[id]>=500?'rara':'común';
+const RAREZAS=['común','rara','épica','legendaria'];
+// probabilidades en %: común, rara, épica, legendaria; "cupo" reparte las 25 de la caja en esa proporción. Se muestran antes de abrir
+const CAJAS={basico:{nombre:'Básico',precio:300,prob:[65,25,8,2],cupo:[16,6,2,1]},pro:{nombre:'Pro',precio:450,prob:[40,32,20,8],cupo:[10,8,5,2]},elite:{nombre:'Élite',precio:550,prob:[20,32,32,16],cupo:[5,8,8,4]}};
+const GARANTIA=20; // cada 20 aperturas sin legendaria (auto), la siguiente lo es
+// las 25 que hay ahora en un contenedor: al azar, y salen otras 25 después de cada tirada.
+// La mezcla sale del alias y de cuántas cosas tienes: así el celular enseña exactamente las mismas de las que sortea el servidor.
+const revuelto=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>16,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);return(h^h>>>16)>>>0};
+const semillaDe=u=>(u.alias||'')+'|'+u.compras.length;
+const contenido=(caja,compras,semilla='')=>RAREZAS.map((r,i)=>Object.keys(PRECIOS).filter(id=>rareza(id)===r&&!compras.includes(id))
+  .sort((a,b)=>revuelto(semilla+caja+a)-revuelto(semilla+caja+b)).slice(0,CAJAS[caja].cupo[i]));
+// sortea algo que no se tenga; "azar(n)" da un entero de 0 a n-1 (en el servidor, criptográfico)
+function sortea(caja,compras,secas,azar,semilla){
+  const libres=contenido(caja,compras,semilla);
+  const peso=CAJAS[caja].prob.map((p,i)=>!libres[i].length||secas>=GARANTIA-1&&i<3&&libres[3].length?0:p),total=peso.reduce((a,b)=>a+b,0);
+  if(!total)return null;
+  let x=azar(total),i=0;while(x>=peso[i])x-=peso[i++];
+  return{id:libres[i][azar(libres[i].length)],rareza:RAREZAS[i]};
+}
+const NOMBRE_COSA={c8:'Color Rosa',c9:'Color Cian',c10:'Color Negro',c11:'Color Dorado',a1:'Acabado mate',a2:'Acabado metálico',d2:'Franjas laterales',d3:'Degradado',d4:'Cuadros',
+  r1:'Rin 1',r2:'Rin 2',r3:'Rin 3',k2:'Casco con aletas',k3:'Casco con estrella',v1:'Visor 1',v2:'Visor 2',v3:'Visor 3',v4:'Visor especial',t2:'Traje de mitades',t3:'Traje de cuadros',...NOMBRE_PIEZA};
 // qué artículo exige cada dato de la elección: [lista, posición, letra, resta]
-const REGLAS=[['est',0,'c',1],['est',1,'c',1],['est',6,'c',1],['est',2,'a',0],['est',3,'d',0],['est',5,'r',0],
+const REGLAS=[['est',0,'c',1],['est',1,'c',1],['est',6,'c',1],['est',2,'a',0],...PIEZAS_TIENDA.map(([l,k])=>['est',k,l,0]),['est',18,'l',0],['est',19,'l',0],['est',20,'l',0],
   ['pil',1,'c',0],['pil',3,'c',0],['pil',9,'c',1],['pil',11,'c',1],['pil',13,'c',1],['pil',2,'k',0],['pil',12,'v',0],['pil',10,'t',0]];
-const articulo=(letra,valor,resta)=>{if(globalThis.TIENDA.todo)return null;const id=letra+(valor-resta);return PRECIOS[id]?id:null};
+const articulo=(letra,valor,resta)=>{if(globalThis.TIENDA.todo)return null;const id=letra==='l'?(valor?'l1':''):letra+(valor-resta);return PRECIOS[id]?id:null};
 const premio=r=>(r.fin?100+Math.max(0,r.n-r.pos)*20:20)+(r.fin&&r.vr?50:0)+(r.fin&&r.limpio?30:0);
 // quita lo que no se ha comprado (se puede ver en la vista previa, pero no usar)
 function filtra(sel,compras,colorBase){
   const s={...sel,pil:sel.pil.slice(),est:sel.est.slice()},tiene=id=>!id||compras.includes(id);
   if(!tiene(articulo('c',s.co,0)))s.co=colorBase;
+  if(s.mo!==undefined&&!tiene(articulo('m',s.mo,0)))s.mo=INICIAL; // auto bloqueado: sale con el inicial
   for(const[l,k,letra,resta]of REGLAS)if(!tiene(articulo(letra,s[l][k],resta)))s[l][k]=0;
   return s;
 }
@@ -52,7 +103,7 @@ function retoDelDia(fecha){
   return{pista,mo:(h>>>8)%12,piso:PISO[pista]};
 }
 // INTERRUPTOR: true = todo disponible sin comprar. En false vuelven los candados; los puntos y compras no se tocan.
-const TODO_DESBLOQUEADO=true;
+const TODO_DESBLOQUEADO=false;
 if(TODO_DESBLOQUEADO)for(const c of CELEBRA)c[1]=1;
-globalThis.TIENDA={todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra};
+globalThis.TIENDA={todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra,BASICOS,INICIAL,CAJAS,GARANTIA,SOLO_TIENDA,NOMBRE_COSA,rareza,sortea,contenido,semillaDe,RAREZAS};
 })();

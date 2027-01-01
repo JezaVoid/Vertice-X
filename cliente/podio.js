@@ -34,6 +34,7 @@ function datosDe(a){
   const i=autos.indexOf(a);
   return i<nJug&&window.pilotoDe?pilotoDe(i).slice():pilotoRival(i);
 }
+window.datosPiloto=a=>datosDe(a);
 // tres autos en orden: primero, segundo, tercero
 function muestra(orden){
   ambienta();

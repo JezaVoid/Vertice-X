@@ -122,7 +122,7 @@ const wss=new WebSocketServer({server:srv,maxPayload:modo==='enlinea'?4096:16384
 // sin esto, un mensaje demasiado grande apaga el servidor entero
 wss.on('connection',s=>s.on('error',()=>{}));
 if(modo==='enlinea'){
-  const salas=require('./lib/salas.js').crearSalas({rangos,amigos,records}),porIp=new Map(),malas=new Map(); // malas: intentos de amigos con sesión inválida
+  const salas=require('./lib/salas.js').crearSalas({rangos,amigos,records,compras:(a,t)=>require('./lib/cuentas.js').comprasDe(almacen,a,t)}),porIp=new Map(),malas=new Map(); // malas: intentos de amigos con sesión inválida
   setInterval(()=>salas.tic(),1000/60);setInterval(()=>{porIp.clear();malas.clear()},60000);
   // conexiones abiertas a la vez por internet: margen para una casa o un salón, sin que uno solo llene las 100 salas
   const abiertas=new Map(),TOPE_IP=30;

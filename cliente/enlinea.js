@@ -8,6 +8,8 @@ let idPremio='',premiosLinea=null,cambioRango=null,ranking=null,podio=null,finEm
 
 const manda=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function conecta(primero){
+  // la sesión va con la entrada a una sala: el servidor revisa qué autos y piezas son tuyos
+  if(['crear','unir','buscar'].includes(primero.t))primero.cuenta={alias:remotos[0].al,token:remotos[0].tk};
   pendiente=primero;
   if(ws&&ws.readyState===1){manda(primero);return}
   if(ws&&ws.readyState===0)return;

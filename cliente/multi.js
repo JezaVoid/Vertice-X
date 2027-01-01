@@ -42,7 +42,7 @@ const planoSombra=new THREE.PlaneGeometry(3.8,4.75).rotateX(-Math.PI/2);
 const sombras=autos.map(a=>{const m=new THREE.Mesh(planoSombra,sombraMat);m.position.set(0,.02,.25);a.g.add(m);return m});
 
 // ----- autos elegidos -----
-let elegidos=[0,1,2,3].map(i=>[0,i]),mio=[0,0];
+let elegidos=[0,1,2,3].map(i=>[1,i]),mio=[1,0]; // el inicial es uno de los básicos
 let estilos=[0,1,2,3].map(estiloBase),miEstilo=estiloBase();
 try{const x=JSON.parse(sessionStorage.getItem('estilos'));if(x&&x.length===4&&x.every(estiloValido))estilos=x}catch(e){}
 try{const x=JSON.parse(localStorage.getItem('miEstilo'));if(estiloValido(x))miEstilo=x}catch(e){}
@@ -60,16 +60,26 @@ function leerElecciones(){
     if(estiloValido(r.est)&&cambioCelular('e'+i,r.est.join()))estilos[i]=fundeEstilo(estilos[i],r.est)}
   guardaSiCambia('autos',JSON.stringify(elegidos));guardaSiCambia('estilos',JSON.stringify(estilos));
 }
+// lo que cada jugador puede usar: lo comprado en su celular; sin celular, lo básico
+const comprasDe=i=>conectado(i)&&remotos[i].cp||[];
+const enReto=()=>{try{return !!JSON.parse(sessionStorage.getItem('reto'))}catch(e){return false}}; // el reto presta su auto
+function permitido(i){
+  const [mo,co]=nJug===1?mio:elegidos[i],est=estiloDe(i);
+  if(!window.TIENDA)return{mo,co,est};
+  const x=TIENDA.filtra({mo,co,est,pil:window.pilotoDe?pilotoDe(i):[]},comprasDe(i),i);
+  if(enReto())x.mo=mo;
+  return x;
+}
 // pone en la pista el auto de cada quien; los rivales varían si alguien no lleva monoplaza
 function aplicarAutos(){
   leerElecciones();
-  const de=i=>nJug===1?mio:elegidos[i];
+  const usa=[...Array(nJug).keys()].map(permitido),de=i=>[usa[i].mo,usa[i].co],estiloUsa=i=>usa[i].est;
   const variado=autos.slice(0,nJug).some((a,i)=>MODELOS[de(i)[0]].cat!==0);
-  const humanos=[...Array(nJug).keys()],pintado=i=>{const e=estiloDe(i);return e[18]?hexDe(e[18]):PINTURAS[de(i)[1]]};
+  const humanos=[...Array(nJug).keys()],pintado=i=>{const e=estiloUsa(i);return e[18]?hexDe(e[18]):PINTURAS[de(i)[1]]};
   const colores=coloresRivales(COLOR_RIVAL,humanos.map(pintado)),modelos=modelosRivales(humanos.map(i=>de(i)[0]),variado);
   autos.forEach((a,i)=>{
     const h=i<nJug;
-    if(!cambiarAuto(i,h?de(i)[0]:modelos[i],h?PINTURAS[de(i)[1]]:colores[i],h?estiloDe(i):estiloRivalAuto(i)))return;
+    if(!cambiarAuto(i,h?de(i)[0]:modelos[i],h?PINTURAS[de(i)[1]]:colores[i],h?estiloUsa(i):estiloRivalAuto(i)))return;
     vestir(a);colocar(a);
   });
 }

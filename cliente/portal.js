@@ -9,9 +9,9 @@ html body #p-principal .op{display:grid;grid-template-columns:auto 1fr;align-con
 html body #p-principal .op svg{grid-row:span 2;width:clamp(28px,5.4vh,46px);height:clamp(28px,5.4vh,46px);fill:none;stroke:${R};stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html body #p-principal .op small{font-size:clamp(13px,1.8vh,16px);line-height:1.3;opacity:1;color:#4A4950}
 html body #opRapida{order:1;grid-column:1/-1;background:${R};color:#fff;padding-block:clamp(14px,3vh,30px);font-size:clamp(28px,5.4vh,48px)}
-html body #opLocal{order:2}html body #opCamp{order:3}html body #p-principal #opEnLinea{order:3}
-html body #p-principal #opPractica,html body #p-principal #opReto,html body #p-principal #opPerso,html body #p-principal #opLocal,html body #p-principal #opCamp,html body #p-principal #opEnLinea{grid-column:span 2;grid-template-columns:1fr;row-gap:4px;align-content:start}
-html body #p-principal #opPractica svg,html body #p-principal #opReto svg,html body #p-principal #opPerso svg,html body #p-principal #opLocal svg,html body #p-principal #opCamp svg,html body #p-principal #opEnLinea svg{grid-row:auto}
+html body #opCont{order:2}html body #opCamp{order:3}html body #p-principal #opEnLinea{order:3}
+html body #p-principal #opPractica,html body #p-principal #opReto,html body #p-principal #opPerso,html body #p-principal #opCont,html body #p-principal #opCamp,html body #p-principal #opEnLinea{grid-column:span 2;grid-template-columns:1fr;row-gap:4px;align-content:start}
+html body #p-principal #opPractica svg,html body #p-principal #opReto svg,html body #p-principal #opPerso svg,html body #p-principal #opCont svg,html body #p-principal #opCamp svg,html body #p-principal #opEnLinea svg{grid-row:auto}
 html body #opPractica{order:4}html body #opReto{order:5}html body #opPerso{order:6}
 html body #p-principal #opLogros,html body #p-principal #opAjustes,html body #p-principal #opAyuda{order:7;grid-column:span 2;padding-block:clamp(5px,.9vh,10px);font-size:clamp(17px,2.4vh,22px);background:transparent;border-color:#D6D6DA}
 html body #p-principal #opLogros small,html body #p-principal #opAjustes small,html body #p-principal #opAyuda small{display:none}
@@ -47,7 +47,7 @@ html body #p-ajustes label:has(#auto){flex-direction:row-reverse}
 document.head.append(css);
 const ICONOS={
   opRapida:'M13 2 4 14h7l-1 8 9-12h-7z',
-  opLocal:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 4 4 7',
+  opCont:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
   opCamp:'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M8 21h8M9 18h6',
   opPractica:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M3 11c5-2 13-2 18 0M12 14v7',
   opReto:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4',

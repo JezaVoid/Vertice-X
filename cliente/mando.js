@@ -4,7 +4,7 @@
   const lee=(a,k)=>{try{return JSON.parse(a.getItem(k+puesto))}catch(e){return null}};
   const guarda=()=>{try{localStorage.setItem('auto'+puesto,JSON.stringify([inp.mo,inp.co]));localStorage.setItem('piloto'+puesto,JSON.stringify(inp.pil));localStorage.setItem('estilo'+puesto,JSON.stringify(inp.est));localStorage.setItem('ayuda'+puesto,JSON.stringify(inp.ay));localStorage.setItem('linea'+puesto,JSON.stringify(inp.li));localStorage.setItem('celebra'+puesto,JSON.stringify(inp.ce));sessionStorage.setItem('listo'+puesto,inp.ok)}catch(e){}};
   const prev=lee(localStorage,'auto'),pp=lee(localStorage,'piloto');
-  inp.mo=prev&&MODELOS[prev[0]]?prev[0]:0;inp.co=prev&&PINTURAS[prev[1]]?prev[1]:puesto-1;inp.ok=lee(sessionStorage,'listo')?1:0;
+  inp.mo=prev&&MODELOS[prev[0]]?prev[0]:TIENDA.INICIAL;inp.co=prev&&PINTURAS[prev[1]]?prev[1]:puesto-1;inp.ok=lee(sessionStorage,'listo')?1:0;
   const pc=completaPiloto(pp,puesto-1),pe=lee(localStorage,'estilo');
   inp.pil=pilotoValido(pc)?pc:pilotoBase(puesto-1);inp.est=estiloValido(pe)?pe:estiloBase();inp.k=0;inp.bt=0;window.enMenu=true;
   const ay=lee(localStorage,'ayuda');inp.ay=ay===0||ay===2?ay:1;
@@ -88,8 +88,8 @@
     sonido:[volumen('Volumen general',0),volumen('Motor',1),volumen('Efectos',2),volumen('Comentarista',3),
       {t:'',libre:1,v:()=>sonidoAhora()[0]?'🔇 Silenciar':'🔊 Activar sonido',azar:()=>{const g=sonidoAhora()[0];if(g)antesMudo=g;ponSonido(0,g?0:antesMudo)}}],
     piloto:[...Object.entries(TABS_PILOTO).flatMap(([k,[n,claves]])=>seccion(n,claves.map(dePiloto),{vista:k})),...seccion('Guardar y deshacer',extras(clavesPiloto))],
-    auto:[...seccion('Auto',[{t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m&&m.cat===c)}},
-      {t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
+    auto:[...seccion('Auto',[{articulo:()=>TIENDA.articulo('m',inp.mo,0),t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m&&m.cat===c)}},
+      {articulo:()=>TIENDA.articulo('m',inp.mo,0),t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
       {articulo:()=>TIENDA.articulo('c',inp.co,0),t:'Color principal',v:()=>NOMBRE_PINTURA[inp.co],mover:s=>inp.co=giraOpc(PINTURAS,inp.co,s)},
       ...[0,1,2,3,9,10,11,12,28,29].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},]),...seccion('Ruedas',[5,6,7,8].map(deAuto)),dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,5,6,7,8,9])inp.est[k]=azar(OPC_AUTO[k][1].length)})]};
   console.assert(PESTANAS.piloto.filter(f=>f.sec).length===Object.keys(TABS_PILOTO).length+1&&PESTANAS.auto.filter(f=>f.sec).length===2,'secciones del menú');
@@ -122,7 +122,7 @@
     else if(b===2)do fila=(fila+1)%FILAS.length;while(FILAS[fila].oculta&&FILAS[fila].oculta());
     else if(b===6){if(inp.ok)inp.ok=0;else if(anfitrion)pest='pantalla'}
     else if(f.libre){if(f.azar){if(b===5)f.azar()}else f.mover(b===3?-1:1)} // el sonido se cambia aunque ya esté LISTO
-    else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=TIENDA.filtra(inp,CUENTA.compras(),puesto-1);inp.co=x.co;inp.pil=x.pil;inp.est=x.est}} // al azar solo entre lo que ya tienes
+    else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=TIENDA.filtra(inp,CUENTA.compras(),puesto-1);inp.mo=x.mo;inp.co=x.co;inp.pil=x.pil;inp.est=x.est}} // al azar solo entre lo que ya tienes
     else if(b===5){const art=f.articulo&&f.articulo();if(art&&!CUENTA.tiene(art))CUENTA.comprar(art)}
     else if(!inp.ok)f.mover(b===3?-1:1);
     if(!f.deshace&&antes.join()!==inp.pil.join()){pasado.push(antes);if(pasado.length>30)pasado.shift()}
@@ -172,6 +172,10 @@
     d.classList.toggle('res',enTabla());d.classList.toggle('finCarrera',enTabla()&&!!sig); // en la tabla final tampoco van las pestañas
     botonListo();
     const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();
+    // lo que no es tuyo se ve oscurecido y con candado
+    const mio_=TIENDA.filtra(x,CUENTA.compras(),puesto-1),cierra_=esAuto?mio_.mo!==x.mo||mio_.co!==x.co||mio_.est.join()!==x.est.join():mio_.pil.join()!==x.pil.join();
+    let c=$('mCandado');if(!c){c=document.createElement('div');c.id='mCandado';c.textContent='🔒';c.setAttribute('aria-label','Bloqueado');c.style.cssText='position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:56px;pointer-events:none;filter:drop-shadow(0 3px 8px #000)';$('mVista').append(c);if(getComputedStyle($('mVista')).position==='static')$('mVista').style.position='relative'}
+    c.style.display=cierra_?'':'none';$('mVista').firstChild.style.filter=cierra_?'brightness(.3)':'';
     let n=$('mNota');if(!n){n=document.createElement('div');n.id='mNota';n.setAttribute('role','status');$('mVista').append(n)}
     const av=esAuto?avisosEfecto(x.mo,x.est,true).join('\n'):'';if(n.textContent!==av)n.textContent=av;
     if(R&&(G||yo&&pest!=='sonido')&&clave!==visto){visto=clave;if(obj){escena.remove(obj);if(obj.userData.auto)liberaAuto(obj);else liberaPiloto(obj)}
@@ -329,7 +333,8 @@
     e.textContent=m.cuenta;e.style.display=m.cuenta?'block':'none';
   }
   // lo bloqueado se ve en la vista previa, pero a la carrera va sin ello
-  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),tk:CUENTA.sesion(),ce:CUENTA.nivel()>=TIENDA.CELEBRA[x.ce||0][1]?x.ce||0:0});
+  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),tk:CUENTA.sesion(),cp:CUENTA.compras(), // la computadora aplica los mismos candados
+    ce:CUENTA.nivel()>=TIENDA.CELEBRA[x.ce||0][1]?x.ce||0:0});
   CUENTA.alCambiar(()=>{$('mCuenta').textContent=CUENTA.etiqueta();pinta()});
   $('mCuenta').onclick=()=>CUENTA.abre();
   CUENTA.inicia();
