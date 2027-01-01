@@ -86,6 +86,8 @@ En Ajustes, "Nitidez": **Automática** usa la resolución real de la pantalla (c
 
 El botón "Garaje" tiene color por zonas (predefinido o libre), número del 00 al 99, cofres, faros, alerones, humo y fuego de escape. Cada jugador se guarda en el navegador en JSON (versión 2) y se puede exportar o importar como archivo. Las piezas solo cambian el aspecto.
 
+Al entrar se ve un taller pintado una sola vez (no cuesta FPS), con tus victorias como trofeos y el banderín de tu escudería. La cámara se acerca a la pieza que cambias, el piso tiene sombra y brillos pintados, y cada cambio suelta chispas y suena una pistola de tuercas.
+
 ## Cuentas y puntos
 - Con A y B las cuentas quedan en `datos/cuentas.json` en tu computadora. Al actualizar el juego, conserva esa carpeta.
 - En Render quedan en Upstash.
