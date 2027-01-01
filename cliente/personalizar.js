@@ -157,7 +157,7 @@ window.ordenGaraje=(orden,valor)=>{
 };
 // al salir, el celular se queda con lo mismo que la computadora para no deshacerlo después
 window.eleccionGaraje=()=>({mo:mio[0],co:mio[1],est:miEstilo,pil:pilotoDe(0)});
-let dibujado=0,cerca=1,altura=3;const mira=new THREE.Vector3(0,.55,0);
+let tabVista='',dibujado=0,cerca=1,altura=3;const mira=new THREE.Vector3(0,.55,0);
 // contorno blanco alrededor de todo el auto o piloto, también donde queda encima de la plataforma:
 // primero el fondo, luego la silueta blanca corrida hacia cada lado y al final el modelo
 const blanco=new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false,depthWrite:false});
@@ -189,7 +189,9 @@ function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
   const ahora=performance.now();if(ahora-dibujado<31){reloj=requestAnimationFrame(dibuja3d);return}
   dibujado=ahora;
-  const tab=parte(),esAuto=!tab,clave=esAuto?'a'+auto()+'/'+estilo()+'/'+pilotoDe(jug):(tab==='casco'?'c':'p')+pilotoDe(jug);
+  const tab=parte(),esAuto=!tab;
+  if(tab!==tabVista){tabVista=tab;if(tab==='cara')giro=.7}
+  const clave=esAuto?'a'+auto()+'/'+estilo()+'/'+pilotoDe(jug):(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
   const av=esAuto?avisosEfecto(auto()[0],estilo()).join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
   if(clave!==puesto){puesto=clave;

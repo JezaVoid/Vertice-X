@@ -46,7 +46,7 @@ window.guardaConjunto=(j,n,p)=>{const x=guardados(j);x[n]=p.slice();try{localSto
 const VISTAS={cuerpo:[4.4,1.35,.98],cara:[1.75,1.72,1.66],pelo:[2.2,1.85,1.66],traje:[3.4,1.35,1.02],casco:[1.45,.22,0],gestos:[5.8,1.5,1.12]};
 window.vistaPiloto=(obj,cam,tab,p,t,arrastre=0)=>{const[d,y,m]=VISTAS[tab]||VISTAS.cuerpo,k=Math.max(1,.8/cam.aspect);
   if(obj.userData.anima)obj.userData.anima(t,tab==='gestos'?p[18]:-1);
-  obj.rotation.y=(tab==='casco'?t*.9:Math.sin(t*.7)*.55)+arrastre;cam.position.set(0,y,d*k);cam.lookAt(0,m,0)};
+  obj.rotation.y=(tab==='casco'?t*.9:tab==='cara'?0:Math.sin(t*.7)*.55)+arrastre; /* la cara se queda de frente */ cam.position.set(0,y,d*k);cam.lookAt(0,m,0)};
 // luz de contorno: separa la figura del fondo
 window.luzContorno=escena=>{const l=new THREE.DirectionalLight('#ffffff',.55);l.position.set(-2,3,-4);escena.add(l)};
 // ----- piezas de bloque: casi todo comparte un material y se une en un solo dibujo por grupo -----
