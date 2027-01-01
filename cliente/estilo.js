@@ -99,7 +99,7 @@ window.avisosEfecto=(modelo,e,celular)=>{
     if(e[21]&&e[9])a.push('Tu número libre manda sobre este número');
   }
   if(e[7]===4&&d.nuevo)a.push('Este auto ya viene sin banda');
-  const pista=[[e[14],'estela'],[e[17],'placa'],[e[8]||e[24]||e[25],'humo'],[e[26]||e[27],'fuego']].filter(x=>x[0]).map(x=>x[1]);
+  const pista=[[e[17],'placa'],[e[8]||e[24]||e[25],'humo'],[e[26]||e[27],'fuego']].filter(x=>x[0]).map(x=>x[1]);
   if(pista.length)a.push('Solo se ve en la carrera: '+pista.join(', '));
   return a;
 };

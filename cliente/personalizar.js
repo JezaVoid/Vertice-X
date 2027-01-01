@@ -1,4 +1,4 @@
-// Personalización desde la computadora, y los detalles de carrera (estela, placa, claxon).
+// Personalización desde la computadora, y los detalles de carrera (placa, claxon).
 (function(){
 // ----- lo elegido se guarda en esta computadora -----
 const CLAVE='personal';
@@ -225,16 +225,7 @@ window.personalizar=abrir;
 // si la carrera empieza desde un celular, la pantalla se quita sola
 setInterval(()=>{if(caja.classList.contains('ver')){if(fase!=='menu')cerrar();else if(puesto&&!caja.querySelector('.foco')&&!filasEl.matches(':hover')&&!filasEl.contains(document.activeElement))pinta()}else if(fase==='menu')guardar()},1000);
 
-// ----- en carrera: estela, placa y claxon -----
-const COLOR_ESTELA=[null,[1,1,1],[.2,.55,1],[1,.15,.1],[1,.78,.15],null];
-function estela(tipo){
-  const v=[],c=[],ix=[],tramos=6;
-  for(let k=0;k<=tramos;k++){const t=k/tramos,z=-2.2-t*4.5,w=.75*(1-t*.8),arco=new THREE.Color().setHSL(t*.8,1,.55),rgb=COLOR_ESTELA[tipo]||[arco.r,arco.g,arco.b];
-    for(const s of [-1,1]){v.push(s*w,.5,z);c.push(rgb[0]*(1-t),rgb[1]*(1-t),rgb[2]*(1-t))}
-    if(k<tramos){const n=k*2;ix.push(n,n+1,n+2,n+1,n+3,n+2)}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false}));m.userData.sinSombra=true;return m;
-}
+// ----- en carrera: placa y claxon -----
 function placa(titulo,quien,z){
   const c=document.createElement('canvas');c.width=256;c.height=96;const k=c.getContext('2d');
   k.fillStyle='#ffffff';k.fillRect(0,0,256,96);k.fillStyle='#D50F1F';k.fillRect(0,0,256,8);k.fillStyle='#111318';k.textAlign='center';k.textBaseline='middle';
@@ -248,13 +239,11 @@ window.simular=dt=>{
   simularAntes(dt);
   autos.forEach((a,i)=>{
     if(!a.g)return;
-    const e=i<nJug?(nJug===1?miEstilo:estilos[i]):null,quien=(nombres[i]||'Jugador '+(i+1)).slice(0,12),clave=e?[e[14],e[17],quien].join():'';
+    const e=i<nJug?(nJug===1?miEstilo:estilos[i]):null,quien=(nombres[i]||'Jugador '+(i+1)).slice(0,12),clave=e?[e[17],quien].join():'';
     a.motor=e?e[15]:0;
     if(a.g.userData.extra!==clave){a.g.userData.extra=clave;
-      for(const n of ['estela','placa']){const o=a.g.getObjectByName(n);if(o){a.g.remove(o);o.geometry.dispose();if(o.material.map)o.material.map.dispose();o.material.dispose()}}
-      if(e&&e[14]){const o=estela(e[14]);o.name='estela';a.g.add(o)}
+      const o=a.g.getObjectByName('placa');if(o){a.g.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
       if(e&&e[17]){const d=CARROCERIAS[a.modelo],o=placa(OPC_AUTO[17][1][e[17]],quien,(d?d.base[0][0]:-2.05)-.12);o.name='placa';a.g.add(o)}}
-    const o=a.g.getObjectByName('estela');if(o)o.visible=fase==='carrera'&&a.v>22;
     // el claxon suena solo al cruzar la meta: no usa ningún botón
     if(fase==='menu'||fase==='intro')sono.delete(a);
     else if(e&&e[16]&&a.fin!==null&&!sono.has(a)){sono.add(a);if(son)son.claxon(e[16])}

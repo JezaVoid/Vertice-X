@@ -41,7 +41,9 @@ function pintar(m,u,clave){
 const NO_SE_VE={'12.1':[15,18,45],'12.2':[45,46,47],'22.2':[9,19,28,32,37,42,43],'11.2':[41],'23.1':[4,8,13,25,40],'23.2':[2],'23.3':[9],'23.4':[10,27,36],
   // tuning: sin salpicadera (flotarían), o ya trae tubos
   '28.8':[6,48,50],'28.4':[48,50],'29.1':[48,49,50],'29.2':[48,49,50],'29.3':[48,49,50],'29.4':[48,49,50],'29.5':[48,49,50]};
-window.leQueda=(m,k,v)=>{const d=CARROCERIAS[m]||{};
+window.leQueda=(m,k,v)=>{
+  if(k===14&&v)return false; // estelas retiradas: la casilla se conserva para no mover lo ya guardado
+  const d=CARROCERIAS[m]||{};
   if(!v)return true;
   if(k===28&&v===3)return false; // lateral retirado; se deja en la lista para no mover lo guardado
   if(d.fijo&&[4,10,11,12].includes(k))return false;

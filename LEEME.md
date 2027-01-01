@@ -74,7 +74,7 @@ Si todos ya usan tu red de Tailscale: `npm run tailscale-privado`.
 ## Autos, skins y personalización
 
 - 26 autos, con 14 nuevos de formas propias. Solo cambian el aspecto: todos manejan igual.
-- Skins (en "Diseño"), rines, alerones, cascos, estela, sonido del motor, claxon (suena al cruzar la meta) y placa.
+- Skins (en "Diseño"), rines, alerones, cascos, sonido del motor, claxon (suena al cruzar la meta) y placa.
 - Botón "Personalizar" en el menú principal de la computadora, para los 4 jugadores. Vale el último cambio, del celular o de la computadora.
 - Todo está desbloqueado. Para volver a los candados: `TODO_DESBLOQUEADO=false` en `cliente/tienda.js`.
 
