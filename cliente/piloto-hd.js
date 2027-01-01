@@ -123,71 +123,111 @@ function casquete(g,c,frente,nuca,vol,alto){const N=24,anillos=[[],[],[],[],[],[
       .forEach(([r,y],k)=>anillos[k].push([Math.sin(a)*r,y,Math.cos(a)*r-.006]))}
   const pos=[];for(let k=0;k<6;k++)franjas(pos,anillos[k],anillos[k+1]);malla(g,pos,c)}
 const tono=(c,k)=>{const q=new THREE.Color(c).multiplyScalar(k);q.r=Math.min(1,q.r);q.g=Math.min(1,q.g);q.b=Math.min(1,q.b);return'#'+q.getHexString()};
+// melena: una cortina que rodea la cabeza, abierta por delante (yb: dónde termina, rb: qué tan ancha abajo)
+function cortina(g,c,c2,yb,rb,ab,onda=0,punta=0){const N=24,F=10,filas=[];
+  for(let f=0;f<=F;f++){const t=f/F,y=.23-t*(.23-yb);filas.push(Array.from({length:N+1},(_,i)=>{const a=ab+(Math.PI*2-ab*2)*i/N,r=.298+(rb-.298)*t+onda*Math.sin(t*Math.PI*3.5+i*.25)*t+punta*t**5+(i%2?0:.009);
+    return[Math.sin(a)*r,y-(f===F&&i%2?.018:0),Math.cos(a)*r-.01]}))}
+  for(const[r,y]of[[.294,.292],[.25,.34],[.15,.372],[.01,.386]])filas.unshift(filas[F-F].map((v,i)=>{const a=ab+(Math.PI*2-ab*2)*i/N;return[Math.sin(a)*r,y,Math.cos(a)*r-.01]}));
+  for(let k=0;k<4;k++){const pos=[];for(let f=0;f<F+4;f++)franjas(pos,filas[f].slice(k*6,k*6+7),filas[f+1].slice(k*6,k*6+7));malla(g,pos,k%2?c2:c)}}
+// flequillo recto sobre la frente
+function flequillo(g,c,abajo){const N=14,filas=[[.01,.39],[.16,.377],[.262,.344],[.308,.292],[.314,(abajo+.27)/2],[.302,abajo]].map(([r,y],f)=>Array.from({length:N+1},(_,i)=>{const a=(i/N-.5)*2.15;return[Math.sin(a)*r,y-(f===5&&i%2?.016:0),Math.cos(a)*r-.006]}));
+  const pos=[];for(let f=0;f<5;f++)franjas(pos,filas[f],filas[f+1]);malla(g,pos,c)}
 function peinar(cab,estilo,PELO,TINTE,liga,gorra){
-  const C1=tono(PELO,1.18),C2=tono(PELO,1.34),C3=tono(PELO,.82),m=(pts,a,al,c,s)=>mechon(cab,pts.map(([x,y,z])=>[x,y>H?H+(y-H)*.45:y,z]),a,al,c,s); // arriba del cráneo se aplasta para que nada flote
+  const C1=tono(PELO,1.18),C2=tono(PELO,1.34),C3=tono(PELO,.82),m=(pts,a,al,c,s=10)=>mechon(cab,pts,a,al,c,s),bulto=(r,c,x,y,z,ex=1,ey=1,ez=1)=>pon(cab,joya(r,1),c,x,y,z).scale.set(ex,ey,ez);
   const rasura='#'+new THREE.Color(PELO).lerp(new THREE.Color(cab.userData.piel||PELO),.3).getHexString();
   if(estilo===4){casquete(cab,rasura,.21,-.12,0,0);return}
-  if(gorra)casquete(cab,PELO,.17,-.17,0,0);
-  else if(estilo===8||estilo===11)casquete(cab,rasura,.2,-.11,0,0); // lados casi al ras
-  else if(estilo===1||estilo===13||estilo===12||estilo===15)casquete(cab,PELO,.175,-.22,1,.045);
-  else if(estilo===2||estilo===7||estilo===14)casquete(cab,PELO,.19,-.15,.45,.025);
-  else if(estilo===9||estilo===10)casquete(cab,PELO,.195,-.14,.35,.03);
-  else casquete(cab,PELO,.175,-.17,1,.05);
-    const fleco=(y=0)=>{for(const[x,k]of[[-.19,0],[-.095,1],[0,0],[.095,1],[.19,0]])m([[x*.8,H+.04,.2],[x,H-.005+y,.292],[x*1.12,.185+y,.3]],.062,.035,[PELO,C1][k],4)};
-  const atras=(largo,onda=0)=>{for(const x of[-.2,-.07,.07,.2])m([[x*.8,.22,-.26],[x*1.2+onda,0,-.31],[x*1.15-onda,-largo/2,-.29],[x*.9+onda*.6,-largo,-.22]],.1,.055,x*x<.02?TINTE:C3,8)};
-  if(!gorra&&[0,2,6,7,9,10,14].includes(estilo))for(let k=0;k<5;k++){const x=(k-2)*.095;m([[x*.6,H+.04,-.12],[x*1.15,.21,-.3],[x*1.05,k%2?-.02:.04,-.305]],.075,.038,[PELO,C1,C3][k%3],5)}
-  if(!gorra&&(estilo===8||estilo===11))for(let k=0;k<3;k++){const x=(k-1)*.09;m([[x*.6,H+.05,-.1],[x,.27,-.25],[x*1.1,.17,-.29]],.06,.03,C3,4)}
-  if(estilo===0&&!gorra){
-    m([[.18,H+.01,.14],[.06,H+.09,.23],[-.13,H+.07,.26],[-.28,H-.04,.23]],.13,.085,C1);
-    m([[.19,H+.02,.05],[.07,H+.11,.11],[-.13,H+.1,.13],[-.31,H-.03,.1]],.14,.085,TINTE);
-    m([[.18,H+.02,-.06],[.05,H+.09,-.03],[-.13,H+.1,-.03],[-.31,H-.04,-.06]],.14,.07,C1);
-    m([[.14,H+.01,-.14],[.02,H+.09,-.16],[-.12,H+.06,-.18],[-.26,H-.07,-.19]],.12,.06,C3);
-    m([[.09,H+.04,.22],[.01,H+.08,.29],[-.09,H+.02,.305],[-.17,H-.075,.29]],.07,.045,C2);
-    m([[.12,H+.02,.11],[.21,H+.07,.15],[.28,H,.17],[.3,H-.09,.15]],.09,.045,PELO);
-    m([[-.05,H+.08,.18],[-.16,H+.13,.1],[-.27,H+.05,0]],.07,.04,C2);
-    for(const s of[-1,1])m([[s*.27,.22,.1],[s*.3,.1,.12],[s*.295,-.02,.1]],.045,.025,C3,4)}
-  const raya=()=>{for(const l of[-1,1]){m([[l*.01,H+.04,.19],[l*.13,H+.04,.27],[l*.25,H-.06,.25],[l*.3,H-.19,.19]],.09,.055,l<0?PELO:C1);m([[l*.02,H+.05,.08],[l*.16,H+.06,.11],[l*.29,H-.05,.09],[l*.32,H-.2,.06]],.1,.05,TINTE);
-    m([[l*.02,H+.045,-.06],[l*.17,H+.06,-.08],[l*.3,H-.07,-.1]],.11,.05,C3)}};
-  if(estilo===1){if(!gorra)raya();
-    for(const s of[-1,1]){m([[s*.25,.2,.08],[s*.31,0,.08],[s*.31,-.24,.1],[s*.26,-.48,.17]],.11,.075,s<0?PELO:C1,8);m([[s*.2,.18,-.18],[s*.29,-.02,-.21],[s*.28,-.28,-.2],[s*.21,-.52,-.16]],.12,.07,C3,8);
-      m([[s*.27,.16,-.04],[s*.33,-.04,-.05],[s*.32,-.28,-.03],[s*.29,-.5,.03]],.09,.06,TINTE,8)}
-    atras(.52)}
-  if(estilo===13){if(!gorra)raya();
-    for(const s of[-1,1])for(const[z,c,d]of[[.09,PELO,1],[-.05,TINTE,-1],[-.19,C3,1]])m([[s*.25,.2,z],[s*(.34+.03*d),.02,z],[s*(.29-.02*d),-.16,z+.02],[s*(.35+.02*d),-.33,z],[s*(.27-.02*d),-.5,z+.08]],.11,.075,s>0&&z>0?C1:c,10);
-    atras(.52,.045)}
-  if(estilo===2){if(!gorra){m([[-.16,H+.02,.15],[0,H+.07,.27],[.15,H+.02,.27],[.28,H-.14,.2]],.075,.045,C1);fleco()}const y=gorra?-.02:.2,x=.19,z=-.25;
-    gira(pon(cab,aro(.07,.028,10),liga,x,y,z),.3,-.7);
-    m([[x-.03,y,z+.04],[x+.17,y+.11,z],[x+.27,y-.13,z+.07],[x+.22,y-.46,z+.16]],.13,.11,PELO,8);m([[x,y+.02,z+.02],[x+.19,y+.06,z+.07],[x+.24,y-.2,z+.18],[x+.14,y-.34,z+.24]],.07,.055,TINTE,8);
-    m([[x,y-.02,z],[x+.13,y-.02,z-.04],[x+.17,y-.26,z+.02],[x+.1,y-.42,z+.1]],.08,.06,C2,8)}
-  if(estilo===14){if(!gorra){raya();fleco()}for(const s of[-1,1]){const x=s*.28,y=gorra?0:.13,z=-.13;
-    gira(pon(cab,aro(.062,.026,10),liga,x,y,z),0,s*1.3);
-    m([[x,y,z],[x+s*.13,y+.04,z],[x+s*.17,y-.2,z+.05],[x+s*.09,y-.46,z+.12]],.13,.11,s<0?PELO:C1,8);m([[x,y,z+.03],[x+s*.09,y+.05,z+.08],[x+s*.11,y-.2,z+.14],[x+s*.03,y-.36,z+.18]],.075,.05,TINTE,8)}}
-  if(estilo===3)for(let k=0;k<52;k++){const y=1-(k+.5)/52*1.45,a=k*2.4,r=Math.sqrt(Math.max(0,1-y*y)),x=Math.cos(a)*r*.31,z=Math.sin(a)*r*.3-.01,py=y*.235+.13;
-    if(z>.16&&py<.25||Math.abs(x)>.24&&py<.07||gorra&&py>.14)continue;pon(cab,joya(k%3===0?.078:.064),k%7===0?TINTE:[PELO,C1,C3][k%3],x,py,z)}
-  if(estilo===5){const n=gorra?4:13;for(let k=0;k<n;k++){const a=gorra?Math.PI*(.62+k*.19):k*2.4,q=gorra?.3:.06+.2*(k%5)/4,x=Math.sin(a)*q,z=Math.cos(a)*q-.02,y=gorra?0:H+.03-q*q*.6;
-    m([[x,y-.02,z],[x*(gorra?1.08:1.3),y+(gorra?-.04:.11),z*(gorra?1.12:1.3)],[x*(gorra?1.12:1.7)+(gorra?0:.04),y+(gorra?-.09:.13),z*(gorra?1.2:1.6)]],.075,.05,k%4===0?TINTE:[PELO,C1][k%2],4)}}
-  if(estilo===6){if(!gorra){raya();fleco()}for(const s of[-1,1])for(let k=0;k<8;k++){const q=pon(cab,joya(.085-k*.0045),k===7?liga:k%2?C2:PELO,s*(.315+Math.sin(k*.5)*.03),.05-k*.082,.05+k*.022);q.scale.set(.9,1.15,.9);gira(q,0,0,s*(k%2?.5:-.5))}}
-  if(estilo===7){const y=gorra?-.1:H+.09,z=gorra?-.34:-.05;
-    pon(cab,joya(.155,1),PELO,0,y,z);gira(pon(cab,aro(.11,.028,12),liga,0,y-(gorra?0:.06),z+(gorra?.07:0)),gorra?0:Math.PI/2);if(!gorra){m([[.09,y+.08,z],[-.02,y+.17,z+.04],[-.15,y+.05,z]],.065,.045,C2,4);
-    m([[-.1,y+.06,z-.02],[0,y+.15,z-.09],[.13,y+.03,z-.02]],.06,.04,C1,4);raya();for(const s of[-1,1])m([[s*.27,.2,.12],[s*.315,.02,.13],[s*.28,-.14,.15]],.035,.025,C1,5)}}
-  if(estilo===8&&!gorra){casquete(cab,PELO,.215,.09,.25,.02);for(let f=0;f<3;f++)for(let k=0;k<6;k++){const x=(k-2.5)*.078+(f%2)*.025,z=.08-f*.11;m([[x,H+.07,z-.04],[x*1.02,H+.13-f*.008,z+.07],[x*1.08-.025,H+(f?.085:.045),z+(f?.14:.21)]],.052,.036,[PELO,C1,C3][(k+f)%3],4)}}
-  if(estilo===9&&!gorra){
-    m([[.14,H-.02,.24],[.05,H+.16,.31],[-.11,H+.19,.22],[-.16,H+.07,-.02]],.17,.11,PELO,9);m([[.18,H-.02,.17],[.12,H+.15,.21],[-.01,H+.17,.08],[-.05,H+.05,-.14]],.13,.09,C1,9);
-    m([[.07,H,.27],[-.04,H+.13,.33],[-.2,H+.1,.23],[-.27,H-.01,.07]],.09,.06,TINTE,9);m([[-.08,H+.02,.25],[-.2,H+.08,.14],[-.29,H-.04,-.02]],.09,.05,C3);
-    m([[.2,H,.12],[.21,H+.08,-.02],[.13,H+.05,-.2]],.1,.05,C3)}
-  if(estilo===10&&!gorra){for(let k=0;k<5;k++){const z=.22-k*.1,x=.13;m([[x,H+.03,z],[x-.14,H+.1,z+.03],[-.2,H+.06,z],[-.3,H-.07-k*.015,z-.03]],.082,.05,[PELO,C1][k%2],7);
-      m([[x+.015,H+.03,z],[.23,H+.035,z],[.305,H-.09,z-.02]],.07,.04,C3,5)}m([[.13,H+.05,.22],[.02,H+.08,.3],[-.17,H-.005,.305],[-.27,H-.1,.24]],.075,.042,C2,7)}
-  if(estilo===11&&!gorra)m([[0,H,.25],[0,H+.13,.1],[0,H+.13,-.1],[0,H-.07,-.28]],.085,.075,PELO,10); // base continua de la cresta
-  if(estilo===11&&!gorra)for(let k=0;k<9;k++){const a=1.15-k*.33,y=H-.12+Math.cos(a)*.17,z=Math.sin(a)*.27,alto=.17-Math.abs(k-3)*.012;
-    for(const x of[-.035,.035])m([[x,y-.03,z],[x*.8,y+Math.cos(a)*alto*.6,z+Math.sin(a)*alto*.6],[0,y+Math.cos(a)*alto,z+Math.sin(a)*alto*1.1]],.055,.045,[PELO,C1,TINTE][(k+(x>0))%3],4)}
-  if(estilo===12){if(!gorra)raya();
-    for(const s of[-1,1]){m([[s*.25,.2,.1],[s*.32,.02,.09],[s*.3,-.16,.1],[s*.34,-.27,.14]],.1,.07,s<0?PELO:C1,7);m([[s*.22,.2,-.14],[s*.31,0,-.17],[s*.29,-.2,-.18],[s*.33,-.3,-.14]],.12,.07,C3,7)}
-    atras(.3,.02)}
-  if(estilo===15){if(!gorra){fleco(-.01);for(const s of[-1,1])m([[s*.03,H+.06,.1],[s*.22,H+.06,.14],[s*.31,H-.08,.14]],.11,.05,C1)}
-    for(const s of[-1,1])for(const[z,c]of[[.1,PELO],[-.04,TINTE],[-.18,C3]])m([[s*.25,.21,z],[s*.335,.02,z],[s*.325,-.17,z],[s*.23,-.255,z+.05]],.11,.085,s>0&&z>0?C1:c,8);
-    atras(.25)}
+  const ras=[8,9,11].includes(estilo);
+  casquete(cab,gorra?PELO:ras?rasura:PELO,gorra?.17:ras?.21:[2,6,7,14].includes(estilo)?.19:.18,ras?-.11:-.16,gorra?0:[0,5,10].includes(estilo)?.5:.25,gorra?0:.02);
+  const patillas=()=>{for(const x of[-1,1])m([[x*.27,.16,.13],[x*.292,.06,.13],[x*.28,-.05,.15]],.045,.022,C3,5)};
+  const coleta=(x,y,z,dx)=>{gira(pon(cab,aro(.062,.028,10),liga,x,y,z),.5,dx*3);
+    m([[x,y,z],[x+dx*.6,y+.07,z-.08],[x+dx,y-.12,z-.08],[x+dx*.75,y-.4,z-.02]],.13,.1,PELO);m([[x,y,z],[x+dx*.9,y+.02,z-.03],[x+dx*1.15,y-.22,z+.02],[x+dx*1.25,y-.34,z+.08]],.07,.055,C1)};
+  if(estilo===0){patillas();if(!gorra){ // corto: barrido corto hacia un lado
+    m([[.2,.27,.14],[.06,.34,.25],[-.12,.33,.24],[-.24,.24,.2]],.13,.07,PELO);
+    m([[.23,.27,0],[.08,.37,.09],[-.12,.36,.08],[-.28,.24,.04]],.15,.07,C1);
+    m([[.2,.26,-.13],[.05,.35,-.09],[-.13,.34,-.1],[-.26,.22,-.14]],.14,.065,C3)}}
+  if(estilo===5){patillas();if(!gorra)for(const[z,n,alto]of[[.15,4,.13],[0,3,.16],[-.14,3,.1]])for(let k=0;k<n;k++){const x=(k-(n-1)/2)*.13;
+    m([[x,.25,z],[x*1.15,.33+alto*.45,z+.03],[x*1.35+.03,.31+alto,z+.09]],.1,.065,[PELO,C1,C3][(k+n)%3],6)}} // mechones en punta
+  if(estilo===8&&!gorra){ // degradado: arriba cuadrado y plano
+    gira(pon(cab,cil(.245,.262,.11,8),PELO,0,.335,-.005),0,Math.PI/8);gira(pon(cab,cil(.2,.245,.025,8),C1,0,.402,-.005),0,Math.PI/8)}
+  if(estilo===9){patillas();if(!gorra){ // copete: una ola grande que sube en la frente
+    m([[0,.22,.25],[0,.41,.35],[0,.43,.13],[0,.29,-.18]],.2,.095,PELO,14);
+    for(const x of[-1,1])m([[x*.15,.21,.22],[x*.16,.35,.29],[x*.14,.37,.08],[x*.15,.27,-.15]],.09,.055,x<0?C1:C3,12)}}
+  if(estilo===10){patillas();if(!gorra){ // raya de lado: peinado liso que cruza la frente
+    m([[.13,.3,.22],[-.02,.39,.29],[-.2,.31,.28],[-.3,.14,.18]],.13,.06,PELO);
+    m([[.13,.32,.08],[-.05,.4,.11],[-.23,.34,.1],[-.33,.15,.03]],.14,.06,C1);m([[.12,.31,-.08],[-.07,.39,-.09],[-.24,.31,-.11],[-.31,.13,-.14]],.13,.055,PELO);
+    m([[.17,.31,.2],[.25,.33,.14],[.31,.21,.08]],.085,.04,C3,7);m([[.17,.32,-.02],[.26,.31,-.08],[.31,.18,-.12]],.1,.04,C3,7)}}
+  if(estilo===11&&!gorra)for(let k=0;k<9;k++){const a=1.2-k*.34,y=.14+Math.cos(a)*.17,z=Math.sin(a)*.25,alto=.31-Math.abs(k-3)*.022; // mohicano: cresta de picos
+    gira(pon(cab,new THREE.ConeGeometry(.085,alto,6),[PELO,C1,TINTE][k%3],0,y+Math.cos(a)*alto*.45,z+Math.sin(a)*alto*.45),a,0,0).scale.set(.55,1,1)}
+  if(estilo===3){for(let k=0;k<46;k++){const y=1-(k+.5)/46*1.35,a=k*2.4,r=Math.sqrt(Math.max(0,1-y*y)),x=Math.cos(a)*r*.31,z=Math.sin(a)*r*.3-.02,py=y*.25+.16;
+    if(z>.15&&py<.24||Math.abs(x)>.24&&py<.04||gorra&&py>.14)continue;bulto(.092,[PELO,PELO,C1,C3][k%4],x,py,z)}} // rizado: esfera de rizos
+  if(estilo===1){if(!gorra)flequillo(cab,PELO,.168);cortina(cab,PELO,C3,-.5,.315,.98)} // largo liso con flequillo recto
+  if(estilo===15){if(!gorra)flequillo(cab,PELO,.168);cortina(cab,PELO,C3,-.21,.345,.92,0,-.07)} // melena corta: corte redondo hacia dentro
+  if(estilo===12){if(!gorra)m([[.14,.29,.25],[-.03,.31,.31],[-.2,.24,.29],[-.3,.08,.2]],.09,.04,C1);cortina(cab,PELO,C3,-.28,.32,1.05,0,.12)} // melena con puntas hacia fuera
+  const raya=()=>{if(!gorra)for(const x of[-1,1])m([[x*.012,.31,.22],[x*.14,.34,.28],[x*.26,.24,.23],[x*.31,.06,.16]],.1,.055,x<0?PELO:C1)};
+  if(estilo===13){raya();cortina(cab,PELO,C3,-.52,.34,1.02,.045)} // largo ondulado
+  if(estilo===2){if(!gorra)m([[-.2,.25,.2],[0,.36,.3],[.2,.3,.25],[.3,.12,.17]],.09,.05,C1);coleta(.17,gorra?0:.3,-.22,.24)} // coleta alta
+  if(estilo===14){raya();for(const x of[-1,1])coleta(x*.28,gorra?0:.18,-.11,x*.2)}
+  if(estilo===6){raya();for(const x of[-1,1]){for(let k=0;k<9;k++){const r=.083-k*.004;bulto(r,k%2?C1:PELO,x*(.31+(k%2?.022:-.012)),.07-k*.075,.07+k*.019,.8,.72,.8)}
+    gira(pon(cab,aro(.032,.018,8),liga,x*.308,-.575,.24),Math.PI/2);bulto(.045,PELO,x*.31,-.635,.25,.8,1.3,.8)}} // trenzas
+  if(estilo===7){const y=gorra?-.1:.43,z=gorra?-.35:-.07; // moño alto
+    bulto(.15,PELO,0,y,z,1,.85,1);gira(pon(cab,aro(.1,.03,14),liga,0,gorra?y:.335,gorra?z+.08:z),gorra?0:Math.PI/2);
+    if(!gorra)m([[-.11,.45,-.07],[0,.56,0],[.13,.45,-.08]],.06,.035,C1,8);for(const x of[-1,1])m([[x*.25,.2,.15],[x*.31,.02,.14],[x*.28,-.16,.18]],.032,.022,C1,7)}
 }
 
+// cejas, boca, rubor, pecas y vello: pintados sobre la curva de la cara (no son piezas sueltas)
+function pintaCara(cab,perfil,radio,c){
+  const{piel,PELO,mujer,iCejas,cosm,boca,marcas,nariz}=c,arriba=.2,abajo=perfil[0].y,W=1024,A=512;
+  const tex=lienzo('cara'+[piel,PELO,mujer,iCejas,cosm,boca,marcas,nariz,abajo,radio(-.2)].join(),W,A,k=>{
+    const X=(x,y)=>(Math.asin(Math.max(-1,Math.min(1,x/radio(y))))/Math.PI+.5)*W,Y=y=>(arriba-y)/(arriba-abajo)*A,U=A/(arriba-abajo);
+    const camino=pts=>{k.beginPath();pts.forEach((p,i)=>{const[x,y]=p;i?k.lineTo(X(x,y),Y(y)):k.moveTo(X(x,y),Y(y))});k.closePath()};
+    // curva suave que pasa por los puntos medios
+    const forma=(pts,col)=>{const q=pts.map(([x,y])=>[X(x,y),Y(y)]),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];k.fillStyle=col;k.beginPath();k.moveTo(...m(q[q.length-1],q[0]));
+      q.forEach((p,i)=>k.quadraticCurveTo(...p,...m(p,q[(i+1)%q.length])));k.fill()};
+    const linea=(a,b,d,col,g)=>{k.strokeStyle=col;k.lineWidth=g*U;k.lineCap='round';k.beginPath();k.moveTo(X(...a),Y(a[1]));k.quadraticCurveTo(X(...b),Y(b[1]),X(...d),Y(d[1]));k.stroke()};
+    const mancha=(x,y,r,col,op,ry=.7)=>{k.save();k.translate(X(x,y),Y(y));k.scale(1,ry);const g=k.createRadialGradient(0,0,0,0,0,r*U),q=new THREE.Color(col),rgb=[q.r,q.g,q.b].map(v=>Math.round(v*255));
+      g.addColorStop(0,'rgba('+rgb+','+op+')');g.addColorStop(1,'rgba('+rgb+',0)');k.fillStyle=g;k.beginPath();k.arc(0,0,r*U,0,7);k.fill();k.restore()};
+    const pelo=tono(PELO,.72),labio=cosm===4?'#d1123f':mujer?'#c0566a':'#a35145',oscuro=tono(labio,.55);
+    // volumen: sombra bajo la nariz y el labio, y rubor
+    
+    for(const s of[-1,1])mancha(s*.168,-.065,cosm===11?.075:.062,cosm===11?'#ef4a6c':'#ee7c66',cosm===11?.8:mujer?.4:.22);
+    // vello facial (debajo de la boca en el dibujo)
+    // zona de barba: línea recta en la mejilla, de la patilla al bigote
+    const barba=(col,op)=>{k.save();k.globalAlpha=op;camino([[-.285,.02],[-.235,.02],[-.215,-.085],[-.105,-.128],[-.07,-.1],[.07,-.1],[.105,-.128],[.215,-.085],[.235,.02],[.285,.02],[.285,abajo],[-.285,abajo]]);k.fillStyle=col;k.fill();k.restore()};
+    const hueco=()=>forma([[-.075,-.108],[0,-.098],[.075,-.108],[.07,-.168],[0,-.188],[-.07,-.168]],piel);
+    if(cosm===7){barba(pelo,.24);for(let i=0;i<520;i++){const x=((i*73)%521/521-.5)*.44,y=-.105-((i*149)%509/509)*.17;k.fillStyle=tono(PELO,.7);k.fillRect(X(x,y),Y(y),3,3)}hueco()}
+    if(cosm===1){barba(pelo,.8);hueco()} // barba corta, bien delineada
+    if(cosm===8){barba(pelo,1);hueco()}
+    if(cosm===3)forma([[-.028,-.178],[0,-.172],[.028,-.178],[.012,-.2],[.075,-.225],[.04,-.27],[0,-.3],[-.04,-.27],[-.075,-.225],[-.012,-.2]],pelo); // perilla en punta
+    if(cosm===9){for(const s of[-1,1])linea([s*.085,-.098],[s*.115,-.17],[s*.06,-.225],pelo,.026);forma([[-.075,-.205],[0,-.19],[.075,-.205],[.055,-.275],[0,-.295],[-.055,-.275]],pelo)}
+    // cejas: Naturales, Finas, Gruesas, Arqueadas
+    const[g,alto,pico]=[[.018,.108,.012],[.01,.112,.014],[.032,.106,.008],[.016,.11,.036]][iCejas],gg=g*(mujer?.72:1);
+    for(const s of[-1,1])forma([[s*.038,alto-gg*.5],[s*.04,alto+gg*.6],[s*.112,alto+pico+gg*.62],[s*.166,alto-.002+gg*.18],[s*.168,alto-.008],[s*.11,alto+pico-gg*.32]],pelo);
+    // maquillaje de ojos
+    if(cosm===5)for(const s of[-1,1]){mancha(s*.098,.066,.06,'#8b4fd0',.95,.5);mancha(s*.13,.055,.036,'#5b2a9e',.8,.6)}
+    if(cosm===10)for(const s of[-1,1]){linea([s*.064,.056],[s*.104,.078],[s*.13,.048],'#150f16',.009);linea([s*.126,.052],[s*.14,.054],[s*.16,.076],'#150f16',.008)}
+    // pecas y lunar
+    if(marcas===1){k.fillStyle=tono(piel,.6);for(const s of[-1,1])for(const[x,y]of[[.09,-.045],[.115,-.062],[.14,-.042],[.165,-.066],[.188,-.046],[.125,-.032],[.15,-.082]]){k.beginPath();k.arc(X(s*x,y),Y(y),.0055*U,0,7);k.fill()}
+      for(const x of[-.018,.016]){k.beginPath();k.arc(X(x,-.018),Y(-.018),.004*U,0,7);k.fill()}}
+    if(marcas===2){k.fillStyle='#3a2418';k.beginPath();k.arc(X(.125,-.115),Y(-.115),.01*U,0,7);k.fill()}
+    // boca: Sonrisa, Seria, Sonrisa abierta, De lado
+    const raya=mujer||cosm===4?labio:'#6b3128',gl=(mujer||cosm===4?.014:.011);
+    if(boca===0)linea([-.052,-.118],[0,-.158],[.052,-.118],raya,gl);
+    if(boca===1)linea([-.036,-.132],[0,-.137],[.036,-.132],raya,gl);
+    if(boca===2){const q=()=>{k.beginPath();k.moveTo(X(-.062,-.112),Y(-.112));k.lineTo(X(.062,-.112),Y(-.112));k.bezierCurveTo(X(.055,-.175),Y(-.175),X(-.055,-.175),Y(-.175),X(-.062,-.112),Y(-.112));k.closePath()};
+      q();k.fillStyle='#5a1a22';k.fill();k.save();q();k.clip();forma([[-.09,-.08],[.09,-.08],[.08,-.128],[-.08,-.128]],'#ffffff');mancha(0,-.162,.045,'#f07a8a',1,.6);k.restore();q();k.strokeStyle=raya;k.lineWidth=.007*U;k.lineJoin='round';k.stroke()}
+    if(boca===3)linea([-.04,-.138],[.02,-.15],[.058,-.112],raya,gl);
+    if(cosm===4){if(boca!==2)forma([[-.032,-.138],[0,-.133],[.032,-.138],[0,-.168]],labio)}
+    // bigote encima de la boca
+    if(cosm===2)for(const s of[-1,1]){forma([[0,-.08],[s*.045,-.076],[s*.1,-.1],[s*.06,-.112],[0,-.106]],pelo);linea([s*.07,-.101],[s*.15,-.12],[s*.145,-.07],pelo,.016)} // manubrio
+    if([3,9].includes(cosm))for(const s of[-1,1])forma([[0,-.085],[s*.04,-.082],[s*.085,-.104],[s*.09,-.118],[s*.05,-.108],[0,-.106]],pelo);
+    if([1,8].includes(cosm))for(const s of[-1,1])forma([[0,-.076],[s*.06,-.074],[s*.125,-.118],[s*.1,-.128],[s*.05,-.11],[0,-.108]],pelo); // bigote unido a la barba
+  });
+  const frente=perfil.filter(v=>v.y<=.2);frente.push(new THREE.Vector2(radio(.2),.2));
+  const geo=new THREE.LatheGeometry(frente,12,-Math.PI/2,Math.PI),uv=geo.attributes.uv,pos=geo.attributes.position;
+  for(let i=0;i<uv.count;i++)uv.setY(i,(pos.getY(i)-abajo)/(arriba-abajo));
+  const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:tex,transparent:true,depthWrite:false,shininess:10,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  m.name='cara';cab.add(m);
+}
 window.construirPiloto=function(p){
   const g=new THREE.Group(),todo=new THREE.Group();g.add(todo);
   const eq=window.uniforme&&uniforme(p);
@@ -244,47 +284,34 @@ window.construirPiloto=function(p){
   // ----- cabeza -----
   const cab=new THREE.Group();cab.position.set(0,cuello+.06+H,0);todo.add(cab);
   pon(todo,cil(mujer?.1:.125,mujer?.12:.15,.1),N,0,cuello+.02,0);
-  const barbilla=[1,.93,.82][iCara]*(mujer?.92:1.02),largo=iCara===1?1.05:1,R_=window.FILA_ROSTRO||{},nariz=p[R_.nariz]||0,boca=p[R_.boca]||0,lentes=p[R_.lentes]||0,marcas=p[R_.marcas]||0,aretes=p[R_.aretes]||0;
-  const perfil=[[0,-H],...(mujer?[[.14,-H],[.215,-H+.022],[.264,-H+.07]]:[[.205,-H],[.263,-H+.022],[.282,-H+.07]]),[.285,-.14],[.285,.15],[.272,H-.07],[.235,H-.022],[.17,H],[0,H]].map(([r,y])=>new THREE.Vector2(y<-.1?r*barbilla:r,y<0?y*largo:y));
-  pon(cab,new THREE.LatheGeometry(perfil,16),piel);
+  const R_=window.FILA_ROSTRO||{},nariz=p[R_.nariz]||0,boca=p[R_.boca]||0,lentes=p[R_.lentes]||0,marcas=p[R_.marcas]||0,aretes=p[R_.aretes]||0;
+  // forma de cara: [radio, altura] de la mandíbula y cuánto se alarga hacia abajo
+  const[mandibula,largo]=[[[[.17,0],[.255,.03],[.292,.1],[.298,.22]],1],[[[.15,0],[.212,.025],[.252,.085],[.278,.21]],1.1],[[[.065,0],[.125,.018],[.212,.09],[.28,.22]],1.05]][iCara];
+  const perfil=[[0,-H],...mandibula.map(([r,y])=>[r*(mujer?.94:1),-H+y]),[.285,.15],[.272,H-.07],[.235,H-.022],[.17,H],[0,H]].map(([r,y])=>new THREE.Vector2(r,y<0?y*largo:y));
+  pon(cab,new THREE.LatheGeometry(perfil,24),piel);
+  const radio=y=>{for(let i=1;i<perfil.length;i++){const a=perfil[i-1],b=perfil[i];if(y>=a.y&&y<=b.y&&b.y>a.y)return a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y)}return .285};
+  pintaCara(cab,perfil,radio,{piel,PELO,mujer,iCejas,cosm,boca,marcas,nariz});
+  if(cosm===8){const y0=perfil[0].y,z=radio(y0+.04)-.05; // barba completa: cuelga redonda bajo el mentón
+    pon(cab,bola(.13,14,9),tono(PELO,.72),0,y0+.04,z).scale.set(1.3,.72,.78)}
   const ojos=new THREE.Group();cab.add(ojos);
-  const grosor=[1,.6,1.6,1][iCejas],arco=iCejas===3?.3:.1,labio=cosm===4?'#d1123f':mujer?'#b4475a':'#8a3f30';
   for(const s of[-1,1]){const x=s*.095;
-    pon(cab,caja(.06,.11,.09,.028),piel,s*.295,-.02,0);
-    const o=new THREE.Group();o.position.set(x,.02,.276);ojos.add(o);
-    pon(o,bola(.056,10,6),'#ffffff',0,0,-.008).scale.set(1,1.12,.35);
-    pon(o,bola(.039,9,6),OJOS[iOjos],0,0,.006).scale.set(1,1.18,.45);pon(o,bola(.023,7,5),'#101014',0,0,.02).scale.set(1,1.18,.45);pon(o,joya(.012),'#ffffff',.013,.022,.032);pon(o,joya(.006),'#ffffff',-.012,-.016,.032);
-    if(mujer)for(const[x_,y_,g_]of[[.036,.052,.45],[.052,.032,.15]])gira(pon(o,caja(.05,.012,.012,.003),'#1a100c',s*x_,y_,.01),0,0,s*g_);
-    if(cosm===10){gira(pon(o,caja(.085,.012,.01,.003),'#0d0a10',s*.004,.047,.03),0,0,s*.12);gira(pon(o,caja(.038,.01,.008,.003),'#0d0a10',s*.057,.056,.022),0,0,s*.65)}
+    pon(cab,bola(.052,10,7),piel,s*.28,-.02,-.005).scale.set(.45,1.05,.75);pon(cab,bola(.026,8,5),tono(piel,.86),s*.296,-.022,.002).scale.set(.4,1.15,.7); // oreja
+    const o=new THREE.Group();o.position.set(x,.018,Math.sqrt(.285*.285-x*x)+.002);o.rotation.y=Math.asin(x/.285);ojos.add(o);
+    // ojos de juguete: óvalo del color elegido y un brillo
+    pon(o,bola(.033,14,10),tono(OJOS[iOjos],.6),0,0,0).scale.set(.9,1.25,.22);pon(o,joya(.01,1),'#ffffff',.01,.016,.01);
+    if(mujer)for(const[y_,g_]of[[.032,.55],[.012,.2]])gira(pon(o,caja(.028,.008,.006,.002),'#1a100c',s*.036,y_,.002),0,0,s*g_);
     une(o);
-    const ceja=(x_,y_,w_,g_)=>gira(pon(cab,caja(w_,.028*grosor*(mujer?.75:1.35),.025,.006),PELO,s*x_,y_,.28),0,0,s*g_);
-    ceja(.072,.112,.07,.08-arco*.4);ceja(.134,.11,.065,-.22-arco);
-    pon(cab,cosm===11?bola(.052,10,6):joya(.032),cosm===11?'#f2718a':'#e8a58a',s*.165,-.07,cosm===11?.238:.232).scale.set(1,.65,.3);
-    if(mujer&&aretes===0)pon(cab,joya(.022),ORO,s*.31,-.09,.01);
-    if(mujer&&aretes===1)gira(pon(cab,aro(.048,.01,12),ORO,s*.318,-.12,.01),0,Math.PI/2);
-    if(mujer&&aretes===2){pon(cab,caja(.008,.085,.008,.002),ORO,s*.316,-.12,.01);pon(cab,joya(.028,0),colD,s*.316,-.18,.01).scale.set(.8,1.4,.8)}
-    if(cosm===5)pon(cab,bola(.052,10,6),'#8b4fd0',x,.058,.268).scale.set(1.15,.62,.25);
-    if(marcas===1)for(let k=0;k<4;k++)pon(cab,new THREE.OctahedronGeometry(.0095),'#8a5236',s*(.115+k*.03),-.038-(k%2)*.024,.283-k*.009)}
-  if(marcas===2)pon(cab,new THREE.OctahedronGeometry(.013),'#3a2418',.13,-.11,.266);
+    if(mujer&&aretes===0)pon(cab,joya(.022,1),ORO,s*.292,-.082,.01);
+    if(mujer&&aretes===1)gira(pon(cab,aro(.046,.009,14),ORO,s*.3,-.115,.01),0,Math.PI/2);
+    if(mujer&&aretes===2){pon(cab,caja(.008,.085,.008,.002),ORO,s*.298,-.115,.01);pon(cab,joya(.028,0),colD,s*.298,-.175,.01).scale.set(.8,1.4,.8)}}
   if(lentes)for(const s of[-1,1]){pon(cab,aro(.072,.009,14),N,s*.095,.02,.318);if(lentes===2)gira(pon(cab,cil(.07,.07,.008,14),'#14181f',s*.095,.02,.316),Math.PI/2);
     gira(pon(cab,caja(.012,.012,.33,.003),N,s*.23,.028,.165),0,-s*.43)}
   if(lentes)pon(cab,caja(.05,.011,.012,.003),N,0,.045,.32);
-  const sombraPiel=tono(piel,.93);
-  if(nariz===0)pon(cab,bola(.032,8,5),sombraPiel,0,-.03,.285).scale.set(1,.9,.75);
-  if(nariz===1){gira(pon(cab,caja(.036,.092,.05,.015),sombraPiel,0,-.012,.285),-.22);pon(cab,bola(.026,7,5),sombraPiel,0,-.052,.296)}
-  if(nariz===2){pon(cab,bola(.038,8,5),sombraPiel,0,-.035,.283).scale.set(1.25,.85,.75);for(const s of[-1,1])pon(cab,bola(.019,6,4),sombraPiel,s*.038,-.043,.278)}
-  const zb=cosm===8?.298:.284,carnoso=mujer||cosm===4?.015:.011;
-  if(boca===0)gira(pon(cab,aro(.068,carnoso,12,Math.PI*.75),labio,0,-.082,zb),0,0,Math.PI*1.125);
-  if(boca===1)pon(cab,caja(.09,carnoso*1.8,.018,.005),labio,0,-.128,zb);
-  if(boca===2){pon(cab,new THREE.CircleGeometry(.062,14,Math.PI,Math.PI),'#5a1a20',0,-.102,zb+.006);pon(cab,caja(.096,.022,.008,.002),'#ffffff',0,-.113,zb+.008);gira(pon(cab,aro(.062,carnoso*.8,12,Math.PI),labio,0,-.102,zb+.006),0,0,Math.PI)}
-  if(boca===3){gira(pon(cab,aro(.072,carnoso,10,Math.PI*.55),labio,.012,-.07,zb),0,0,Math.PI*1.3)}
-  const barba=(k,y1,color)=>pon(cab,new THREE.LatheGeometry([[0,-H-.006*k],[(mujer?.15:.21),-H-.006*k],[.268+.006*k,-H+.02],[.283+.006*k,-H+.07],[.287+.006*k,y1]].map(([r,y])=>new THREE.Vector2(r*barbilla,y<0?y*largo:y)),16,-1.75,3.5),color);
-  if(cosm===7)barba(.4,-.15,'#'+new THREE.Color(piel).lerp(new THREE.Color(PELO),.42).getHexString());
-  if(cosm===8){barba(2.4,-.125,PELO);for(const s of[-1,1]){gira(pon(cab,caja(.09,.032,.03,.01),PELO,s*.045,-.07,.296),0,0,-s*.25);pon(cab,caja(.03,.19,.07,.012),PELO,s*.282,-.075,.05)}}
-  if(cosm===9){for(const s of[-1,1]){gira(pon(cab,caja(.082,.026,.028,.008),PELO,s*.04,-.062,.294),0,0,-s*.25);pon(cab,caja(.026,.13,.022,.008),PELO,s*.087,-.13,.281)}pon(cab,caja(.18,.075,.045,.02),PELO,0,-.215,.262)}
-  if(cosm===1)barba(1.2,-.14,PELO);
-  if(cosm===2||cosm===3)for(const s of[-1,1])gira(pon(cab,caja(.085,.028,.03,.008),PELO,s*.042,-.072,.29),0,0,-s*.28);
-  if(cosm===3)pon(cab,caja(.1,.085,.05,.018),PELO,0,-.205,.27);
+  // nariz: del color de la piel y medio hundida, para que salga de la cara
+  const zn=y=>radio(y)-.008,nz=(r,x,y,ex,ey)=>pon(cab,bola(r,10,7),tono(piel,.95),x,y,zn(y)).scale.set(ex,ey,.75);
+  if(nariz===0)nz(.021,0,-.045,1,.85);
+  if(nariz===1){nz(.02,0,-.035,.8,1.7)}
+  if(nariz===2)nz(.028,0,-.048,1.35,.85);
   // ----- peinado y gorra -----
   const gorra=acc===5||conj===2;
   const mata=new THREE.Group();cab.add(mata);
