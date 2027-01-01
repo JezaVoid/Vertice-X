@@ -41,10 +41,10 @@ function armar(d,color,segundo,num){
     B(.14,.14,1.9,mCarbono,s*1.12,.31,.25);B(.2,.04,1.9,acento,s*1.14,.23,.25);for(const z of [-.55,1.05])B(.06,.2,.22,mCarbono,s*1.22,.34,z);
     for(let k=0;k<3;k++)add(new THREE.PlaneGeometry(.3,.06).rotateY(s*Math.PI/2),mNegro,s*1.09,.72+k*.1,.95,.5)}
   B(2.2,.2,.14,mCarbono,0,.36,-2.36);for(let k=-3;k<=3;k++)B(.035,.2,.3,mNegro,k*.27,.27,-2.36);
-  for(const x of d.pista?[-.78,-.56,.56,.78]:[-.68,.68]){add(new THREE.CylinderGeometry(.1,.1,.24,8,1,true),cromo,x,.38,-2.45,Math.PI/2);
+  if(!PIEZAS.sinEscape)for(const x of d.pista?[-.78,-.56,.56,.78]:[-.68,.68]){add(new THREE.CylinderGeometry(.1,.1,.24,8,1,true),cromo,x,.38,-2.45,Math.PI/2);
     add(new THREE.RingGeometry(.065,.1,8,1),cromo,x,.38,-2.57,0,Math.PI);add(new THREE.CircleGeometry(.065,8),mNegro,x,.38,-2.56,0,Math.PI)}
   // salpicaderas anchas
-  for(const s of [-1,1])for(const z of RUEDA_Z)add(new THREE.TorusGeometry(.62,.1,5,d.arco,Math.PI),d.marco?mCarbono:P,s*1.09,.46,z,0,Math.PI/2);
+  if(!PIEZAS.sinAletas)for(const s of [-1,1])for(const z of RUEDA_Z)add(new THREE.TorusGeometry(.62,.1,5,d.arco,Math.PI),d.marco?mCarbono:P,s*1.09,.46,z,0,Math.PI/2);
   for(const z of RUEDA_Z)B(1.55,.44,1.1,mNegro,0,.58,z); // fondo de los pasos de rueda
   }
   destino=alaT;if(!PIEZAS.sinAleron)d.aleron({B,P,cromo});
@@ -85,7 +85,7 @@ const YUNQUE={acento:'#e8701a',arco:6,bajo:true,
     cuerpo(-2.3,3.0,.42,[[3.08,.85],[2.85,1.18],[2.3,1.3],[1.3,1.34],[-.5,1.34],[-.5,1.04],[-2.3,1.04]]);
     cabina([[-.5,1.33],[-.42,2.12],[.5,2.14],[1.25,1.33]],1.96,.05,.1);
     for(const s of [-1,1]){B(.13,.3,1.8,P,s*.99,1.18,-1.4);B(.06,.06,1.8,cromo,s*.99,1.36,-1.4);
-      add(new THREE.CylinderGeometry(.09,.09,1.5,6),cromo,s*.82,1.75,-.68);B(.3,.08,1.9,mCarbono,s*1,.38,.25);add(new THREE.CylinderGeometry(.075,.075,1.5,6),cromo,s*1.2,.3,.25,Math.PI/2)}
+      if(!PIEZAS.sinEscape)add(new THREE.CylinderGeometry(.09,.09,1.5,6),cromo,s*.82,1.75,-.68);B(.3,.08,1.9,mCarbono,s*1,.38,.25);add(new THREE.CylinderGeometry(.075,.075,1.5,6),cromo,s*1.2,.3,.25,Math.PI/2)}
     B(2.1,.3,.13,P,0,1.18,-2.24);B(1.86,.02,1.75,mNegro,0,1.052,-1.38);B(1.4,.1,.12,mCarbono,0,2.19,.35);for(const x of [-.5,-.17,.17,.5])L(.22,.07,mFaro,x,2.19,.415);
     L(1,.5,mCarbono,0,.82,3.075);for(let i=-3;i<=3;i++)L(.05,.44,cromo,i*.13,.82,3.08);faro(.22,.22,.8,.85,3.084);piloto(.14,.36,.94,.95,-2.31);B(2,.18,.18,cromo,0,.48,3.08);
     for(const s of [-1,1]){B(.06,.09,4.2,acento,s*1.072,.78,.3);B(.06,.035,4.2,cromo,s*1.074,.69,.3);B(.28,.06,.06,mCarbono,s*1.12,1.36,1);B(.1,.26,.18,P,s*1.28,1.45,1);B(.03,.05,.22,cromo,s*1.075,1.14,-.2);
@@ -115,7 +115,7 @@ const RAYO={fijo:true,ancho:1.2,acento:'#ffd60a',sinKit:true,suelto:true,abierto
     add(facetado([[-.75,.3,1.06,1.1,.6],[-.5,.22,1.05,1.3,.45]]),mCristal);
     for(const s of [-1,1]){
       add(facetado([[-1.1,.02,.62,.72,.8],[-.2,.035,.56,.86,.8],[1.4,.02,.52,.62,.8],[3.0,.008,.42,.46,.8]]),acento,s*.0+s*(.4),0,0); // destello lateral
-      for(let k=0;k<4;k++){const z=.05+k*.24;T([s*.28,1.04,z],[s*.56,1.12,z-.08],.06,cromo);T([s*.56,1.12,z-.08],[s*.66,1.36,z-.3],.06,cromo)}
+      for(let k=0;k<(PIEZAS.sinEscape?0:4);k++){const z=.05+k*.24;T([s*.28,1.04,z],[s*.56,1.12,z-.08],.06,cromo);T([s*.56,1.12,z-.08],[s*.66,1.36,z-.3],.06,cromo)}
       add(facetado([[-2.55,.035,1.95,2.12,.8],[-2.15,.035,1.3,2.12,.8],[-1.7,.03,.95,1.15,.8]]),P,s*.34,0,0); // soportes del alerón
       add(facetado([[-2.85,.04,2.02,2.5,.8],[-2.35,.04,1.98,2.36,.8],[-1.95,.04,2.06,2.2,.8]]),P,s*1.14,0,0);
       T([s*.12,.46,3.25],[s*.45,.3,3.25],.04,mCarbono);T([s*.25,.5,-1.35],[s*.9,.7,-1.35],.08,mCarbono)}
@@ -148,7 +148,7 @@ const BALA={fijo:true,ancho:1.2,acento:'#d62828',sinKit:true,suelto:true,num:[.6
       add(facetado([[2.55,.24,.6,.63,.9],[2.85,.2,.6,.63,.9],[3.2,.03,.6,.63,.9]]),acento,s*.44,0,0);
       add(facetado([[-2.55,.025,.14,.5,.8],[-2.1,.025,.2,.5,.8],[-1.75,.02,.38,.5,.8]]),P,s*.34,0,0);
       T([s*.3,1.14,-.02],[s*.19,1.47,.45],.022,P);T([s*.19,1.47,.45],[s*.18,1.46,1.15],.022,P);T([s*.18,1.46,1.15],[s*.09,.99,2.05],.022,P);
-      add(new THREE.CylinderGeometry(.075,.075,.16,8),cromo,s*.34,.45,-2.62,Math.PI/2)}
+      if(!PIEZAS.sinEscape)add(new THREE.CylinderGeometry(.075,.075,.16,8),cromo,s*.34,.45,-2.62,Math.PI/2)}
     T([-.19,1.47,.75],[.19,1.47,.75],.02,P);T([0,1.08,-.6],[0,2.0,-2.55],.02,acento);
     faro(.07,.05,.16,.66,3.5);piloto(.1,.14,.3,.7,-2.58)},
   aleron:()=>{}};
@@ -164,8 +164,8 @@ const TIZON={fijo:true,acento:'#ff7b00',sinKit:true,suelto:true,abierto:true,num
     B(.6,.42,1.3,mCarbono,0,.82,1.45);add(casco([[.95,.2,1.0,1.18,.6],[1.2,.27,1.0,1.36,.6],[1.95,.24,1.0,1.34,.6],[2.15,.16,1.0,1.14,.6]]),cromo);
     add(casco([[1.2,.12,1.34,1.42,.7],[1.35,.2,1.34,1.66,.7],[1.8,.19,1.34,1.64,.7]]),P);B(.28,.2,.03,mNegro,0,1.51,1.82);
     for(const s of [-1,1]){B(.12,.14,4.2,mCarbono,s*.34,.46,.55);
-      for(let k=0;k<4;k++){const z=1.05+k*.3;T([s*.28,1.05,z],[s*.56,.86,z],.055,cromo);T([s*.56,.86,z],[s*.66,.44,z-.22],.055,cromo)}
-      T([s*.66,.44,1.73],[s*.74,.42,-.35],.09,cromo);T([s*.1,.55,2.55],[s*.82,.4,2.55],.045,cromo);T([s*.3,.6,-1.3],[s*.9,.64,-1.3],.09,mCarbono);
+      for(let k=0;k<(PIEZAS.sinEscape?0:4);k++){const z=1.05+k*.3;T([s*.28,1.05,z],[s*.56,.86,z],.055,cromo);T([s*.56,.86,z],[s*.66,.44,z-.22],.055,cromo)}
+      if(!PIEZAS.sinEscape)T([s*.66,.44,1.73],[s*.74,.42,-.35],.09,cromo);T([s*.1,.55,2.55],[s*.82,.4,2.55],.045,cromo);T([s*.3,.6,-1.3],[s*.9,.64,-1.3],.09,mCarbono);
       add(casco([[-.9,.012,.72,1.12,.9],[-.1,.015,.8,1.06,.9],[.5,.008,.9,.93,.9]]),acento,s*.905,0,0); // llamarada
       add(casco([[-1.9,.008,.62,.66,.9],[-.7,.012,.56,.74,.9],[.1,.008,.64,.67,.9]]),acento,s*.91,0,0);
       add(new THREE.CylinderGeometry(.13,.13,.2,10),mFaro,s*.55,1.0,2.62,Math.PI/2)}

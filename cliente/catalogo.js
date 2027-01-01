@@ -89,7 +89,7 @@ function monoplaza(color,dos,num){
   // suelo, difusor, escape y franjas
   l.pon(cubito(1.55,.07,2.9),mCarbono,0,.23,-.2);
   for(const x of [-.5,-.25,0,.25,.5])l.pon(cubito(.03,.2,.5),mCarbono,x,.3,-1.85,.35,0,0);
-  l.pon(new THREE.CylinderGeometry(.11,.11,.28,10),mRin,0,.62,-2.08,Math.PI/2);
+  if(!PIEZAS.sinEscape)l.pon(new THREE.CylinderGeometry(.11,.11,.28,10),mRin,0,.62,-2.08,Math.PI/2);
   l.pon(cubito(.09,.02,1.2),Q,0,.755,1.35,.075,0,0);
   l.pon(cubito(.14,.09,.05),mLuz,0,.45,-2.09);
   l.pon(casco([[-1.95,.022,.86,1.1,.6],[-1.3,.025,.9,1.34,.6],[-.62,.04,1.0,1.4,.6]]),P);
@@ -112,8 +112,9 @@ function monoplaza(color,dos,num){
   ld.crea(alaD);
   // alerón trasero: la aleta superior se abre en modo recta
   const lt=lote();
+  if(!PIEZAS.sinAleron){
   for(const s of [-1,1]){lt.pon(cubito(.05,.72,.72),P,s*.76,1.08,-1.98);lt.pon(cubito(.06,.1,.73),Q,s*.76,1.42,-1.98);lt.pon(cubito(.05,.55,.14),mCarbono,s*.14,.82,-1.9,.3)}
-  lt.pon(cubito(1.95,.06,.42),mCarbono,0,1.14,-1.92,.12);lt.pon(cubito(1.95,.04,.2),mCarbono,0,.78,-2.02,.2);lt.crea(c);
+  lt.pon(cubito(1.95,.06,.42),mCarbono,0,1.14,-1.92,.12);lt.pon(cubito(1.95,.04,.2),mCarbono,0,.78,-2.02,.2);}lt.crea(c);
   const alaT=new THREE.Group();alaT.position.set(0,1.32,-2.05);c.add(alaT);
   const la=lote();la.pon(cubito(1.5,.06,.34),Q,0,0,0,.3);la.crea(alaT);
   rotulo('VÉRTICE',1.4,.2,null,color==='#eeeeee'?'#ffffff':'#111318',alaT,0,.04,-.02,-Math.PI/2+.3,0,Math.PI);
@@ -156,7 +157,7 @@ const CARROCERIAS={
   5:{base:[[-2.15,1.1,.36,.92,.85],[-1.3,1.12,.3,1.0,.85],[.3,1.02,.28,.9,.85],[1.8,1.06,.3,.86,.85],[3.2,1.04,.32,.72,.85]],cab:[[-2.0,.8,.9,.96,.9],[-.6,.86,.95,1.38,.7],[.15,.86,.9,1.38,.7],[.8,.84,.86,.9,.92]],techo:[-.6,.1,1.4,.6],aleron:'labio',faros:'dobles',lateral:true,parrilla:true},
   10:{base:[[-1.9,1.02,.46,1.08,.95],[-1.2,1.1,.42,1.08,.9],[.8,1.04,.42,1.0,.9],[2.3,1.06,.42,.92,.88],[3.1,.96,.46,.76,.85]],cab:[[-1.88,.9,1.06,1.3,.9],[-1.4,.9,1.06,1.64,.76],[.2,.9,1.0,1.62,.76],[1.1,.88,.98,1.02,.92]],techo:[-1.36,.18,1.66,.72],aleron:'gt',faros:'dobles',focos:true,barro:true,toma_techo:true},
 };
-const PIEZAS={cofre:0,faros:0,sinAleron:false};
+const PIEZAS={cofre:0,faros:0,sinAleron:false,sinEscape:false,sinAletas:false}; // lo del garaje que reemplaza a lo de serie
 // Busca la superficie real de un auto, para que las piezas se apoyen en ella y no floten.
 const rayo=new THREE.Raycaster();
 function toca(obj,desde,hacia,sin=[]){
@@ -235,13 +236,13 @@ function cerrado(id,color,dos,num){
     if(!d.nuevo)for(const z of [-1.3,1.8]){const w=ladoDe(chapa,1,.5,z,1.1);if(w<.98){const y=altoEn(z)-.1;barra(l,mCarbono,[s*(w-.08),y,z],[s*.8,1.08,z],.03);barra(l,mCarbono,[s*.8,1.08,z],[s*1.22,1.12,z],.03)}} // sostén de la salpicadera
     // salpicaderas sobre cada rueda
     // muscle y touring llevan arcos redondos; los demás, ensanchados angulosos
-    if(!d.nuevo)for(const z of [-1.3,1.8]){
+    if(!d.nuevo&&!PIEZAS.sinAletas)for(const z of [-1.3,1.8]){
       if(d.redondos||id===4||id===5||id===8||id===9)l.pon(new THREE.TorusGeometry(.66,.07,6,18,Math.PI),P,s*1.2,.49,z,0,Math.PI/2,0,1,1,2.6);
       else{l.pon(cubito(.5,.1,1.12),id===3||id===10||id===11||d.oscuro?mCarbono:P,s*1.2,1.03,z);l.pon(cubito(.46,.09,.34),P,s*1.21,.93,z+.66,.55);l.pon(cubito(.46,.09,.34),P,s*1.21,.93,z-.66,-.55)}}
     l.pon(cubito(.1,.14,d.todoterreno?1.6:1.9),d.zocalo?Q:mCarbono,s*pegado(.4,.25,1.06,.03,.05,.95),.36,.25);
     l.pon(cubito(.34,.13,.05),mLuz,s*.62,cola[3]-.14,cola[0]-.02);
-    l.pon(new THREE.CylinderGeometry(.1,.1,.22,10),mRin,s*.5,.42,cola[0],Math.PI/2);
-    l.pon(new THREE.CylinderGeometry(.068,.068,.012,10),mNegro,s*.5,.42,cola[0]-.114,Math.PI/2); // boca del escape
+    if(!PIEZAS.sinEscape){l.pon(new THREE.CylinderGeometry(.1,.1,.22,10),mRin,s*.5,.42,cola[0],Math.PI/2);
+    l.pon(new THREE.CylinderGeometry(.068,.068,.012,10),mNegro,s*.5,.42,cola[0]-.114,Math.PI/2);} // boca del escape
     l.pon(cubito(.3,.022,.02),mRin,s*.62,cola[3]-.232,cola[0]-.02);
     const zf=morro[0]+.015,yf=morro[3]-.09;
     // marco oscuro detrás de cada faro
@@ -286,7 +287,7 @@ function cerrado(id,color,dos,num){
       const[a,b,f,e]=d.cab;for(const s of [-1,1]){const p=q=>[s*q[1]*(.1+.7*q[4]),q[3]*.95+q[2]*.05+.004,q[0]];
         barra(l,P,p(a),p(b),.04);barra(l,P,p(f),p(e),.045);barra(l,mNegro,[s*b[1]*.99,(b[2]+b[3])/2,b[0]],[s*f[1]*.99,(f[2]+f[3])/2,f[0]],.022)}}
     if(d.branquias)for(const s of [-1,1])for(let k=0;k<4;k++)l.pon(cubito(.03,.035,.8-k*.08),mNegro,s*pegado(.52+k*.08+dy,-.3,1.14,.012,.02,.35),.52+k*.08+dy,-.3);
-    if(d.puente){const y=cola[3]+.3,z=cola[0]+.22;l.pon(cubito(2.1,.07,.34),P,0,y,z,.08);for(const s of [-1,1])l.pon(casco([[z-.3,.05,cola[3]-.05,cola[3]+.06,.8],[z+.05,.06,cola[3]-.05,y,.8],[z+.17,.05,cola[3]-.05,y,.8]]),P,s*1.02,0,0)}
+    if(d.puente&&!PIEZAS.sinAleron){const y=cola[3]+.3,z=cola[0]+.22;l.pon(cubito(2.1,.07,.34),P,0,y,z,.08);for(const s of [-1,1])l.pon(casco([[z-.3,.05,cola[3]-.05,cola[3]+.06,.8],[z+.05,.06,cola[3]-.05,y,.8],[z+.17,.05,cola[3]-.05,y,.8]]),P,s*1.02,0,0)}
     if(d.todoterreno){ // caja abierta, barandas, llanta de repuesto y defensa
       l.pon(cubito(1.7,.04,1.45),mNegro,0,1.262,-1.42);
       for(const s of [-1,1]){barra(l,mCarbono,[s*.98,1.4,-2.1],[s*.98,1.4,-.72],.04);barra(l,mCarbono,[s*.98,1.22,-2.05],[s*.98,1.4,-2.1],.04);barra(l,mCarbono,[s*.98,1.4,-.72],[s*.9,1.9,-.52],.045)}
@@ -295,7 +296,7 @@ function cerrado(id,color,dos,num){
     if(d.compresor){const y=altoEn(1.5);l.pon(cubito(.5,.2,.55),mRin,0,y+.1,1.5);l.pon(cubito(.62,.16,.34),mNegro,0,y+.27,1.5);for(const x of [-.17,.17])l.pon(new THREE.CylinderGeometry(.09,.09,.07,8),mRin,x,y+.3,1.69,Math.PI/2)}
     if(d.persianas){const[a,b]=d.cab,m=-Math.atan((b[3]-a[3])/(b[0]-a[0]));for(let k=1;k<6;k++){const t=k/6;l.pon(cubito(1.35,.03,.09),mCarbono,0,a[3]+(b[3]-a[3])*t+.05,a[0]+(b[0]-a[0])*t,m)}}
     if(d.redondas)for(const s of [-1,1])for(const x of [.47,.75]){l.pon(new THREE.CylinderGeometry(.12,.12,.04,10),mNegro,s*x,cola[3]-.14,cola[0]-.045,Math.PI/2);l.pon(new THREE.CylinderGeometry(.085,.085,.03,10),mLuz,s*x,cola[3]-.14,cola[0]-.07,Math.PI/2)}
-    if(d.escapes)for(const s of [-1,1])l.pon(new THREE.CylinderGeometry(.09,.09,1.7,8),mRin,s*pegado(.4,.1,1.3,.07,.05,.8),.4,.2,Math.PI/2)
+    if(d.escapes&&!PIEZAS.sinEscape)for(const s of [-1,1])l.pon(new THREE.CylinderGeometry(.09,.09,1.7,8),mRin,s*pegado(.4,.1,1.3,.07,.05,.8),.4,.2,Math.PI/2)
     for(const x of [-.6,-.3,0,.3,.6])l.pon(cubito(.035,.16,.4),mCarbono,x,.37,cola[0]+.12,.3);
     for(const s of [-1,1]){
       if(d.raya)l.pon(cubito(.02,.07,1.9),Q,s*pegado(.72+dy,.2,1.06,.008,.03,.9),.72+dy,.2);
@@ -322,7 +323,7 @@ function cerrado(id,color,dos,num){
       lf.pon(cubito(.02,.04,.2),mRin,s*pegado(.78+dy,-.45,1.09),.78+dy,-.45);
       lf.pon(cubito(.015,.48+dy,.015),mNegro,s*pegado(.6+dy/2,.55,1.072,.006),.6+dy/2,.55);
       lf.pon(cubito(.05,.035,d.todoterreno?1.6:1.9),mRin,s*pegado(.47,.25,1.05,.015,0,.95),.47,.25);
-      lf.pon(new THREE.CylinderGeometry(.065,.065,.03,8),mNegro,s*.5,.42,cola[0]-.11,Math.PI/2);
+      if(!PIEZAS.sinEscape)lf.pon(new THREE.CylinderGeometry(.065,.065,.03,8),mNegro,s*.5,.42,cola[0]-.11,Math.PI/2);
       lf.pon(cubito(.4,.19,.02),mNegro,s*.62,cola[3]-.14,cola[0]-.004);
     }
     lf.pon(cubito(1.0,.035,.04),mRin,0,cola[3]-.02,cola[0]-.01);
@@ -439,7 +440,7 @@ function saeta(color,dos,num){
   const P=phong(color,100),Q=phong(dos,90),l=lote();
   l.pon(casco([[-1.8,.34,.3,.58],[-.5,.4,.28,.66],[.9,.36,.28,.6],[2.2,.24,.28,.46],[3.3,.14,.26,.34]]),P);
   for(const s of [-1,1]){l.pon(casco([[-.77,.22,.26,.5],[-.4,.32,.24,.56],[.8,.3,.24,.5]]),P,s*.7,0,0);l.pon(cubito(.5,.02,.7),mNegro,s*.7,.575,-.2);
-    l.pon(cubito(.05,.05,1.5),Q,s*1.0,.4,0);l.pon(new THREE.CylinderGeometry(.09,.09,.4,10),mRin,s*.22,.5,-2.0,Math.PI/2)}
+    l.pon(cubito(.05,.05,1.5),Q,s*1.0,.4,0);if(!PIEZAS.sinEscape)l.pon(new THREE.CylinderGeometry(.09,.09,.4,10),mRin,s*.22,.5,-2.0,Math.PI/2)}
   l.pon(casco([[-1.3,.14,.56,.8,.6],[-.3,.2,.6,1.1,.6]]),Q);l.pon(cubito(1.5,.06,2.6),mCarbono,0,.22,-.2);
   for(const s of [-1,1])for(const[zr,zc]of[[1.8,1.5],[-1.3,-1.1]])barra(l,mCarbono,[s*.22,.5,zc],[s*.9,.48,zr],.035);
   l.crea(c);

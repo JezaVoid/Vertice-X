@@ -44,11 +44,11 @@ function armar(d,color,segundo,num){
     for(const z of d.puertas){B(.012,.5,.022,oscuro,s*1.153,.76,z)}
     for(const z of d.puertas.slice(1))B(.02,.045,.2,cromo,s*1.158,y0-.14,z+.22);
     B(.08,.16,1.9,oscuro,s*1.12,.36,.25);
-    for(const z of RUEDA_Z)l.pon(new THREE.TorusGeometry(arco(d)+.03,.045,3,9,Math.PI),oscuro,s*1.14,.485*(arco(d)/.55),z,0,Math.PI/2);
+    for(const z of PIEZAS.sinAletas?[]:RUEDA_Z)l.pon(new THREE.TorusGeometry(arco(d)+.03,.045,3,9,Math.PI),oscuro,s*1.14,.485*(arco(d)/.55),z,0,Math.PI/2);
     // faros delante y calaveras atrás
     d.faro&&B(d.faro[0],d.faro[1],.06,mFaro,s*.68,d.faro[2],d.frente-.005,0,s*.16);
     B(d.cala[0],d.cala[1],.06,mLuz,s*.72,d.cala[2],d.atras-.015);
-    l.pon(new THREE.CylinderGeometry(.075,.075,.16,8),cromo,s*.62,.4,d.atras+.04,Math.PI/2)});
+    if(!PIEZAS.sinEscape)l.pon(new THREE.CylinderGeometry(.075,.075,.16,8),cromo,s*.62,.4,d.atras+.04,Math.PI/2)});
   B(1.55,.4,3.7,oscuro,0,.62,.25); // que no se vea a través de los pasos de rueda
   if(d.reja){B(.82,d.reja,.05,oscuro,0,.6,d.frente+.005);B(.86,.025,.06,cromo,0,.6+d.reja/2,d.frente+.01)} // parrilla
   B(1.7,.14,.08,oscuro,0,.39,d.frente-.06);B(1.8,.18,.1,oscuro,0,.42,d.atras+.06); // defensas
@@ -126,21 +126,21 @@ const RASGOS={
   Tsubame:({B,par,P})=>par(s=>B(.08,.62,.55,P,s*1.02,1.4,-2.06,-.55)), // cola de golondrina
   'Baviera GT':({B,aletas,P})=>{aletas(P);B(.09,.34,.7,P,0,1.82,-.55,-.5)}, // aletas anchas y aleta de techo
   'Turismo TC':({B,P,oscuro})=>{B(.75,.3,.85,P,0,1.86,-.2);B(.6,.18,.04,oscuro,0,1.87,.235)}, // gran toma en el techo
-  'Coloso V16':({l,B,par,cromo,oscuro})=>{par(s=>{for(let k=0;k<4;k++)l.pon(new THREE.CylinderGeometry(.1,.06,.34,8),cromo,s*.2,1.32,.7+k*.3);l.pon(new THREE.CylinderGeometry(.11,.11,2.3,8),cromo,s*1.24,.38,.1,Math.PI/2)});B(.66,.08,1.35,oscuro,0,1.16,1.15)}, // trompetas en el cofre y escapes laterales
+  'Coloso V16':({l,B,par,cromo,oscuro})=>{par(s=>{for(let k=0;k<4;k++)l.pon(new THREE.CylinderGeometry(.1,.06,.34,8),cromo,s*.2,1.32,.7+k*.3);if(!PIEZAS.sinEscape)l.pon(new THREE.CylinderGeometry(.11,.11,2.3,8),cromo,s*1.24,.38,.1,Math.PI/2)});B(.66,.08,1.35,oscuro,0,1.16,1.15)}, // trompetas en el cofre y escapes laterales
   'Halcón':({l,B,par,P})=>{par(s=>barra(l,P,[s*.72,1.6,-.7],[s*1.0,1.2,-2.2],.11));B(2.05,.1,.3,P,0,1.14,-2.2,.3)}, // contrafuertes
   'Escorpión':({B,par})=>{const r=phong('#c8102e',60);par(s=>B(.13,.025,1.05,r,s*.3,1.15,-1.72,-.04))}, // dos franjas rojas en la tapa del motor
   Cometa:({l,P})=>l.pon(new THREE.TorusGeometry(1.06,.085,6,20,Math.PI),P,0,1.08,-2.08), // alerón en arco
   Lince:({B,par,cromo})=>{const a=phong('#8a5a2b',20),b=phong('#d8b46a',20);par(s=>B(.06,.07,1.3,cromo,s*.66,1.9,-.15));B(1.1,.3,.6,a,-.05,2.07,-.45);B(.75,.24,.48,b,.15,2.04,.18,0,.2)}, // portaequipaje con maletas
   Kitsune:({l,par,P})=>{const w=phong('#f4f4f4',60);par(s=>{l.pon(new THREE.ConeGeometry(.26,.5,4),P,s*.66,1.86,-.45);l.pon(new THREE.ConeGeometry(.11,.21,4),w,s*.66,2.02,-.45)})}, // orejas de zorro
   'Cronos 81':({B,aletas,oscuro})=>{for(let k=0;k<4;k++)B(1.7,.05,.16,oscuro,0,1.74-k*.15,-1.3-k*.1);aletas(oscuro)}, // persianas y aletas oscuras
-  Furia:({l,B,par,cromo,oscuro,P})=>{B(.62,.34,.66,oscuro,0,1.38,1.3);B(.7,.1,.74,P,0,1.58,1.3);par(s=>{for(let k=0;k<3;k++)l.pon(new THREE.CylinderGeometry(.085,.085,.62,8),cromo,s*(1.2+k*.02),.95,-.55-k*.24,-.55)})} // toma alta y escapes hacia arriba
+  Furia:({l,B,par,cromo,oscuro,P})=>{B(.62,.34,.66,oscuro,0,1.38,1.3);B(.7,.1,.74,P,0,1.58,1.3);par(s=>{for(let k=0;k<(PIEZAS.sinEscape?0:3);k++)l.pon(new THREE.CylinderGeometry(.085,.085,.62,8),cromo,s*(1.2+k*.02),.95,-.55-k*.24,-.55)})} // toma alta y escapes hacia arriba
 };
 for(const[n,f]of Object.entries(RASGOS)){const d=D[n],antes=d.extra;// las aletas abrazan el paso de rueda, para que no queden flotando
-  d.extra=x=>{if(antes)antes(x);f({...x,aletas:m=>x.par(s=>{for(const z of RUEDA_Z)x.l.pon(new THREE.TorusGeometry(arco(d)+.08,.11,4,10,Math.PI),m,s*1.17,.485*(arco(d)/.55),z,0,Math.PI/2)})})}}
+  d.extra=x=>{if(antes)antes(x);f({...x,aletas:m=>PIEZAS.sinAletas||x.par(s=>{for(const z of RUEDA_Z)x.l.pon(new THREE.TorusGeometry(arco(d)+.08,.11,4,10,Math.PI),m,s*1.17,.485*(arco(d)/.55),z,0,Math.PI/2)})})}}
 // frente y kit de carrocería propios: faro/reja en 0 quitan los de serie
 const rojo=()=>phong('#c8102e',60),ambar=()=>phong('#ffc21a',80);
 const redondo=(l,m,r,x,y,z)=>l.pon(new THREE.CylinderGeometry(r,r,.06,8),m,x,y,z,Math.PI/2);
-const aletasRectas=({B,par},m)=>par(s=>{for(const z of RUEDA_Z){B(.16,.11,.86,m,s*1.19,1.1,z);for(const k of [-1,1])B(.16,.11,.42,m,s*1.19,.93,z+k*.52,k*.9)}});
+const aletasRectas=({B,par},m)=>PIEZAS.sinAletas||par(s=>{for(const z of RUEDA_Z){B(.16,.11,.86,m,s*1.19,1.1,z);for(const k of [-1,1])B(.16,.11,.42,m,s*1.19,.93,z+k*.52,k*.9)}});
 const faldon=({B,par},m,x=1.19)=>par(s=>B(.12,.13,1.75,m,s*x,.34,.1));
 // materiales de cada kit: se distinguen por color y brillo
 const carbono=()=>phong('#1c1f26',170),trama=()=>phong('#59606e',170),plasticoABS=()=>phong('#26272a',3),uretano=()=>phong('#565a63',14),
@@ -161,7 +161,7 @@ const KITS={
   Tsubame:[{faro:0,reja:0},x=>{const{l,B,par,P,oscuro,cromo}=x,w=carbono(),t=trama(); // piezas de fibra de carbono
     par(s=>{for(const dx of [.56,.86]){redondo(l,oscuro,.15,s*dx,.74,2.9);redondo(l,mFaro,.11,s*dx,.74,2.93)}});
     B(1.35,.14,.07,oscuro,0,.52,2.92);B(1.05,.14,.07,oscuro,0,.4,2.93);B(1.9,.05,.24,w,0,.29,2.9);aletasRectas(x,P);
-    par(s=>{for(const z of RUEDA_Z)for(const k of [-.3,0,.3])B(.05,.06,.06,cromo,s*1.28,1.1,z+k)});faldon(x,w);B(1.3,.025,1.1,w,0,1.11,1.85,.03);for(const k of [-.4,0,.4])B(.07,.03,1.1,t,k,1.115,1.85,.03,.5);
+    par(s=>{for(const z of PIEZAS.sinAletas?[]:RUEDA_Z)for(const k of [-.3,0,.3])B(.05,.06,.06,cromo,s*1.28,1.1,z+k)});faldon(x,w);B(1.3,.025,1.1,w,0,1.11,1.85,.03);for(const k of [-.4,0,.4])B(.07,.03,1.1,t,k,1.115,1.85,.03,.5);
     par(s=>{B(.42,.04,.24,w,s*1.08,.56,2.68,0,0,s*.28);B(.14,.03,1.7,t,s*1.2,.43,.1)})}],
   // futurista: barra de luz completa, sin parrilla y carenado lateral
   Cometa:[{faro:0,reja:0},x=>{const{B,par,P,oscuro,cromo}=x,c=oroLujo(); // acabado de lujo: oro y cromo
@@ -171,7 +171,7 @@ const KITS={
   // turismo de pista: cuatro faros amarillos, toma central y canards
   'Turismo TC':[{faro:0,reja:0},x=>{const{B,par,P,oscuro}=x,a=ambar();par(s=>{for(const dx of [.6,.87])B(.2,.17,.06,a,s*dx,.62,3.0);B(.42,.03,.3,oscuro,s*1.08,.45,2.82,0,0,s*.3)});
     B(.8,.34,.07,oscuro,0,.5,3.01);for(const y of [.45,.56])B(.8,.025,.08,P,0,y,3.03);
-    par(s=>{for(const z of RUEDA_Z){B(.34,.16,1.0,P,s*1.3,1.13,z);for(const k of [-1,1])B(.34,.16,.52,P,s*1.3,.93,z+k*.62,k*.9);for(const k of [-.3,.3])B(.04,.06,.06,oscuro,s*1.48,1.13,z+k)}
+    par(s=>{for(const z of PIEZAS.sinAletas?[]:RUEDA_Z){B(.34,.16,1.0,P,s*1.3,1.13,z);for(const k of [-1,1])B(.34,.16,.52,P,s*1.3,.93,z+k*.62,k*.9);for(const k of [-.3,.3])B(.04,.06,.06,oscuro,s*1.48,1.13,z+k)}
       B(.3,.3,1.9,P,s*1.24,.42,.25)})}], // carrocería ensanchada
   // urbano japonés: ojos redondos, boca ancha y alerón de techo
   Chispa:[{faro:0,reja:0,llanta:.9,atras:-1.9,arriba:[[2.48,.95],[2.2,1.14],[1.5,1.18],[-1.85,1.2]],
@@ -182,7 +182,7 @@ const KITS={
   Colina:[{faro:0,atras:-2.45,frente:3.0,arriba:[[2.95,.76],[2.5,1.06],[1.15,1.12],[-2.38,1.24]],cab:[[-2.34,1.19],[-.85,1.66],[.15,1.68],[1.15,1.08]],postes:[-.4],
     aleron:[2.25,.45,1.82,-2.2],patas:.55,extra:x=>x.par(s=>x.B(.45,.42,.05,x.oscuro,s*.92,.42,-2.42))},x=>{const{l,B,par,oscuro,cromo}=x,a=ambar(),r=rojo();B(1.1,.3,.05,oscuro,0,.62,3.02);for(const[dx,y,z]of[[-.74,.68,3.06],[-.22,1.2,2.55],[.22,1.2,2.55],[.74,.68,3.06]]){redondo(l,oscuro,.21,dx,y,z);redondo(l,a,.16,dx,y,z+.04)}
     par(s=>{B(.36,.05,.5,oscuro,s*.5,1.14,1.75);for(const z of RUEDA_Z)B(.34,.42,.04,r,s*1.1,.34,z-.62)});B(.62,.2,.55,oscuro,0,1.79,-.3);
-    const m=plasticoABS();par(s=>{for(const z of RUEDA_Z)l.pon(new THREE.TorusGeometry(.66,.11,3,9,Math.PI),m,s*1.18,.485,z,0,Math.PI/2);B(.14,.3,1.75,m,s*1.18,.45,.25);B(.07,.07,1.0,m,s*.66,1.73,-.35)});
+    const m=plasticoABS();par(s=>{for(const z of PIEZAS.sinAletas?[]:RUEDA_Z)l.pon(new THREE.TorusGeometry(.66,.11,3,9,Math.PI),m,s*1.18,.485,z,0,Math.PI/2);B(.14,.3,1.75,m,s*1.18,.45,.25);B(.07,.07,1.0,m,s*.66,1.73,-.35)});
     B(2.25,.24,.14,m,0,.38,3.05);B(2.25,.26,.14,m,0,.45,-2.5)}], // protecciones de plástico ABS
   // arrancones: defensa cromada, cuatro faros en parrilla negra y aletas traseras anchas
   Furia:[{faro:0,reja:0},x=>{const{l,B,par,P,oscuro,cromo}=x,v=fibraFRP(); // piezas de fibra de vidrio sin pintar

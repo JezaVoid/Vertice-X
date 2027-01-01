@@ -108,9 +108,9 @@ window.construirAuto=function(modelo,color,num=7,est){
   est=est.map((v,k)=>leQueda(modelo,k,v)?v:0);
   const [aleron,nariz,tomas,cal]=est.slice(10);
   if(est[18])color=hexDe(est[18]);
-  PIEZAS.cofre=est[22];PIEZAS.faros=est[23];PIEZAS.sinAleron=aleron>0;
+  PIEZAS.cofre=est[22];PIEZAS.faros=est[23];PIEZAS.sinAleron=aleron>0;PIEZAS.sinEscape=est[28]>0;PIEZAS.sinAletas=est[29]>0;
   const a=autoConEstilo(modelo,color,num,est);
-  PIEZAS.cofre=PIEZAS.faros=0;PIEZAS.sinAleron=false;
+  PIEZAS.cofre=PIEZAS.faros=0;PIEZAS.sinAleron=PIEZAS.sinEscape=PIEZAS.sinAletas=false;
   const blanco=color==='#eeeeee'||color==='#ffd60a',tinta=blanco?'#15181c':'#ffffff';
   const u={uCal:{value:cal},uPolvo:{value:0},uRayon:{value:0},uTinta:{value:new THREE.Color(tinta)}},base=new THREE.Color(color).getHex();
   let P=null;
