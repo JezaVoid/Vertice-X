@@ -15,7 +15,7 @@ const NUMERO_LIBRE=['El de siempre',...Array.from({length:100},(_,n)=>String(n).
 const estiloBase=()=>OPC_AUTO.map(()=>0);
 // las elecciones guardadas antes tienen menos datos: se completan con la opción de serie
 const estiloValido=x=>Array.isArray(x)&&(x.length===32&&(x.length=OPC_AUTO.length),1)&& // 32: guardado con turbo y parrilla, ya quitados
-  x.length>=10&&x.length<=OPC_AUTO.length&&!!(()=>{while(x.length<OPC_AUTO.length)x.push(0);return 1})()&&x.every((v,k)=>Number.isInteger(v)&&v>=0&&v<OPC_AUTO[k][1].length)&&([4,13,14,15,16,17].forEach(k=>{if(k<x.length)x[k]=0}),true);
+  x.length>=10&&x.length<=OPC_AUTO.length&&!!(()=>{while(x.length<OPC_AUTO.length)x.push(0);return 1})()&&x.every((v,k)=>Number.isInteger(v)&&v>=0&&v<OPC_AUTO[k][1].length)&&([4,13,14,15,16,17,25,27].forEach(k=>{if(k<x.length)x[k]=0}),true);
 
 // ----- auto -----
 // franjas, degradado y cuadros se pintan en el sombreador: nítidos y sin mallas extra

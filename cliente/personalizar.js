@@ -81,12 +81,13 @@ const PESTANAS={
     ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
       deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
     ['Piezas',()=>[10,11,12,22,23,28,29,5,7].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
+    ['Humo y fuego',()=>[8,24,26].map(deEstilo)],
     ['Más',()=>[]]],
   Piloto:delPiloto('cuerpo','cara','pelo','gestos'),
-  Traje:delPiloto('traje','casco'),
-  Efectos:[['Humo y fuego',()=>[8,24,25,26,27].map(deEstilo)]]};
+  Traje:delPiloto('traje','casco')};
 console.assert(Object.values(TABS_PILOTO).every(([n])=>[...PESTANAS.Piloto,...PESTANAS.Traje].some(([s])=>s===n)),'faltan secciones del piloto en el garaje');
 const abierta={};
+const enEfectos=()=>pest==='Auto'&&seccionAbierta()[0]==='Humo y fuego';
 const secciones=()=>PESTANAS[pest],seccionAbierta=()=>secciones().find(([n])=>n===abierta[pest])||secciones()[0];
 const parte=()=>Object.keys(TABS_PILOTO).find(k=>TABS_PILOTO[k][0]===seccionAbierta()[0]);
 const pasado=[[],[],[],[]];
@@ -170,7 +171,7 @@ function dibujaConBorde(){
   camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);r3.render(escena,camara);
   if(plato)plato.visible=conPlato;r3.autoClear=true;
 }
-// vista previa en la pestaña Efectos: las mismas formas, colores y llama que usa la carrera
+// vista previa en la sección Humo y fuego: las mismas formas, colores y llama que usa la carrera
 let autoVisto=null,nube=null,paso=0;
 function efectosAuto(si){
   if(autoVisto)autoVisto.llama.visible=si;
@@ -179,10 +180,9 @@ function efectosAuto(si){
   if(!nube){nube=new THREE.Group();escena.add(nube);for(let i=0;i<36;i++){const m=new THREE.Mesh(cubo,tipos.humo.m);m.visible=false;nube.add(m)}}
   const e=autoVisto.fx,cola=autoVisto.llama.position.z+.55,t=e.tam*.6;paso++;
   autoVisto.llama.scale.set(t,(.7+Math.random()*.6)*t,t);
-  // Normal: un humo cada 2 cuadros; Poco: cada 5; Mucho: cada cuadro
-  if(paso%[2,5,1][e.cant]===0){const m=nube.children.find(x=>!x.visible);
+  if(paso%2===0){const m=nube.children.find(x=>!x.visible);
     if(m){m.visible=true;m.geometry=formasHumo[e.forma];m.material=humoDe(autoVisto.humoColor)||tipos.humo.m;m.userData.t=1;
-      m.position.set((paso%2?1:-1)*(.85+Math.random()*.2),.2,cola+.4);m.rotation.set(Math.random()*6,Math.random()*6,0)}}
+      m.position.set((paso%4?1:-1)*(.85+Math.random()*.2),.2,cola+.4);m.rotation.set(Math.random()*6,Math.random()*6,0)}}
   for(const m of nube.children)if(m.visible){const v=m.userData.t-=.032;m.position.y+=.035;m.position.z-=.08;m.scale.setScalar(.14+(1-v)*.28);if(v<=0)m.visible=false}
 }
 function dibuja3d(){
@@ -197,13 +197,13 @@ function dibuja3d(){
     autoVisto=null;obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),(autoVisto=a).g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
-  if(esAuto){const libre=performance.now()>quieto,enEfectos=pest==='Efectos';if(libre){foco=enEfectos?[2.3,.8,.5,-.6,3]:null;if(!enEfectos)giro+=.016}
+  if(esAuto){const libre=performance.now()>quieto,ver=enEfectos();if(libre){foco=ver?[2.3,.8,.5,-.6,3]:null;if(!ver)giro+=.016}
     const lejos=Math.max(1,1.25/camara.aspect),[a,d,y,largo,alto]=foco||[giro,1,.55,0,3];
     if(foco)giro+=Math.atan2(Math.sin(a-giro),Math.cos(a-giro))*.14;
     mira.z+=(largo*2.1-mira.z)*.14;mira.y+=(y-mira.y)*.14;cerca+=(d-cerca)*.14;altura+=(alto-altura)*.14;
     const r=9.4*lejos*zoom*cerca;camara.position.set(Math.sin(giro)*r,altura*zoom,mira.z+Math.cos(giro)*r);camara.lookAt(mira)}
   else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);camara.position.z*=zoom}
-  efectosAuto(esAuto&&pest==='Efectos');
+  efectosAuto(esAuto&&enEfectos());
   dibujaConBorde();
   reloj=requestAnimationFrame(dibuja3d);
 }
