@@ -11,8 +11,7 @@ document.head.append(css);
 
 // ----- pilotos en la sala y en los autos -----
 [...$('sala').children].forEach(el=>{const caja=document.createElement('div');caja.className='figuras';
-  const c=document.createElement('canvas');c.className='piloto';c.width=240;c.height=190;const car=el.querySelector('canvas.previa');car.before(caja);caja.append(c,car);
-  const n=document.createElement('div');n.className='nombrePiloto';caja.after(n)});
+  const c=document.createElement('canvas');c.className='piloto';c.width=240;c.height=190;const car=el.querySelector('canvas.previa');car.before(caja);caja.append(c,car)});
 function dibujaFigura(lienzo,p){
   if(!mini)return;
   const k=p.join();if(lienzo.dataset.k===k)return;lienzo.dataset.k=k;
@@ -51,10 +50,9 @@ function leerPilotos(){
   const r=remotos[0];
   if(nJug===1&&conectado(0)&&MODELOS[r.mo]&&PINTURAS[r.co]&&cambioCelular('solo',r.mo+'/'+r.co+'/'+r.est)){if(estiloValido(r.est)){miEstilo=fundeEstilo(miEstilo,r.est);if(mio[1]!==r.co)miEstilo[18]=0;try{localStorage.setItem('miEstilo',JSON.stringify(miEstilo))}catch(e){}}cambiaMio(r.mo,r.co)}
   ponerCascos();
-  [...$('sala').children].forEach((el,i)=>{dibujaFigura(el.querySelector('canvas.piloto'),pilotos[i]);
-    el.querySelector('.nombrePiloto').textContent=i<nJug?'Piloto: '+PILOTOS[pilotos[i][0]].n:''});
+  [...$('sala').children].forEach((el,i)=>{dibujaFigura(el.querySelector('canvas.piloto'),pilotos[i])});
 }
-window.nombreCelular=(i,base)=>{if(!conectado(i))return base;const al=alias(i);return(al?escapa(al):base)+' ('+PILOTOS[pilotos[i][0]].n+')'};
+window.nombreCelular=(i,base)=>{if(!conectado(i))return base;const al=alias(i);return al?escapa(al):base};
 // alias del celular; dos jugadores no pueden usar el mismo
 const alias=i=>conectado(i)?String(remotos[i].al||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,12):'';
 const repetido=i=>{const a=alias(i).toLowerCase();return!!a&&[0,1,2,3].some(k=>k<i&&k<nJug&&alias(k).toLowerCase()===a)};

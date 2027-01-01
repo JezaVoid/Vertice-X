@@ -33,7 +33,7 @@ window.pilotoRival=i=>{const p=rivalAntes(i),usados=window.pilotoDe?Array.from({
   ponConjunto(p,libres[i%libres.length]);[1,2,3,9,11].forEach((j,n)=>p[j]=color[n]);return p};
 // ----- lo que comparten las dos pantallas de personalización -----
 OPC_PILOTO[13][0]='Guantes';
-window.TABS_PILOTO={cuerpo:['Cuerpo',[0,26,5,6,16,17]],cara:['Cara',[19,20,21,22]],pelo:['Pelo',[7,8]],traje:['Traje',[1,9,10,13,23,4,25,14,15]],casco:['Casco',[2,3,11,12,24]],gestos:['Gestos',[18]]};
+window.TABS_PILOTO={cuerpo:['Cuerpo',[26,5,6,16,17]],cara:['Cara',[19,20,21,22]],pelo:['Pelo',[7,8]],traje:['Traje',[1,9,10,13,23,4,25,14,15]],casco:['Casco',[2,3,11,12,24]],gestos:['Gestos',[18]]};
 // cambia una opción (s = -1 o 1); el personaje trae su piel y pelo, y el conjunto su ropa
 window.mueveOpcion=(p,k,s)=>{const n=OPC_PILOTO[k][1].length;p[k]=(p[k]+s+n)%n;
   if(k===0){const b=pilotoBase(p[0]);for(const j of[5,6,7,8,19,20,21])p[j]=b[j]}
