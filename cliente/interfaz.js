@@ -32,7 +32,7 @@ document.head.append(css);
 const guarda=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},lee=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
 const nuevoEl=(tag,attr={},...hijos)=>{const e=Object.assign(document.createElement(tag),attr);e.append(...hijos);return e};
 const boton=(texto,clase,accion,id)=>{const b=nuevoEl('button',{className:clase,innerHTML:texto});if(id)b.id=id;b.onclick=()=>{b.blur();sonido();accion()};return b};
-const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',privacidad:'ajustes',ayuda:'principal',reporte:'ajustes',enlinea:'principal',logros:'principal',resultados:'principal'};
+const menuEl=$('menu'),P={},atrasDe={principal:'portada',local:'principal',rapida:'principal',sala:'local',tipo:'sala',mini:'tipo',resumen:'sala',ajustes:'principal',privacidad:'ajustes',ayuda:'principal',reporte:'ajustes',enlinea:'principal',logros:'principal',resultados:'principal',cajas:'principal',camp:'principal'};
 const etiqueta=id=>$(id).parentElement;
 const piezas={vueltas:etiqueta('vueltas'),dif:etiqueta('dif'),linea:etiqueta('linea'),hora:etiqueta('hora'),clima:etiqueta('clima'),nitidez:etiqueta('nitidez'),graf:etiqueta('graf'),volumen:etiqueta('volumen'),auto:etiqueta('auto')};
 const adapta=nuevoEl('select',{id:'adapta'},nuevoEl('option',{value:'1',textContent:'Sí'}),nuevoEl('option',{value:'0',textContent:'No'}));
@@ -138,6 +138,7 @@ menuEl.append(oculto,
   seccion('enlinea','En línea',nuevoEl('div',{id:'enlineaCuerpo'}),pie(atras())),
   seccion('ayuda','Cómo jugar',$('ayudaPanel'),pie(atras())),
   seccion('resultados',null,huecoRes,pie(otroCircuito,boton('Volver a la sala','plano',()=>{ir('sala');menu()},'aSala'),boton('Menú principal','plano',()=>{ir('principal');menu()},'aPrincipal'))));
+console.assert(Object.keys(P).every(k=>atrasDe[k]),'hay pantallas sin regreso');
 $('emp').classList.add('sig','fin');
 $('portada').querySelectorAll('.fila')[1].style.display='none';
 
