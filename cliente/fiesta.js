@@ -163,6 +163,18 @@ function tablaPuntos(){
   const filas=tablaTorneo().map((x,k)=>nuevo('tr',{className:(k?'':'gana ')+(x.i<nJug?'humano':'')},celda((k+1)+'º'),celda(limpio(x.a),'piloto'),celda('+'+(PUNTOS_T[x.u]||0)),celda(x.p+' pts')));
   return nuevo('div',{className:'tabla'},nuevo('table',{},nuevo('thead',{},nuevo('tr',{},...['Pos.','Piloto','Carrera','Total'].map(t=>nuevo('th',{textContent:t})))),nuevo('tbody',{},...filas)));
 }
+// las filas salen como iban antes de la carrera, los puntos suben contando y cada quien se acomoda en su lugar
+let conteo={k:'',t0:0};
+function animaTabla(tabla){
+  const t=tablaTorneo(),clave=torneo.r+':'+torneo.pts.join();if(conteo.k!==clave)conteo={k:clave,t0:performance.now()};
+  const antes=t.map((x,k)=>({k,p:x.p-(PUNTOS_T[x.u]||0)})).sort((a,b)=>b.p-a.p||a.k-b.k),filas=[...tabla.querySelectorAll('tbody tr')];
+  const paso=()=>{if(!tabla.isConnected)return;
+    const q=Math.max(0,Math.min(1,(performance.now()-conteo.t0-900)/1600)),e=q*q*(3-2*q),alto=filas[0].offsetHeight;
+    filas.forEach((tr,k)=>{const ya=antes.findIndex(a=>a.k===k);tr.style.animation='none';tr.style.transform=q<1?'translateY('+(ya-k)*alto*(1-e)+'px)':'';
+      tr.lastChild.textContent=Math.round(antes[ya].p+(t[k].p-antes[ya].p)*e)+' pts'});
+    if(q<1)requestAnimationFrame(paso)};
+  paso();
+}
 const podio=nuevo('div',{id:'podio'});document.body.append(podio);
 function muestraPodio(){
   const t=tablaTorneo(),puesto=k=>nuevo('div',{textContent:(k+1)+'º '+limpio(t[k].a)+'\n'+t[k].p+' pts',style:'height:'+[150,110,84][k]+'px'});
@@ -187,7 +199,7 @@ window.premiosEnResultados=()=>{
     // entre carreras solo la tabla de puntos y el mapa que sigue; el podio queda para el final
     const res=$('res'),n=torneo.pistas.length,sig=torneo.pistas[torneo.r+1];
     res.querySelector('h2').textContent='Minitorneo: carrera '+(torneo.r+1)+' de '+n;
-    res.querySelector('.tabla')?.replaceWith(tablaPuntos());
+    const tabla=tablaPuntos();if(res.querySelector('.tabla')){res.querySelector('.tabla').replaceWith(tabla);animaTabla(tabla)}
     if(sig!==undefined){const x=nuevo('div',{id:'sigueMapa'},nuevo('div',{textContent:'Sigue: '+NOMBRE_PISTA[sig]}),foto(sig));x.style.cssText='grid-column:1;align-self:center;background:#fff;color:#15181c;border-radius:8px;padding:8px;font-weight:700;text-align:center';const i=x.querySelector('img');if(i)i.style.width='min(220px,100%)';res.append(x)}
     return;
   }

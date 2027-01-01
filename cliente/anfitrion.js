@@ -22,6 +22,25 @@ function dibujaFigura(lienzo,p){
   mini.r.setSize(240,130);mini.c.aspect=240/130;mini.c.updateProjectionMatrix();
 }
 window.dibujaFigura=dibujaFigura;
+// al conectar su celular, el piloto entra caminando y saluda con la mano
+function saluda(lienzo,p,w,h,ojo,mira){
+  const m=construirPiloto(p),t0=performance.now();lienzo.dataset.k=p.join();
+  const paso=()=>{const t=(performance.now()-t0)/1000,anda=Math.min(1,t/.9);
+    m.userData.anima(t,anda<1?-1:2);m.position.set(-1.7*(1-anda),anda<1?Math.abs(Math.sin(t*11))*.08:0,0);m.rotation.y=anda<1?.7:0;
+    mini.r.setSize(w,h,false);mini.c.aspect=w/h;mini.c.updateProjectionMatrix();mini.c.position.set(...ojo);mini.c.lookAt(...mira);
+    mini.e.add(m);mini.r.render(mini.e,mini.c);mini.e.remove(m);copiaNitida(lienzo,w,h);
+    mini.r.setSize(240,130,false);mini.c.aspect=240/130;mini.c.updateProjectionMatrix();
+    if(t<2.6)requestAnimationFrame(paso);else{liberaPiloto(m);delete lienzo.dataset.k;if(w===240)dibujaFigura(lienzo,p)}}; // al final vuelve la foto fija (la de un jugador se repinta sola)
+  paso();
+}
+const entro=[];
+setInterval(()=>{for(let i=0;i<4;i++){
+  if(!conectado(i)){entro[i]=false;continue}
+  const solo=nJug===1,lienzo=solo?(i?null:$('miPiloto')):i<nJug?$('sala').children[i].querySelector('canvas.piloto'):null;
+  if(entro[i]||!mini||!lienzo||!lienzo.getClientRects().length)continue;
+  entro[i]=true;
+  solo?saluda(lienzo,pilotoDe(0),130,250,[.62,1.35,5.3],[-.17,.9,0]):saluda(lienzo,pilotoDe(i),240,190,[.7,1.35,4],[.06,.92,0]);
+}},150);
 // en los autos descubiertos (los que traen casco) se sienta el corredor de cada quien
 const yelmoMat=new THREE.MeshLambertMaterial({vertexColors:true});
 function fundeCasco(g){

@@ -107,8 +107,8 @@ function atender(ev){
   }
 }
 // ===== Cámara de persecución: ajusta estos valores =====
-const CAMARA={distancia:7.5,altura:3.2,fov:68,
-  alejaVelocidad:4.5,subeVelocidad:1.1, // metros que se aleja y sube a máxima velocidad
+const CAMARA={distancia:6.5,altura:3,fov:68,
+  alejaVelocidad:2.5,subeVelocidad:1.1, // metros que se aleja y sube a máxima velocidad
   esperaCurva:1.1,entradaCurva:1.2,    // segundos girando antes de mirar al lado, y lo que tarda en entrar
   miraAdelante:9,miraAltura:.9,miraCurva:5,anticipo:18, // inclinación y mirada hacia la curva
   fovVelocidad:8,fovAcelerar:3,fovFrenar:3,
@@ -316,6 +316,7 @@ const datosCelular=(a,orden)=>{const van=orden.filter(x=>!x.ausente);return[van.
   for(const p of J.slice(0,nJug))avisaRebases(p);
   for(const p of J.slice(0,nJug)){const a=p.a,corre=fase==='carrera';
     // rebufo y DRS se sienten en el celular al empezar, no mientras duran
+    if(corre&&a.turbo>0&&!p.turbando){p.turbando=true;avisaCelular(p,{vib:[40,20,60]});if(son)son.impulso()}else if(!(a.turbo>0))p.turbando=false;
     if(corre&&a.reb>.5&&!p.rebufando){p.rebufando=true;avisaCelular(p,{vib:[25,30,25]});if(son)son.impulso()}else if(!(a.reb>.2))p.rebufando=false;
     if(corre&&a.recta&&!p.drs_){avisaCelular(p,{vib:40});if(son&&nJug===1)son.toca('efectos',990,.05,.1)}
     p.drs_=a.recta}

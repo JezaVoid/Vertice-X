@@ -89,6 +89,12 @@ console.log('reglas');
   S.alinear();comprueba(yo.castigo===0&&yo.sanciones.length===0,'una carrera nueva empieza sin sanciones');
 }
 // en línea: sala privada, mandos, expulsión, desconexión y fin de carrera
+{console.log('turbo de derrape');const F=require('./sim/fisica.js'),S=nueva(0,true),a=S.autos[0];S.largar(3,1);S.fase='carrera';
+  const pon=i=>{a.i=i;a.p.copy(S.pts[i]);const d=S.dir(i);a.h=Math.atan2(d.x,d.z);a.vx=d.x*50;a.vz=d.z*50};
+  const prueba=(i,n)=>{a.derT=a.turbo=0;for(let k=0;k<n;k++){pon(i);F.mover(S,a,{s:1,a:0,f:.7},DT)}pon(i);F.mover(S,a,{s:0,a:1,f:0},DT);return a.turbo};
+  const giro=i=>S.dir(i).angleTo(S.dir((i+25)%S.N)),ids=[...S.pts.keys()],curva=ids.find(i=>giro(i)>.4),recta=ids.find(i=>giro(i)<.05);
+  comprueba(prueba(curva,60)>0,'derrape en curva da turbo');comprueba(!(prueba(recta,60)>0),'en recta no hay turbo');comprueba(!(prueba(curva,12)>0),'un toque corto no da turbo');
+  const vel=t=>{pon(recta);a.derT=0;a.turbo=t;for(let k=0;k<60;k++)F.mover(S,a,{s:0,a:1,f:0},DT);return a.v};comprueba(vel(1.2)>vel(0)+3,'el turbo empuja');}
 {console.log('en línea');let t=0;const{crearSalas}=require('./lib/salas.js'),R=crearSalas({ahora:()=>t});
   const jugador=()=>{const j={m:[]};j.c=R.conecta(o=>j.m.push(o));j.ultimo=tipo=>[...j.m].reverse().find(x=>x.t===tipo);return j};
   const corre=seg=>{for(let n=0;n<seg*60;n++){t+=1000/60;R.tic()}};

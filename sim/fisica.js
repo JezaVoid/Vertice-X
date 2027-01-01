@@ -21,11 +21,14 @@ function puntosChoque(a,o=lista()){
 // los choques se sienten (rebote, sonido, vibración) pero no dañan el auto
 function golpear(S,a,d,f,x,z,muro){
   if(f>7&&a)a.golpes=(a.golpes||0)+1;
+  if(a&&f>3)a.derT=a.turbo=0;
   S.eventos.push({tipo:'golpe',a,f,x,z,muro:!!muro});
 }
 
 // DRS: impulso corto y luego espera; empuje en m/s²
 const DRS={dura:2.5,espera:7.5,empuje:1.5};
+// turbo de derrape: derrapar en curva y soltar da un empujón; chocar o salirse lo pierde
+const TURBO={carga:.5,dura:1.2,empuje:6};
 function mover(S,a,c,dt){
   const{pts,N,paso,dir,vc,ref}=S;
   let cerca=1e9;{const de=a.i;for(let k=-30;k<=30;k++){const j=(de+k+N)%N,d=pts[j].distanceToSquared(a.p);if(d<cerca){cerca=d;a.i=j}}}
@@ -35,16 +38,20 @@ function mover(S,a,c,dt){
   if(a.drsE>0){a.drsE-=dt;a.recta=false}
   if(a.recta){a.drsT=(a.drsT||0)+dt;if(a.drsT>=DRS.dura)a.recta=false}
   if(!a.recta&&a.drsT){a.drsT=0;a.drsE=DRS.espera}
+  if(a.turbo>0)a.turbo-=dt;
   const fX=Math.sin(a.h),fZ=Math.cos(a.h);let u=a.vx*fX+a.vz*fZ,w=a.vx*fZ-a.vz*fX;
   // con potencia ×ventaja y resistencia ÷ventaja², la velocidad punta sube justo en esa proporción
   const ventaja=1+VENTAJA*(a.impulso||0),pot=740*(1-.35*a.dano)*ventaja;
   const derrape=c.f>.5&&Math.abs(c.s)>.6&&u>25&&u<65;
+  if(fuera)a.derT=0;
+  else if(derrape){if(!zona)a.derT=(a.derT||0)+dt}
+  else{if(a.derT>=TURBO.carga)a.turbo=TURBO.dura;a.derT=0}
   const agarre=agarreDe(a)*1.12*(fuera?.45:piano?.85:1)*(S.lluvia?.74:1),bloqueo=!a.abs&&c.f>.8&&u>20;
   const patina=c.a>.5&&Math.abs(c.s)>.5&&u>5&&u<42?(2-a.tc)/2:0;
   // pedal por altura: cada posición tiene su velocidad tope (a fondo, sin límite)
-  const tope=c.porAltura&&c.a>0&&c.a<.98?(12+80*c.a)*(1+.1*(a.reb||0))*(a.recta?1.1:1)*ventaja:Infinity;
+  const tope=c.porAltura&&c.a>0&&c.a<.98?(12+80*c.a)*(1+.1*(a.reb||0))*(a.recta||a.turbo>0?1.1:1)*ventaja:Infinity;
   const gas=tope===Infinity?c.a:Math.max(0,Math.min(1,(tope-u)/8)),retiene=Math.min(9,Math.max(0,u-tope)*.6);
-  u+=(gas*Math.min(12,pot/Math.max(u,1))+(a.recta?DRS.empuje*c.a:0)-retiene-Math.min(c.f*(S.lluvia?.75:1)*(25+25*u/92)*(bloqueo?.7:1)*(1-.2*a.dano),u/Math.max(dt,.001))-(u>0?.5+(1-c.a)*1.5:0)-u*Math.abs(u)*((a.recta?.00072:.0009)+a.dano*.0005)*(1-.3*(a.reb||0))/(ventaja*ventaja)-(fuera?u*.8:0)-Math.abs(c.s)*u*u*.0012)*dt;
+  u+=(gas*Math.min(12,pot/Math.max(u,1))+(a.recta?DRS.empuje*c.a:0)+(a.turbo>0?TURBO.empuje*c.a:0)-retiene-Math.min(c.f*(S.lluvia?.75:1)*(25+25*u/92)*(bloqueo?.7:1)*(1-.2*a.dano),u/Math.max(dt,.001))-(u>0?.5+(1-c.a)*1.5:0)-u*Math.abs(u)*((a.recta?.00072:.0009)+a.dano*.0005)*(1-.3*(a.reb||0))/(ventaja*ventaja)-(fuera?u*.8:0)-Math.abs(c.s)*u*u*.0012)*dt;
   // las subidas quitan velocidad y las bajadas la dan
   if(u>3&&S.altura){const e=S.altura(a.p.x+fX*3,a.p.z+fZ*3,a.i+1)-S.altura(a.p.x,a.p.z,a.i);u-=Math.max(-.14,Math.min(.14,e/3))*6*dt}
   u=Math.max(0,u);
@@ -72,7 +79,7 @@ function mover(S,a,c,dt){
   a.ult={s:c.s,f:c.f,bloqueo,derrapa,fuera,piano,zona};
 }
 
-function recolocar(S,a){a.p.copy(S.pts[a.i]);const d=S.dir(a.i);a.h=Math.atan2(d.x,d.z);a.vx=a.vz=a.v=0}
+function recolocar(S,a){a.p.copy(S.pts[a.i]);const d=S.dir(a.i);a.h=Math.atan2(d.x,d.z);a.vx=a.vz=a.v=a.derT=a.turbo=0}
 
 // pilas de llantas: barrera blanda que frena al auto por su costado, no solo por su línea central
 const CARA=12.13; // del centro de la pista a la cara de las pilas

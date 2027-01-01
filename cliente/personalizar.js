@@ -204,7 +204,7 @@ function dibuja3d(){
     if(foco)giro+=Math.atan2(Math.sin(a-giro),Math.cos(a-giro))*.14;
     mira.z+=(largo*2.1-mira.z)*.14;mira.y+=(y-mira.y)*.14;cerca+=(d-cerca)*.14;altura+=(alto-altura)*.14;
     const r=9.4*lejos*zoom*cerca;camara.position.set(Math.sin(giro)*r,altura*zoom,mira.z+Math.cos(giro)*r);camara.lookAt(mira)}
-  else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);camara.position.z*=zoom}
+  else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);if(tab!=='cara'&&tab!=='gestos'&&obj.userData.vivo)obj.userData.vivo(performance.now()/1000);camara.position.z*=zoom}
   efectosAuto(esAuto&&enEfectos());
   dibujaConBorde();
   reloj=requestAnimationFrame(dibuja3d);

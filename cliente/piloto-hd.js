@@ -115,17 +115,17 @@ function mechon(g,pts,ancho,alto,c,S=6){const cur=new THREE.CatmullRomCurve3(pts
     anillos.push([[-1,0],[-.4,.9],[.6,.75],[1,0],[0,-.45],[-1,0]].map(([x,y])=>{const v=p.clone().addScaledVector(lado,x*ancho*k).addScaledVector(arr,y*alto*k);return[v.x,v.y,v.z]}))}
   const pos=[];for(let i=0;i<S;i++)franjas(pos,anillos[i],anillos[i+1]);return malla(g,pos,c)}
 // frente, nuca: altura donde nace el pelo; vol: cuánto sobresale; alto: coronilla
-function casquete(g,c,frente,nuca,vol,alto){const N=24,anillos=[[],[],[],[],[],[],[]],cabeza=y=>y>H-.022?.235-(y-H+.022)*3:y>H-.07?.272:.285;
+function casquete(g,c,frente,nuca,vol,alto){const N=24,anillos=[[],[],[],[],[],[],[]],cabeza=y=>y>H-.022?.235-(y-H+.022)*3:y>H-.07?.272:y<.15?.299:.285; // bajo .15 la mandíbula es más ancha: sin esto la piel atraviesa el pelo
   for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,f=Math.cos(a),lado=Math.abs(Math.sin(a));
     let y0=f>.6?frente:f>0?frente-(.6-f)*.19:f>-.55?.06+f*.12:nuca;if(i%2)y0-=.018;
     const lev=Math.pow(Math.max(0,Math.cos(a-.35)),2)*vol;
-    [[cabeza(y0)-.008,y0+.004],[cabeza(y0)+.006+.02*vol,y0],[.293+.025*vol-.006*lado,(y0+H)/2+.02],[.29+.012*vol,H-.035],[.24+.006*vol,H+.022+vol*.013+lev*.03],[.14,H+.026+alto+lev*.035],[0,H+.032+alto]]
+    [[cabeza(y0)-.008,y0+.004],[cabeza(y0)+.006+.02*vol,y0],[Math.max(.302,.293+.025*vol-.006*lado),(y0+H)/2+.02],[.29+.012*vol,H-.035],[.24+.006*vol,H+.022+vol*.013+lev*.03],[.14,H+.026+alto+lev*.035],[0,H+.032+alto]]
       .forEach(([r,y],k)=>anillos[k].push([Math.sin(a)*r,y,Math.cos(a)*r-.006]))}
   const pos=[];for(let k=0;k<6;k++)franjas(pos,anillos[k],anillos[k+1]);malla(g,pos,c)}
 const tono=(c,k)=>{const q=new THREE.Color(c).multiplyScalar(k);q.r=Math.min(1,q.r);q.g=Math.min(1,q.g);q.b=Math.min(1,q.b);return'#'+q.getHexString()};
 // melena: una cortina que rodea la cabeza, abierta por delante (yb: dónde termina, rb: qué tan ancha abajo)
 function cortina(g,c,c2,yb,rb,ab,onda=0,punta=0){const N=24,F=10,filas=[];
-  for(let f=0;f<=F;f++){const t=f/F,y=.23-t*(.23-yb);filas.push(Array.from({length:N+1},(_,i)=>{const a=ab+(Math.PI*2-ab*2)*i/N,r=.298+(rb-.298)*t+onda*Math.sin(t*Math.PI*3.5+i*.25)*t+punta*t**5+(i%2?0:.009);
+  for(let f=0;f<=F;f++){const t=f/F,y=.23-t*(.23-yb);filas.push(Array.from({length:N+1},(_,i)=>{const a=ab+(Math.PI*2-ab*2)*i/N,q=.298+(rb-.298)*t+onda*Math.sin(t*Math.PI*3.5+i*.25)*t+punta*t**5,r=(y<.12?Math.max(.308,q):q)+(i%2?0:.009); // .308: por fuera de las orejas, sin asomar sobre la gorra
     return[Math.sin(a)*r,y-(f===F&&i%2?.018:0),Math.cos(a)*r-.01]}))}
   for(const[r,y]of[[.294,.292],[.25,.34],[.15,.372],[.01,.386]])filas.unshift(filas[F-F].map((v,i)=>{const a=ab+(Math.PI*2-ab*2)*i/N;return[Math.sin(a)*r,y,Math.cos(a)*r-.01]}));
   for(let k=0;k<4;k++){const pos=[];for(let f=0;f<F+4;f++)franjas(pos,filas[f].slice(k*6,k*6+7),filas[f+1].slice(k*6,k*6+7));malla(g,pos,k%2?c2:c)}}
@@ -158,8 +158,9 @@ function peinar(cab,estilo,PELO,TINTE,liga,gorra){
     m([[.17,.31,.2],[.25,.33,.14],[.31,.21,.08]],.085,.04,C3,7);m([[.17,.32,-.02],[.26,.31,-.08],[.31,.18,-.12]],.1,.04,C3,7)}}
   if(estilo===11&&!gorra)for(let k=0;k<9;k++){const a=1.2-k*.34,y=.14+Math.cos(a)*.17,z=Math.sin(a)*.25,alto=.31-Math.abs(k-3)*.022; // mohicano: cresta de picos
     gira(pon(cab,new THREE.ConeGeometry(.085,alto,6),[PELO,C1,TINTE][k%3],0,y+Math.cos(a)*alto*.45,z+Math.sin(a)*alto*.45),a,0,0).scale.set(.55,1,1)}
-  if(estilo===3){for(let k=0;k<46;k++){const y=1-(k+.5)/46*1.35,a=k*2.4,r=Math.sqrt(Math.max(0,1-y*y)),x=Math.cos(a)*r*.31,z=Math.sin(a)*r*.3-.02,py=y*.25+.16;
-    if(z>.15&&py<.24||Math.abs(x)>.24&&py<.04||gorra&&py>.14)continue;bulto(.092,[PELO,PELO,C1,C3][k%4],x,py,z)}} // rizado: esfera de rizos
+  if(estilo===3&&gorra)for(let k=0;k<16;k++){const a=Math.PI*(.5+(k%8)/7);bulto(.075,[PELO,C1,C3][k%3],Math.sin(a)*.275,k<8?.13:.04,Math.cos(a)*.275-.01)} // con gorra: dos filas de rizos atrás
+  if(estilo===3&&!gorra){for(let k=0;k<46;k++){const y=1-(k+.5)/46*1.35,a=k*2.4,r=Math.sqrt(Math.max(0,1-y*y)),x=Math.cos(a)*r*.31,z=Math.sin(a)*r*.3-.02,py=y*.25+.16;
+    if(z>.15&&py<.24||Math.abs(x)>.24&&py<.04)continue;bulto(.092,[PELO,PELO,C1,C3][k%4],x,py,z)}} // rizado: esfera de rizos
   if(estilo===1){if(!gorra)flequillo(cab,PELO,.168);cortina(cab,PELO,C3,-.5,.315,.98)} // largo liso con flequillo recto
   if(estilo===15){if(!gorra)flequillo(cab,PELO,.168);cortina(cab,PELO,C3,-.21,.345,.92,0,-.07)} // melena corta: corte redondo hacia dentro
   if(estilo===12){if(!gorra)m([[.14,.29,.25],[-.03,.31,.31],[-.2,.24,.29],[-.3,.08,.2]],.09,.04,C1);cortina(cab,PELO,C3,-.28,.32,1.05,0,.12)} // melena con puntas hacia fuera
@@ -344,7 +345,10 @@ window.construirPiloto=function(p){
   sombra.rotation.x=-Math.PI/2;sombra.position.y=.004;g.add(sombra);
   une(todo);une(cab);
   const lados_=(b,x,y,z)=>b.h.rotation.set(x,y,z);
+  // piloto vivo en el garaje: respira y mira a los lados (el parpadeo ya está en anima)
+  const alto=todo.scale.y;g.userData.vivo=s=>{todo.scale.y=alto*(1+.009*Math.sin(s*2.1));cab.rotation.y=.6*Math.sin(s*.7)**5};
   g.userData.anima=(s=0,fest=-1)=>{
+    todo.scale.y=alto;cab.rotation.y=0;
     ojos.scale.y=1;for(const j of ojos.children)j.scale.y=((s+1)%3.4)<.12?.12:1;
     todo.position.y=0;todo.rotation.y=0;todo.rotation.z=0;cab.rotation.z=Math.sin(s*1.3)*.04;copa.visible=fest===3;
     for(const b of brazos){lados_(b,0,0,b.s*.2);b.codo.rotation.set(0,0,0);b.mano.rotation.set(0,0,0)}
