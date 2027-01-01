@@ -166,12 +166,13 @@ No subas esas claves a GitHub. Sin ellas todo funciona igual, guardando en archi
 - Solo y en local: se guarda en esa computadora (`niveles`). Con "Rivales que se adaptan" en No, solo manda la dificultad. En campeonato se fija en la primera carrera.
 - En línea: lo calcula el servidor; con sesión y base de datos se guarda (clave `nv`), si no dura lo que dure su lugar en la sala.
 - Competitivo: Bronce 0, Plata 25, Oro 50, Platino 75, Leyenda 100 (rango promedio de la sala).
+- Récords: top 3 de vuelta por mapa en rápida, campeonato, en línea y competitivo (no en carrera local). Solo vueltas limpias y con cuenta; requiere la base permanente. Código en `lib/records.js` y `cliente/records.js`.
 - Misma física para todos: solo cambia cómo manejan (`perfilBot` en `sim/ia.js`).
 
 ## Regla del proyecto
 Todo cambio (visual, nombres, controles, menús, mecánicas, sonidos y reglas) se aplica en TODOS los modos y conexiones, salvo que se diga lo contrario.
 Modos: carrera rápida, local, campeonato, minitorneo, reto del día, tutorial, sala privada, casual y competitivo.
-Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), minitorneo (2 vueltas), competitivo (2 vueltas, clasificación y sin impulso), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.
+Diferencias a propósito: reto del día (sin impulso, soleado, 4 vueltas, sin repetición), minitorneo (2 vueltas), competitivo (3 vueltas, clasificación y sin impulso), tutorial (sin rivales), campeonato (sin reglas de sala). La flecha con nombre es solo en línea.
 
 ## Autos Oleaje, Yunque Monte y Prisma R
 Son los modelos 45 a 47 y viven en cliente/autos-nuevos.js. Usan las ruedas y la pintura del garaje; no tienen opciones de cofre ni faros.

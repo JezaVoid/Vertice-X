@@ -250,7 +250,7 @@ console.log('reglas');
   for(let carrera=1;carrera<=3;carrera++){
     comprueba(hasta(()=>a.n('salida')===carrera+1,[a,b]),'sale la carrera '+carrera);
     const s=a.ult('salida');pistas.push(s.pista);
-    comprueba(s.vueltas===2&&!s.clasif&&s.parrilla.join()===(tablaAntes||parrilla).join(),'2 vueltas y la parrilla '+(tablaAntes?'es el resultado anterior al revés':'sigue la clasificación'));
+    comprueba(s.vueltas===3&&!s.clasif&&s.parrilla.join()===(tablaAntes||parrilla).join(),'3 vueltas y la parrilla '+(tablaAntes?'es el resultado anterior al revés':'sigue la clasificación'));
     if(carrera===2){b.c.cierra();corre(10);const b2=nuevo();b2.c.recibe({t:'volver',code:a.ult('sala').code,token:b.ult('sala').token});comprueba(b2.ult('salida'),'quien se desconecta puede volver a media carrera');b.c=b2.c;b.m=b2.m;b.ult=b2.ult;b.n=b2.n}
     comprueba(hasta(()=>a.n('fin')===carrera,[a,b]),'termina la carrera '+carrera);
     tablaAntes=a.ult('fin').orden.map(o=>o.i).reverse();
@@ -420,6 +420,22 @@ await (async()=>{ // reportes de fallos
   console.assert(malo.estado===400&&bien.estado===200&&sin.estado===401&&lee.cuerpo.lista.length===1&&!lee.cuerpo.lista[0].mapa.includes('<'),'reportes');
   console.log(malo.estado===400&&bien.estado===200&&sin.estado===401&&lee.cuerpo.lista.length===1?'  bien  reportes: se guardan limpios y solo se leen con la clave':'  FALLA reportes');
 })();
+{console.log('récords de vuelta');const{atiende}=require('./lib/cuentas.js'),{creaRecords}=require('./lib/records.js');
+  const datos={},almacen={async leer(k){return datos[k]?JSON.parse(datos[k]):null},async borrar(k){delete datos[k]},
+    async escribir(k,valor,marca){const h=await this.leer(k);if((h?h.marca:null)!==marca)return false;datos[k]=JSON.stringify({valor,marca:(marca||0)+1});return true}};
+  const R=creaRecords(almacen,22),tk={};for(const a of['Ana','Beto','Caro','Dani'])tk[a]=(await atiende(almacen,'registro',{alias:a,pin:'123456'})).cuerpo.token;
+  const t0=Math.ceil(R.piso(1))+5,yo=a=>({alias:a,token:tk[a],modo:'rapida',pista:1});
+  let h=Date.now();const manda=async(a,t,espera=(t+10)*1000,extra={})=>{const b=(await R.api('salidavuelta',yo(a),h)).cuerpo.boleto;h+=espera;return R.api('vuelta',{...yo(a),t,auto:3,boleto:b,...extra},h)};
+  await manda('Ana',t0+3);await manda('Beto',t0+1);await manda('Caro',t0+2);await manda('Dani',t0+4);await manda('Ana',t0);
+  const top=(await R.api('records',yo('Dani'))).cuerpo;
+  comprueba(top.top.map(x=>x.alias).join()==='Ana,Beto,Caro'&&top.mio===t0+4,'top 3 sin repetir alias, y mi tiempo aunque quede fuera');
+  comprueba((await R.api('records',{...yo('Ana'),modo:'camp'})).cuerpo.top.length===0,'cada modo tiene su tabla');
+  comprueba((await manda('Beto',10)).estado===400&&(await manda('Beto',t0-1,2000)).estado===400&&(await manda('Beto',t0-1,undefined,{modo:'compe'})).estado===400&&(await manda('Beto',t0-1,undefined,{pista:0})).estado===400,'rechaza tiempo imposible, antes de poder rodarlo, modo en línea y la pista de práctica');
+  const sin=await R.api('vuelta',{modo:'rapida',pista:1,t:t0,alias:'Ana',token:'x'},h);comprueba(sin.estado===401,'sin sesión no se publica');
+  const b=await atiende(almacen,'borrar',{alias:'Ana',pin:'123456',token:tk.Ana});await R.borra('Ana',b.vueltas);
+  comprueba((await R.api('records',yo('Beto'))).cuerpo.top[0].alias==='Beto','borrar la cuenta borra sus tiempos');
+  const{crearCarrera}=require('./sim/reglas.js'),S=crearCarrera({THREE:require('three'),pista:1,parrilla:[0],pilotos:[{humano:true}]}),a=S.autos[0];
+  S.sancionar(a,5,'x');comprueba(a.sucia===true,'una sanción ensucia la vuelta');}
 console.log(fallos?`${fallos} pruebas fallaron`:'todas las pruebas pasaron');process.exitCode=fallos?1:0;
 })().catch(e=>{console.error(e);process.exit(1)});
 
@@ -447,3 +463,14 @@ if(!ok){console.error('pasoResolucion falla');process.exit(1)}console.log('  bie
 const casos=[[r('SwiftShader',8,8),0],[r('NVIDIA GeForce RTX 3060',12,8),2],[r('Intel(R) UHD Graphics 620',8,8),1],[r('Intel(R) Arc A750',12,8),2],[r('NVIDIA',2,8),0],
   [r('',8,8,30,1),0],[r('',8,8,30,0),0],[r('',8,8,50,1),1],[r('',8,8,60,1),2]];
 if(casos.some(([a,b])=>a!==b)){console.error('recomiendaGraf falla',casos);process.exit(1)}console.log('  bien  gráficos recomendados según equipo y FPS')}
+
+// el botón LISTO del celular se vuelve a pintar (la llamada no puede quedar dentro de un comentario)
+{const s=require('fs').readFileSync(__dirname+'/cliente/mando.js','utf8').replace(/\/\/.*$/gm,'');
+ require('assert')(/'finCarrera',[^\n]*\n\s*botonListo\(\);/.test(s),'pinta() no llama a botonListo');console.log('ok botón LISTO se actualiza')}
+
+// un error en una sala la cierra y las demás siguen
+{let t=0;const R=require('./lib/salas.js').crearSalas({ahora:()=>t}),dicho=[[],[]],error=console.error;
+ const c=dicho.map(l=>{const x=R.conecta(o=>l.push(o));x.recibe({t:'crear',pista:1});x.recibe({t:'estado',listo:true,cargado:1});x.recibe({t:'empezar'});x.recibe({t:'preparado'});return x});
+ const[mala,buena]=[...R.salas.values()];mala.S.avanza=()=>{throw new Error('falla a propósito')};
+ console.error=()=>{};for(let i=0;i<30;i++){t+=1000/60;R.tic()}console.error=error;
+ require('assert')(R.salas.size===1&&R.salas.has(buena.code)&&dicho[0].some(o=>o.t==='cerrada')&&dicho[1].some(o=>o.t==='foto'),'un error en una sala');console.log('ok un error no tira las demás salas')}

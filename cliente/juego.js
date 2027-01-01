@@ -96,6 +96,7 @@ function atender(ev){
   if(ev.tipo==='buenaSalida')di('¡Salida perfecta!',2);
   if(ev.tipo==='sancion')di(ev.motivo+': +'+ev.seg+' s',3);
   if(ev.tipo==='vuelta'){
+    window.alVuelta&&alVuelta(ev,p);
     if(!p.mejor||ev.t<p.mejor)p.mejor=ev.t;
     if(!mejor||ev.t<mejor){mejor=ev.t;try{localStorage.setItem('record2'+pista+(S3.lluvia?'_lluvia':''),ev.t)}catch(e){}const m=ev.t<META[0]?'oro':ev.t<META[1]?'plata':ev.t<META[2]?'bronce':'';if(m)di('Medalla de '+m,3)}
   }
@@ -260,6 +261,22 @@ function avisaSalida(p){
   if(fase==='carrera'&&p.vioLuces){p.vioLuces=false;avisoSalida[p.i]=p.a.castigo?1:Math.max(0,avisoSalida[p.i]-1);try{localStorage.setItem('avisoSalida',JSON.stringify(avisoSalida))}catch(e){}}
   return false;
 }
+// señal de sentido contrario: el auto se mueve contra la pista (de frente o hacia atrás) a más de 10 km/h durante 1 s
+const contraMano=(a,d)=>a.v>10/3.6&&a.vx*d.x+a.vz*d.z<0;
+console.assert(contraMano({v:20,vx:0,vz:-20},{x:0,z:1})&&!contraMano({v:20,vx:0,vz:20},{x:0,z:1})&&!contraMano({v:2,vx:0,vz:-2},{x:0,z:1}),'sentido contrario');
+document.head.insertAdjacentHTML('beforeend',`<style>.reversa{position:fixed;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff;color:#D50F1F;border:3px solid #D50F1F;border-radius:4px 16px 4px 16px;padding:6px 14px;font:italic 800 20px Barlow,system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:reversa 1s ease-in-out infinite}
+.reversa svg{width:34px;height:34px;flex:none}@keyframes reversa{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.reversa{animation:none}}.reversa.chica{font-size:16px;gap:7px;padding:4px 10px}.reversa.chica svg{width:26px;height:26px}body.repitiendo .reversa{display:none}</style>`);
+function senalReversa(p,dt,[x,y,w,h]){
+  const mal=fase==='carrera'&&p.a.fin===null&&!(window.enPausa&&enPausa())&&contraMano(p.a,dir(p.a.i));
+  p.tMal=mal?(p.tMal||0)+dt:0;
+  if(p.tMal<1){if(p.senal){p.senal.remove();p.senal=null}return}
+  if(!p.senal){p.senal=document.createElement('div');p.senal.className='reversa';p.senal.setAttribute('role','alert');
+    p.senal.innerHTML='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#D50F1F"/><rect x="7" y="14" width="20" height="6" fill="#fff"/></svg>SENTIDO CONTRARIO<svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#D50F1F" stroke-width="4"><path d="M25 30V13a8 8 0 0 0-16 0v13M3 20l6 7 6-7"/></svg>';
+    document.body.append(p.senal)}
+  // centrada en el recuadro del jugador, en la parte de arriba
+  p.senal.classList.toggle('chica',w<1||h<1); // pantalla dividida: más chica para no tapar los marcadores
+  p.senal.style.left=(x+w/2)*100+'%';p.senal.style.top='calc('+(y+h*.17)*100+'%)';
+}
 function dibuja(p,dt,orden,[x,y,w,h]){
   const W=innerWidth,H=innerHeight,cm=p.cam,yo=p.a;
   vista(dt,p);
@@ -269,6 +286,7 @@ function dibuja(p,dt,orden,[x,y,w,h]){
   const frente=dir(yo.i),texel=88/sol.shadow.mapSize.x,ajusta=v=>Math.round(v/texel)*texel;
   sol.target.position.set(ajusta(yo.p.x+frente.x*18),sube(yo),ajusta(yo.p.z+frente.z*18));sol.position.copy(sol.target.position).addScaledVector(SOL,90);sol.target.updateMatrixWorld();
   const curvaTxt=ayudas(yo);
+  senalReversa(p,dt,[x,y,w,h]);
   const texto=p.msgT>0?p.msg:fase==='carrera'?(T<1?'¡Ya!':curvaTxt):'';
   if(p.msgT>0)p.msgT-=dt;
   const hud=nJug===1?$('hud'):p.hud,av=nJug===1?$('aviso'):p.aviso,vl=nJug===1?$('vel'):p.vel,ya=performance.now();

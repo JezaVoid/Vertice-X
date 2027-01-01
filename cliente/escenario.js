@@ -78,7 +78,32 @@ function sembrar(geo,mt,lista,zona=250){
 }
 const curvaLenta=k=>vc[k]<62,fuera=k=>off[k]>0?-1:1;
 // ---- suelo, asfalto, huella de goma, líneas, pianos y grava ----
-suelo.material=pintado(lienzo(256,256,(k,w,h)=>{grano(TEMA.pasto[0],[TEMA.pasto[1],'#86b85a44','#2f5a2544'],2600)(k,w,h);k.fillStyle='#00000024';k.fillRect(0,0,w,h/2);k.fillStyle='#ffffff14';k.fillRect(0,h/2,w,h/2);(TEMA.especie==='sahuaro'?arena:pastoVivo)(k,w,h)},350,350),TEMA.pasto[0]);
+// textura del suelo según el color del mapa: nieve, arena/tierra o pasto. Se pinta aquí (sin descargas)
+const tipoSuelo=(([r,g,b])=>r>200&&g>220&&b>220?'nieve':r>g?'arena':'pasto')([1,3,5].map(i=>parseInt(TEMA.pasto[0].slice(i,i+2),16)));
+const manchas=(k,w,h,n,min,max,colores)=>repite(w,h,n,(x,y,a,b)=>ovalo(k,x,y,min+a*(max-min),(min+b*(max-min))*.7,colores[(a*97|0)%colores.length],b*3));
+const SUELOS={
+  pasto(k,w,h){
+    grano(TEMA.pasto[0],[TEMA.pasto[1],'#86b85a66','#2f5a2566'],3000)(k,w,h);
+    k.fillStyle='#00000026';k.fillRect(0,0,w,h/2);k.fillStyle='#ffffff16';k.fillRect(0,h/2,w,h/2); // franjas de podado
+    manchas(k,w,h,26,8,30,['#00000014','#ffffff0e','#d8d06a1c']);
+    repite(w,h,420,(x,y,a,b)=>{for(const g of[-2.5,0,2.5])trazo(k,a<.55?'#1f4a1c8c':a<.9?'#a9dc6e88':'#dfe98a99',1,[[x,y],[x+g+b-.5,y-3-a*4]])});
+    manchas(k,w,h,26,.8,1.4,['#fff6c8cc','#ffffffaa','#f2d24acc']); // florecitas
+  },
+  arena(k,w,h){
+    grano(TEMA.pasto[0],[TEMA.pasto[1],'#fff0c855','#8a6a3a44'],3600)(k,w,h);
+    manchas(k,w,h,18,14,40,['#0000000c','#ffffff12']);
+    repite(w,h,20,(x,y,a,b)=>{const onda=d=>[[x-26,y+d],[x-13,y-3-b*3+d],[x,y+d],[x+13,y+3+a*3+d],[x+26,y+d]];trazo(k,'#fff4d466',2,onda(0));trazo(k,'#7a5a3040',2,onda(2.5))}); // ondas del viento
+    repite(w,h,60,(x,y,a)=>{ovalo(k,x,y+1,1.5+a*2,1+a*1.4,'#5a422466');ovalo(k,x,y,1.3+a*1.7,.9+a,'#cdb48a')}); // piedritas
+  },
+  nieve(k,w,h){
+    grano(TEMA.pasto[0],[TEMA.pasto[1],'#ffffff','#c9dbea88'],2600)(k,w,h);
+    manchas(k,w,h,30,10,34,['#7fa6c81c','#7fa6c812','#ffffffaa']);
+    repite(w,h,26,(x,y,a)=>{trazo(k,'#ffffffcc',2,[[x-16,y],[x,y-3-a*3],[x+16,y]]);trazo(k,'#8fb0cc40',2,[[x-16,y+2.5],[x,y-a*3],[x+16,y+2.5]])}); // ventisqueros
+    manchas(k,w,h,140,.6,1.1,['#ffffff','#9cc4e6aa']); // destellos
+  }};
+suelo.material=pintado(lienzo(256,256,SUELOS[tipoSuelo],350,350,2),TEMA.pasto[0]);
+// arena y nieve reflejan tanto que el dibujo se pierde: se bajan un poco
+if(suelo.material.map)suelo.material.color.set({arena:'#cdc3b4',nieve:'#a9b6ca',pasto:'#ffffff'}[tipoSuelo]);
 for(const m of suelo.children)m.material=suelo.material; // los bloques del suelo usan la misma textura
 const asfaltoM=pintado(lienzo(512,512,(k,w,h)=>{grano('#454951',['#41454d','#4b4f57','#50545b','#3f424a'],14000)(k,w,h);asfalto(k,w,h)},1,1),'#43474f');franja(-9.44,9.44,0,0,asfaltoM,9,0,1,'plano');
 const blanco=pintado(lienzo(64,64,(k,w,h)=>{k.fillStyle='#eef0f2';k.fillRect(0,0,w,h);gastado(k,w,h,45)}),'#eef0f2');franja(8.89,9.39,.022,.022,blanco,10,0,1,'plano');franja(-9.39,-8.89,.022,.022,blanco,10,0,1,'plano');

@@ -13,6 +13,7 @@ const PRIVACIDAD=[
   'Sin cuenta: tu alias, puntos, compras, auto y ajustes se guardan solo en este navegador. Se borran si borras los datos del navegador.',
   'Con cuenta, el servidor guarda: tu alias, tu PIN cifrado (no se puede leer), puntos, compras, auto y piloto, carreras, victorias, retos y experiencia. Si juegas en línea, también tu rango y tus amigos.',
   'Reto del día: tu alias y tu mejor tiempo salen en la tabla del día, aunque no tengas cuenta. Borrar la cuenta no borra esos tiempos.',
+  'Récords de vuelta: tu alias, tu tiempo y tu auto se muestran a todos. Se borran al borrar la cuenta.',
   'La cuenta se guarda hasta que la borres.',
   'Si reportas un fallo se guarda el tipo de fallo, el mapa, los FPS, cuántos jugaban y el navegador. No se guarda quién lo envió.',
   'Tu dirección de internet (IP) se usa para frenar abusos y no se guarda en tu cuenta.',

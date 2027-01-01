@@ -50,9 +50,9 @@ function crearCarrera({THREE,pista=0,datos,pilotos,parrilla,azar=Math.random}){
     S.fase='espera';S.T=0;S.eventos.length=0;S.cerrada=false;
     // vuelta de clasificación (S.solo): todos salen del mismo punto, así nadie pierde tiempo por su lugar
     orden.forEach((quien,n)=>{const a=S.autos[quien];a.cajon=n;a.i=N-6-(S.solo?0:n*4);a.p.copy(pts[a.i]).addScaledVector(lado(a.i),S.solo?0:n%2?3:-3);const d=dir(a.i);a.h=Math.atan2(d.x,d.z);
-      a.vx=a.vz=a.v=a.desg=a.dano=a.giro=a.rueda=a.n=a.t0=a.castigo=a.parado=a.fallo=0;a.medio=a.cruzo=a.recta=a.roto=a.salio=false;a.drsT=a.drsE=0;a.fin=a.mejor=a.congelado=null;a.reb=0;a.tReb=a.golpes=0;a.lugar1=null;a.impulso=0;a.sanciones=[];a.ult={s:0,f:0}})};
+      a.vx=a.vz=a.v=a.desg=a.dano=a.giro=a.rueda=a.n=a.t0=a.castigo=a.parado=a.fallo=0;a.medio=a.cruzo=a.recta=a.roto=a.salio=false;a.drsT=a.drsE=0;a.fin=a.mejor=a.congelado=a.limpia=null;a.sucia=false;a.reb=0;a.tReb=a.golpes=0;a.lugar1=null;a.impulso=0;a.sanciones=[];a.ult={s:0,f:0}})};
 
-  S.sancionar=(a,seg,motivo)=>{a.castigo+=seg;a.sanciones.push({motivo,seg,t:S.T});S.eventos.push({tipo:'sancion',a,seg,motivo})};
+  S.sancionar=(a,seg,motivo)=>{a.sucia=true;a.castigo+=seg;a.sanciones.push({motivo,seg,t:S.T});S.eventos.push({tipo:'sancion',a,seg,motivo})};
 
   S.largar=(total,nivel)=>{S.total=total;S.nivel=nivel;S.apaga=5.5+azar()*1.5;S.fase='luces';S.T=0};
 
@@ -85,13 +85,15 @@ function crearCarrera({THREE,pista=0,datos,pilotos,parrilla,azar=Math.random}){
       }
       M.mover(S,a,!corre?{s:maneja?m.s:0,a:0,f:0}:maneja?m:M.ia(S,a),dt);
       if(!corre)return;
+      if(a.ult.fuera)a.sucia=true; // salirse de la pista anula la vuelta para los récords
       if(a.reb>.3)a.tReb+=dt;
       if(!a.cruzo&&a.i<N*.5)a.cruzo=true;
       if(a.i>N*.45&&a.i<N*.55)a.medio=true;
       if(a.medio&&a.i<N*.05&&!S.cerrada){a.medio=false;a.n++;
         if(a.n===1)a.lugar1=S.autos.filter(o=>!o.ausente&&o.n>=1).length;
         const t=S.T-a.t0;a.t0=S.T;const record=!a.mejor||t<a.mejor;if(record)a.mejor=t;
-        S.eventos.push({tipo:'vuelta',a,t,record});
+        const limpia=!a.sucia;a.sucia=false;if(limpia&&(!a.limpia||t<a.limpia))a.limpia=t;
+        S.eventos.push({tipo:'vuelta',a,t,record,limpia});
         if(a.n>=S.total&&a.fin===null){a.fin=S.T+a.castigo;S.eventos.push({tipo:'meta',a})}}
     });
     if(!S.sinChoques)M.chocar(S);

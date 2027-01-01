@@ -17,7 +17,8 @@ if(window.SERVIDOR||location.port==='3000'){
 
 // servidor de respaldo (TURN), opcional: las claves viven en Netlify, aquí solo llega un permiso temporal
 async function respaldo(){
-  if(window.PEER_OPTS)return;
+  // en el servidor en línea no existe api/turn
+  if(window.PEER_OPTS||window.ENLINEA)return;
   try{const corta=new AbortController();setTimeout(()=>corta.abort(),3000);
     const r=await fetch('api/turn',{method:'POST',body:'{}',signal:corta.signal}),x=await r.json();
     if(x.iceServers&&x.iceServers.length)window.PEER_OPTS={config:{...peerjs.util.defaultConfig,iceServers:[...peerjs.util.defaultConfig.iceServers,...x.iceServers]}};
@@ -216,4 +217,4 @@ if(ctl){
   },33);
 }else
   // la computadora carga el resto del juego, en este orden
-  for(const f of ['mundo','catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','ambiente','autos','menus','escenario','decoracion','sonido','multi','piloto-hd','escuderias','rostro','vistas','circuitos-menu','tierras','globo','juego','cielo','clima','pantalla-clima','interfaz','anfitrion','inicio','personalizar','rendimiento','sombras-pintadas','identidad','bienvenida','conexion','progreso','tienda','fiesta','podio','final','premios','calibra','efectos','portal','sonido-extra','voces','comentarista','amigos','enlinea']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}
+  for(const f of ['mundo','catalogo','autos-nuevos','autos-reales','pilotos','estilo','modelos','ambiente','autos','menus','escenario','decoracion','sonido','multi','piloto-hd','escuderias','rostro','vistas','circuitos-menu','tierras','globo','juego','cielo','clima','pantalla-clima','interfaz','anfitrion','inicio','personalizar','rendimiento','sombras-pintadas','identidad','bienvenida','conexion','progreso','tienda','fiesta','podio','final','premios','calibra','efectos','portal','sonido-extra','voces','comentarista','amigos','enlinea','records']){const s=document.createElement('script');s.src='cliente/'+f+'.js';s.async=false;document.body.append(s)}

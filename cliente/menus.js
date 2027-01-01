@@ -58,7 +58,7 @@ function resultados(){
     '<div class="tabla"><table><thead><tr><th>Pos.</th><th class="piloto">Piloto</th><th>Tiempo</th><th>Mejor vuelta</th><th>Sanción</th></tr></thead><tbody>'+filas+'</tbody></table></div>';
   if(enCamp())res.innerHTML+=entregado?tabla():'<div>Esperando a los demás pilotos...</div>';
   // lo que añaden otros módulos, en orden
-  window.anotaAyudas&&anotaAyudas();window.premiosEnResultados&&premiosEnResultados();window.podioEnResultados&&podioEnResultados();
+  window.anotaAyudas&&anotaAyudas();window.premiosEnResultados&&premiosEnResultados();window.podioEnResultados&&podioEnResultados();window.recordsEnResultados&&recordsEnResultados();
 }
 // un toque muestra todo de golpe
 $('res').addEventListener('pointerdown',()=>{$('res').classList.add('ya');window.resT0=-1e6});

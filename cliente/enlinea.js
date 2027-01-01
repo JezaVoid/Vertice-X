@@ -312,6 +312,7 @@ window.alPausar=(si,antes)=>{
   else if(antes){if(S3.fase==='carrera')carrera.vuelve=performance.now()+3000;else retoma()}
 };
 window.enLineaCarrera=()=>!!carrera;
+window.modoEnLinea=()=>sala?(sala.emp&&sala.emp.modo==='compe'?'compe':'linea'):null; // para los récords
 // más de 3 s sin noticias del celular: conduce el bot hasta que vuelva
 setInterval(()=>{
   const c=carrera;if(!c)return;
@@ -445,6 +446,7 @@ function pinta(){
       e.fase==='carrera'?'Carrera en curso':e.fase==='tabla'?'Siguiente carrera en '+seg+' s':e.modo==='compe'?'Torneo terminado':'Carrera terminada'}),...rango());
     if(resultado&&podio&&(e.fase==='tabla'||e.fase==='fin'))panel.append(podio);
     if(resultado&&(e.fase==='tabla'||e.fase==='fin'))panel.append(...lista(e.fase==='tabla'&&e.ronda===0?'Parrilla de salida':'Resultado de la carrera',resultado.map(r=>[r.yo,r.n+'º '+r.nombre+' · '+r.t])));
+    if(resultado&&(e.fase==='tabla'&&e.ronda>0||e.fase==='fin')&&window.recordsEnLinea)recordsEnLinea(panel);
     if(resultado&&premiosLinea&&premiosLinea.length&&(e.fase==='tabla'&&e.ronda>0||e.fase==='fin'))panel.append(...lista('Premios',premiosLinea));
     if(e.modo==='compe'&&e.tabla.length&&e.ronda>0)panel.append(...lista(e.fase==='fin'?'Tabla final':'Tabla del torneo',e.tabla.map((x,n)=>[x.k===sala.yo,(n+1)+'º '+(x.nombre)+' · '+x.pts])));
     if(e.fase==='fin')panel.append(boton('Buscar otra carrera',()=>{const m=e.modo;sal();busca(m)},'sig fin','linOtra'));
@@ -466,6 +468,7 @@ function pinta(){
     const panel=el('div',{className:'panel'},...h.splice(0));
     if(resultado&&podio)panel.append(podio);
     if(resultado)panel.append(el('h3',{textContent:'Resultados'}),el('div',{className:'res'},...resultado.map(r=>el(r.yo?'b':'div',{textContent:r.n+'º  '+r.nombre+' · '+r.t}))));
+    if(resultado&&window.recordsEnLinea)recordsEnLinea(panel);
     if(resultado&&premiosLinea&&premiosLinea.length)panel.append(...lista('Premios',premiosLinea));
     panel.append(fila(el('b',{textContent:'Sala '+sala.code,id:'linSala'}),boton('Copiar enlace',()=>navigator.clipboard&&navigator.clipboard.writeText(enlace).then(()=>{aviso='Enlace copiado'}),'plano','linCopia')),
       nota(dentro+' de '+N_AUTOS+' personas'));

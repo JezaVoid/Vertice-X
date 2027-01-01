@@ -48,6 +48,8 @@ const remoto=almacenRemoto(process.env),almacen=remoto||enArchivo;
 // el competitivo necesita una base que no se borre; RANGOS_ARCHIVO=1 lo permite en tu computadora
 const rangos=remoto||process.env.RANGOS_ARCHIVO==='1'?require('./lib/rangos.js').creaRangos(almacen):null;
 const amigos=rangos?require('./lib/amigos.js').creaAmigos(almacen,rangos):null;
+// récords mundiales: igual que el competitivo, solo con base permanente
+const records=rangos?require('./lib/records.js').creaRecords(almacen,5+require('./sim/circuitos.js').CIRCUITOS.length):null;
 if(!rangos&&modo==='enlinea')console.log('Competitivo desactivado: faltan UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN');
 console.log(remoto?'Cuentas guardadas en Upstash':'Cuentas guardadas en archivo (se pierden si el alojamiento borra el disco)');
 
@@ -84,7 +86,7 @@ function api(q,r){
   q.on('data',t=>{texto+=t;if(texto.length>4000)q.destroy()});
   q.on('end',async()=>{
     let d=null;try{d=JSON.parse(texto)}catch{}
-    try{const x=/^\/api\/reportes?$/.test(q.url)?await reportes.atiende(almacen,q.url.slice(5),d,process.env.CLAVE_REPORTES):await atiende(almacen,q.url.slice(5),d,Date.now(),ip);if(q.url==='/api/registro'&&x.estado!==200){const k=q.url+' '+ip;altas.set(k,(altas.get(k)||1)-1)}if(x.cuerpo.borrada&&rangos){await limpia('el rango',()=>rangos.borra(d.alias.trim()));await limpia('los amigos',()=>amigos.borra(d.alias.trim()))}responde(x.estado,x.cuerpo)}catch(e){console.error(e.message);responde(500,{error:'No se pudo guardar'})}
+    try{const x=/^\/api\/(records|salidavuelta|vuelta)$/.test(q.url)?records?await records.api(q.url.slice(5),d):{estado:200,cuerpo:{desactivado:true}}:/^\/api\/reportes?$/.test(q.url)?await reportes.atiende(almacen,q.url.slice(5),d,process.env.CLAVE_REPORTES):await atiende(almacen,q.url.slice(5),d,Date.now(),ip);if(q.url==='/api/registro'&&x.estado!==200){const k=q.url+' '+ip;altas.set(k,(altas.get(k)||1)-1)}if(x.cuerpo.borrada&&rangos){await limpia('el rango',()=>rangos.borra(d.alias.trim()));await limpia('los amigos',()=>amigos.borra(d.alias.trim()))}if(x.cuerpo.borrada&&records)await limpia('los récords',()=>records.borra(d.alias.trim(),x.vueltas));responde(x.estado,x.cuerpo)}catch(e){console.error(e.message);responde(500,{error:'No se pudo guardar'})}
   });
 }
 const hechos=new Map(); // ruta -> última versión ya comprimida
@@ -120,11 +122,15 @@ const wss=new WebSocketServer({server:srv,maxPayload:modo==='enlinea'?4096:16384
 // sin esto, un mensaje demasiado grande apaga el servidor entero
 wss.on('connection',s=>s.on('error',()=>{}));
 if(modo==='enlinea'){
-  const salas=require('./lib/salas.js').crearSalas({rangos,amigos}),porIp=new Map(),malas=new Map(); // malas: intentos de amigos con sesión inválida
+  const salas=require('./lib/salas.js').crearSalas({rangos,amigos,records}),porIp=new Map(),malas=new Map(); // malas: intentos de amigos con sesión inválida
   setInterval(()=>salas.tic(),1000/60);setInterval(()=>{porIp.clear();malas.clear()},60000);
+  // conexiones abiertas a la vez por internet: margen para una casa o un salón, sin que uno solo llene las 100 salas
+  const abiertas=new Map(),TOPE_IP=30;
   wss.on('connection',(s,req)=>{
     if(urlDe(req,'http://x')?.pathname!=='/sala')return s.close(4001,'no autorizado');
-    const ip=ipDe(req);
+    const ip=ipDe(req),van=abiertas.get(ip)||0;
+    if(van>=TOPE_IP){s.send(JSON.stringify({t:'error',m:'Demasiadas conexiones desde tu internet'}));return s.close(4008,'demasiadas conexiones')}
+    abiertas.set(ip,van+1);s.on('close',()=>{const n=abiertas.get(ip)-1;n?abiertas.set(ip,n):abiertas.delete(ip)});
     const c=salas.conecta(o=>{if(s.readyState===1&&s.bufferedAmount<65536)s.send(JSON.stringify(o))},{
       // se aparta un intento antes de comprobar la sesión y se devuelve si era válida
       prueba(){const n=malas.get(ip)||0;if(n>=20)return false;malas.set(ip,n+1);return true},

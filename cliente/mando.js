@@ -169,7 +169,8 @@
     if(sala){$('mInicia').innerHTML=inp.ok?'✓<br>LISTO':'✔<br>LISTO';$('mInicia').classList.toggle('si',!!inp.ok)}
     filas.forEach((e,i)=>{const f=FILAS[i];e.style.display=f.oculta&&f.oculta()?'none':'';const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
-    d.classList.toggle('res',enTabla());d.classList.toggle('finCarrera',enTabla()&&!!sig); // en la tabla final tampoco van las pestañasbotonListo();
+    d.classList.toggle('res',enTabla());d.classList.toggle('finCarrera',enTabla()&&!!sig); // en la tabla final tampoco van las pestañas
+    botonListo();
     const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();
     let n=$('mNota');if(!n){n=document.createElement('div');n.id='mNota';n.setAttribute('role','status');$('mVista').append(n)}
     const av=esAuto?avisosEfecto(x.mo,x.est,true).join('\n'):'';if(n.textContent!==av)n.textContent=av;
