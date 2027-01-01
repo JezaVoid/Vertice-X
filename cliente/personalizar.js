@@ -1,4 +1,4 @@
-// Personalización desde la computadora, y los detalles de carrera (placa, claxon).
+// Personalización desde la computadora, y el Garaje.
 (function(){
 // ----- lo elegido se guarda en esta computadora -----
 const CLAVE='personal';
@@ -42,8 +42,8 @@ function cambia(a,e){
 }
 const gira=(n,largo,s)=>(n+s+largo)%largo;
 // qué parte enfocar según el nombre de la fila: [ángulo, distancia, altura, a lo largo (1 = punta, -1 = cola), altura de cámara]
-const FOCOS=[[/\brin|rines|banda|ensanch|llanta/i,[1.25,.52,.4,.62,1.5]],[/alerón|escape|fuego|humo|placa/i,[2.6,.62,.7,-.75,3]],
-  [/nariz|faros/i,[.5,.6,.45,.8,2.2]],[/cofre/i,[.4,.6,.7,.4,4.6]],[/tomas|calcoman|número/i,[1.05,.7,.7,0,3.4]]];
+const FOCOS=[[/\brin|rines|banda|ensanch|llanta/i,[1.25,.52,.4,.62,1.5]],[/alerón|escape|fuego|humo/i,[2.6,.62,.7,-.75,3]],
+  [/nariz|faros/i,[.5,.6,.45,.8,2.2]],[/cofre/i,[.4,.6,.7,.4,4.6]],[/tomas|número/i,[1.05,.7,.7,0,3.4]]];
 const focoDe=t=>(FOCOS.find(f=>f[0].test(t))||[])[1]||null;
 console.assert(focoDe('Rines')&&focoDe('Color de rin')&&focoDe('Alerón trasero')&&!focoDe('Acabado')&&!focoDe('Principal'),'enfoque del garaje');
 let foco=null,ultimoEfecto=0;
@@ -70,7 +70,7 @@ const filaColor=(t,k)=>[t,()=>estilo()[k]?hexDe(estilo()[k]):colorActual(k),null
 const filaNumero=()=>['Número (00 a 99)',()=>estilo()[21]?NUMERO_LIBRE[estilo()[21]]:'',s=>(foco=focoDe('número'),quieto=performance.now()+5000,pon)(21,(Math.max(0,estilo()[21]-1)+s+100)%100+1),'numero',v=>{if(/^\d{1,2}$/.test(v))pon(21,+v+1)}];
 // elegir un color predefinido quita el libre de esa zona
 const deZona=(k,libre)=>{const f=deEstilo(k),mueve=f[2];f[2]=s=>{mueve(s);pon(libre,0)};return f};
-const deEstilo=k=>[OPC_AUTO[k][0],()=>OPC_AUTO[k][1][leQueda(auto()[0],k,estilo()[k])?estilo()[k]:0],s=>{const e=estilo().slice();e[k]=giraPieza(auto()[0],k,e[k],s);cambia(null,e);foco=focoDe(OPC_AUTO[k][0]);quieto=performance.now()+5000;if(k===16&&son)son.claxon(e[k])}];
+const deEstilo=k=>[OPC_AUTO[k][0],()=>OPC_AUTO[k][1][leQueda(auto()[0],k,estilo()[k])?estilo()[k]:0],s=>{const e=estilo().slice();e[k]=giraPieza(auto()[0],k,e[k],s);cambia(null,e);foco=focoDe(OPC_AUTO[k][0]);quieto=performance.now()+5000}];
 const dePil=k=>[etiquetaPiloto(pilotoDe(jug),k),()=>OPC_PILOTO[k][1][pilotoDe(jug)[k]],s=>cambiaPil(mueveOpcion(piloto(),k,s))];
 // 4 pestañas; dentro, secciones que se abren de una en una. Las del piloto se llaman como en TABS_PILOTO
 const delPiloto=(...n)=>n.map(k=>[TABS_PILOTO[k][0],()=>{const v=TABS_PILOTO[k][1].filter(c=>!bloqueada(pilotoDe(jug),c));return(v.length?v:[FILA_ESCUDERIA]).map(dePil)}]);
@@ -78,7 +78,6 @@ const PESTANAS={
   Auto:[['Modelo',()=>[['Categoría',()=>CATEGORIAS[MODELOS[auto()[0]].cat],s=>{const c=gira(MODELOS[auto()[0]].cat,CATEGORIAS.length,s);cambia([MODELOS.findIndex(m=>m&&m.cat===c),auto()[1]])}],
       ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[auto()[0]].cat);cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
       filaNumero(),...[3,2].map(deEstilo)]],
-    ['Detalles',()=>[4,13,14,15,16,17].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
     ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
       deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
     ['Piezas',()=>[10,11,12,22,23,28,29,5,7].filter(k=>hayPieza(auto()[0],k)).map(deEstilo)],
@@ -164,11 +163,27 @@ const blanco=new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false,depthW
 function dibujaConBorde(){
   const conPlato=plato&&plato.visible,W=lienzo.width,H=lienzo.height,g=2*r3.getPixelRatio();
   r3.autoClear=false;r3.clear();
+  const fx=[nube,autoVisto&&autoVisto.llama].filter(o=>o&&o.visible),verFx=si=>fx.forEach(o=>o.visible=si);verFx(false);
   obj.visible=false;r3.render(escena,camara);obj.visible=true;if(plato)plato.visible=false;
   escena.overrideMaterial=blanco;
   for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){camara.setViewOffset(W,H,x*g,y*g,W,H);r3.render(escena,camara)}
-  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();r3.render(escena,camara);
+  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);r3.render(escena,camara);
   if(plato)plato.visible=conPlato;r3.autoClear=true;
+}
+// vista previa en la pestaña Efectos: las mismas formas, colores y llama que usa la carrera
+let autoVisto=null,nube=null,paso=0;
+function efectosAuto(si){
+  if(autoVisto)autoVisto.llama.visible=si;
+  if(nube)nube.visible=si;
+  if(!si||!autoVisto)return;
+  if(!nube){nube=new THREE.Group();escena.add(nube);for(let i=0;i<36;i++){const m=new THREE.Mesh(cubo,tipos.humo.m);m.visible=false;nube.add(m)}}
+  const e=autoVisto.fx,cola=autoVisto.llama.position.z+.55,t=e.tam*.6;paso++;
+  autoVisto.llama.scale.set(t,(.7+Math.random()*.6)*t,t);
+  // Normal: un humo cada 2 cuadros; Poco: cada 5; Mucho: cada cuadro
+  if(paso%[2,5,1][e.cant]===0){const m=nube.children.find(x=>!x.visible);
+    if(m){m.visible=true;m.geometry=formasHumo[e.forma];m.material=humoDe(autoVisto.humoColor)||tipos.humo.m;m.userData.t=1;
+      m.position.set((paso%2?1:-1)*(.85+Math.random()*.2),.2,cola+.4);m.rotation.set(Math.random()*6,Math.random()*6,0)}}
+  for(const m of nube.children)if(m.visible){const v=m.userData.t-=.032;m.position.y+=.035;m.position.z-=.08;m.scale.setScalar(.14+(1-v)*.28);if(v<=0)m.visible=false}
 }
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
@@ -179,15 +194,16 @@ function dibuja3d(){
   const av=esAuto?avisosEfecto(auto()[0],estilo()).join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
-    obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),a.g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
+    autoVisto=null;obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),(autoVisto=a).g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj)}
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
-  if(esAuto){const libre=performance.now()>quieto;if(libre){foco=null;giro+=.016}
+  if(esAuto){const libre=performance.now()>quieto,enEfectos=pest==='Efectos';if(libre){foco=enEfectos?[2.3,.8,.5,-.6,3]:null;if(!enEfectos)giro+=.016}
     const lejos=Math.max(1,1.25/camara.aspect),[a,d,y,largo,alto]=foco||[giro,1,.55,0,3];
     if(foco)giro+=Math.atan2(Math.sin(a-giro),Math.cos(a-giro))*.14;
     mira.z+=(largo*2.1-mira.z)*.14;mira.y+=(y-mira.y)*.14;cerca+=(d-cerca)*.14;altura+=(alto-altura)*.14;
     const r=9.4*lejos*zoom*cerca;camara.position.set(Math.sin(giro)*r,altura*zoom,mira.z+Math.cos(giro)*r);camara.lookAt(mira)}
   else{vistaPiloto(obj,camara,tab,pilotoDe(jug),performance.now()/1000,giro-.7);camara.position.z*=zoom}
+  efectosAuto(esAuto&&pest==='Efectos');
   dibujaConBorde();
   reloj=requestAnimationFrame(dibuja3d);
 }
@@ -283,29 +299,4 @@ const entrada=document.createElement('button');entrada.className='op';entrada.id
 window.personalizar=abrir;
 // si la carrera empieza desde un celular, la pantalla se quita sola
 setInterval(()=>{if(caja.classList.contains('ver')){if(fase!=='menu')cerrar();else if(puesto&&!caja.querySelector('.foco')&&!filasEl.matches(':hover')&&!filasEl.contains(document.activeElement))pinta()}else if(fase==='menu')guardar()},1000);
-
-// ----- en carrera: placa y claxon -----
-function placa(titulo,quien,z){
-  const c=document.createElement('canvas');c.width=256;c.height=96;const k=c.getContext('2d');
-  k.fillStyle='#ffffff';k.fillRect(0,0,256,96);k.fillStyle='#D50F1F';k.fillRect(0,0,256,8);k.fillStyle='#111318';k.textAlign='center';k.textBaseline='middle';
-  k.font='italic 800 44px sans-serif';k.fillText(quien,128,40,240);k.font='700 28px sans-serif';k.fillText(titulo,128,76,240);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),new THREE.MeshBasicMaterial({map:Object.assign(new THREE.CanvasTexture(c),{anisotropy:8}),side:THREE.DoubleSide}));
-  m.position.set(0,.5,z);m.rotation.y=Math.PI;m.userData.sinSombra=true;return m;
-}
-const sono=new WeakSet();
-const simularAntes=window.simular;
-window.simular=dt=>{
-  simularAntes(dt);
-  autos.forEach((a,i)=>{
-    if(!a.g)return;
-    const e=i<nJug?(nJug===1?miEstilo:estilos[i]):null,quien=(nombres[i]||'Jugador '+(i+1)).slice(0,12),clave=e?[e[17],quien].join():'';
-    a.motor=e?e[15]:0;
-    if(a.g.userData.extra!==clave){a.g.userData.extra=clave;
-      const o=a.g.getObjectByName('placa');if(o){a.g.remove(o);o.geometry.dispose();o.material.map.dispose();o.material.dispose()}
-      if(e&&e[17]){const d=CARROCERIAS[a.modelo],o=placa(OPC_AUTO[17][1][e[17]],quien,(d?d.base[0][0]:-2.05)-.12);o.name='placa';a.g.add(o)}}
-    // el claxon suena solo al cruzar la meta: no usa ningún botón
-    if(fase==='menu'||fase==='intro')sono.delete(a);
-    else if(e&&e[16]&&a.fin!==null&&!sono.has(a)){sono.add(a);if(son)son.claxon(e[16])}
-  });
-};
 })();

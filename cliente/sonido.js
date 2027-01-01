@@ -103,11 +103,6 @@ function crearSonido(ctx){
     ovacion(v=1){euforia=Math.max(euforia,.8*v);rafaga(900,.16*v,2.6,'bandpass',0,1500);rafaga(2200,.07*v,2,'bandpass',.15,1700)},
     tic(){nota(1200,.05,.05,'triangle')},
     impulso(){rafaga(500,.14,.7,'bandpass',0,3500)},
-    claxon(n){ // 1 clásico, 2 doble, 3 tren, 4 melodía
-      if(n===1)nota(420,.22,.55,'square');
-      if(n===2){nota(520,.2,.16,'square');nota(520,.2,.3,'square',.22)}
-      if(n===3){nota(311,.18,.9,'sawtooth');nota(370,.18,.9,'sawtooth')}
-      if(n===4)[523,659,784,1047].forEach((f,k)=>nota(f,.18,.22,'square',k*.15));},
     golpe(f){const v=Math.min(1,f/30);rafaga(2400,.5*v,.28,'lowpass',0,200);nota(130,.6*v,.25,'sine',0,40);
       if(f>12){for(let i=0;i<4;i++)rafaga(4000,.12*v,.07,'highpass',.04+i*.06);this.publicoReacciona(true)}},
     // e: {v, acelera, derrape, piano, fuera, activo, publico, ciudad, dt, rivales:[{dist,lado,cierre,v}]}
@@ -131,7 +126,7 @@ function crearSonido(ctx){
         for(let i=0,n=3+Math.random()*4;i<n;i++)rafaga(450+Math.random()*900,.14+Math.random()*.14,.05,'lowpass',.08+i*.065+Math.random()*.05)}
       else if(acelera<.1&&rpm>.62&&v>20&&e.activo&&Math.random()<dt*7)rafaga(350+Math.random()*900,.07+Math.random()*.12,.04);
       gasAntes=acelera;
-      const f=(58+rpm*330)*([1,.68,1.45,2.3][e.motor||0])*tm,carga=.35+.65*acelera;
+      const f=(58+rpm*330)*tm,carga=.35+.65*acelera;
       // auto golpeado: el motor desafina y algo suelto traquetea
       const dano=e.dano||0;for(const x of voces)ir(x.o.detune,blip*260+(dano>.2?(Math.random()-.5)*dano*120:0),.02);
       if(dano>.25&&v>8&&e.activo&&(daT-=dt)<0){daT=.08+Math.random()*.25;rafaga(2500+Math.random()*2000,.09*dano,.04,'bandpass')}
@@ -192,7 +187,7 @@ function audio(dt){
   if(!densidad){densidad=new Float32Array(N);for(const g of gente)for(let k=-25;k<=25;k++)densidad[(g.i+k+N)%N]+=1-Math.abs(k)/26;
     const max=Math.max(1,...densidad);for(let i=0;i<N;i++)densidad[i]=Math.min(1,densidad[i]/max*1.6)}
   const enPista=fase==='luces'||fase==='carrera'||fase==='fin',u=yo.ult,fx=Math.sin(yo.h),fz=Math.cos(yo.h);
-  son.actualiza({dt,motor:yo.motor||0,v:yo.v,acelera:enPista&&fase!=='fin'?c.a:0,activo:enPista,neutro:fase==='luces',
+  son.actualiza({dt,v:yo.v,acelera:enPista&&fase!=='fin'?c.a:0,activo:enPista,neutro:fase==='luces',
     derrape:u.derrapa,piano:u.piano,fuera:u.fuera,publico:densidad[yo.i],final:window.finalIntenso,ciudad:pista===4,lluvia:S3.lluvia,cat:(MODELOS[yo.modelo]||{}).cat,freno:enPista?c.f:0,dano:yo.dano,
     eco:Math.min(.45,(puente(yo.i)>1?.45:0)+densidad[yo.i]*.14),noche:window.tiempo?.hora==='noche',
     mapa:/Costa/.test(NOMBRE_PISTA[pista])?'costa':'campo',
