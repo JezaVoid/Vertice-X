@@ -23,6 +23,17 @@ html body .pant .op:hover,html body .pant .op:focus-visible,html body .pant .op.
 html body #p-principal .op:hover,html body #p-principal .op:focus-visible,html body #p-principal .op.foco{background:${R};color:#fff;border-color:${K};outline:none!important;box-shadow:0 0 0 3px ${K},0 8px 18px #0004}
 html body #p-principal .op:hover :is(svg,small),html body #p-principal .op:focus-visible :is(svg,small),html body #p-principal .op.foco :is(svg,small){stroke:#fff;color:#fff}
 /* con 10 pilotos la tabla es más alta: filas juntas y los botones siempre a la vista */
+html body #p-cajas{width:min(1150px,calc(100vw - 80px));max-width:none}
+html body .tCols{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start;text-align:left}
+html body .tCols>div{display:flex;flex-direction:column;gap:10px;min-width:0}
+html body .tCajas{display:grid;gap:8px}
+html body .tCaja{display:grid;grid-template-columns:120px 1fr;grid-template-rows:auto 1fr}
+html body .tCaja>:first-child{grid-row:span 2;display:flex;align-items:center;padding:6px}
+html body .tGrupos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+html body .tCosas{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+html body .tNiveles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+@media (max-width:1100px){html body .tGrupos{grid-template-columns:repeat(3,1fr)}html body .tCosas{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:760px){html body .tCols{grid-template-columns:1fr}html body .tNiveles{grid-template-columns:repeat(3,1fr)}}
 html body #p-resultados #res td{padding-block:1px;line-height:1.25}
 html body #p-resultados>.pie{position:sticky;bottom:0;background:#fff;box-shadow:0 34px 0 #fff;padding:8px;border-radius:10px;z-index:1}
 html body #qrInicio{top:16px;bottom:auto}
