@@ -528,3 +528,5 @@ const ICONO_COSA={a:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',d:'M4 20c4 0 5-2 5-4a2.
   s:'M3 8h13v3H3zM3 14h13v3H3zM19 7v5M19 13v5',h:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z',f:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z',g:'M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2s-1-4 1-8z',
   k:'M4 15a8 8 0 0 1 16 0v3H4zM12 12h8',v:'M3 9h18l-2 6H5z',t:'M8 4l4 3 4-3 5 4-3 3v9H6v-9L3 8z'};
 const COLOR_RAREZA={común:'#8A93A3',rara:'#1E5FBF',épica:'#7B3FC4',legendaria:'#D98E00',exclusivo:'#D50F1F'};
+// autos que se tienen (mio=true) o que faltan, juntos por categoría; "tiene(k)" lo decide cada pantalla
+const autosDe=(tiene,mio)=>MODELOS.map((m,k)=>k).filter(k=>MODELOS[k]&&tiene(k)===mio).sort((a,b)=>MODELOS[a].cat-MODELOS[b].cat||a-b);

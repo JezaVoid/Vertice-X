@@ -63,6 +63,7 @@
   let pest=anfitrion?'pantalla':'piloto',fila=0,fase=null,permiso=false;
   const giraOpc=(lista,n,s)=>(n+s+lista.length)%lista.length;
   // qué artículo de la tienda corresponde a cada opción
+  const tengoAuto=k=>{const a=TIENDA.articulo('m',k,0);return !a||CUENTA.tiene(a)};
   const articuloDe=(lista,k)=>{const r=TIENDA.REGLAS.find(x=>x[0]===lista&&x[1]===k);return r?()=>TIENDA.articulo(r[2],inp[lista][k],r[3]):null};
   const dePiloto=k=>({articulo:articuloDe('pil',k),oculta:k!==FILA_ESCUDERIA&&(()=>bloqueada(inp.pil,k)),get t(){return etiquetaPiloto(inp.pil,k)},v:()=>OPC_PILOTO[k][1][inp.pil[k]],mover:s=>inp.pil=mueveOpcion(inp.pil.slice(),k,s)});
   // deshacer y los 3 conjuntos guardados de este jugador
@@ -88,8 +89,8 @@
     sonido:[volumen('Volumen general',0),volumen('Motor',1),volumen('Efectos',2),volumen('Comentarista',3),
       {t:'',libre:1,v:()=>sonidoAhora()[0]?'🔇 Silenciar':'🔊 Activar sonido',azar:()=>{const g=sonidoAhora()[0];if(g)antesMudo=g;ponSonido(0,g?0:antesMudo)}}],
     piloto:[...Object.entries(TABS_PILOTO).flatMap(([k,[n,claves]])=>seccion(n,claves.map(dePiloto),{vista:k})),...seccion('Guardar y deshacer',extras(clavesPiloto))],
-    auto:[...seccion('Auto',[{articulo:()=>TIENDA.articulo('m',inp.mo,0),t:'Categoría',v:()=>CATEGORIAS[MODELOS[inp.mo].cat],mover:s=>{const c=giraOpc(CATEGORIAS,MODELOS[inp.mo].cat,s);inp.mo=MODELOS.findIndex(m=>m&&m.cat===c)}},
-      {articulo:()=>TIENDA.articulo('m',inp.mo,0),t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[inp.mo].cat);inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
+    auto:[...seccion('Auto',[{t:'Mostrar',v:()=>tengoAuto(inp.mo)?'Obtenidos':'No obtenidos',mover:()=>{const de=autosDe(tengoAuto,!tengoAuto(inp.mo));if(de.length)inp.mo=de[0]}},
+      {articulo:()=>TIENDA.articulo('m',inp.mo,0),t:'Auto',v:()=>MODELOS[inp.mo].nombre,mover:s=>{const de=autosDe(tengoAuto,tengoAuto(inp.mo));inp.mo=de[giraOpc(de,de.indexOf(inp.mo),s)]}},
       {articulo:()=>TIENDA.articulo('c',inp.co,0),t:'Color principal',v:()=>NOMBRE_PINTURA[inp.co],mover:s=>inp.co=giraOpc(PINTURAS,inp.co,s)},
       ...[0,1,2,3,9,10,11,12,28,29].map(deAuto),{t:'Línea en la pista',v:()=>['Como la computadora','Completa','Solo frenadas','Apagada'][inp.li],mover:s=>inp.li=giraOpc([0,1,2,3],inp.li,s)},{t:'Ayudas al manejar',v:()=>['Fácil','Normal','Experto'][inp.ay],mover:s=>inp.ay=giraOpc([0,1,2],inp.ay,s)},{t:'Celebración',v:()=>{const[n,pide]=TIENDA.CELEBRA[inp.ce];return n+(CUENTA.nivel()<pide?' 🔒 nivel '+pide:'')},mover:s=>inp.ce=giraOpc(TIENDA.CELEBRA,inp.ce,s)},]),...seccion('Ruedas',[5,6,7,8].map(deAuto)),dado(()=>{inp.co=azar(PINTURAS.length);for(const k of [0,1,2,3,4,5,6,7,8,9])inp.est[k]=azar(OPC_AUTO[k][1].length)})]};
   console.assert(PESTANAS.piloto.filter(f=>f.sec).length===Object.keys(TABS_PILOTO).length+1&&PESTANAS.auto.filter(f=>f.sec).length===2,'secciones del menú');

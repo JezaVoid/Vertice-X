@@ -64,6 +64,7 @@ function efecto(){
 }
 const pon=(k,v)=>{const e=estilo().slice();e[k]=v;cambia(null,e)};
 const abierto=()=>ABIERTOS.has(auto()[0]);
+const tengoAuto=k=>{const a=TIENDA.articulo('m',k,0);return !a||comprasDe(jug).includes(a)};
 // filas con control propio: color libre y número
 const colorActual=k=>k===18?PINTURAS[auto()[1]]:k===19?(estilo()[0]?PINTURAS[estilo()[0]-1]:'#e1261c'):estilo()[6]?PINTURAS[estilo()[6]-1]:'#b9c0c9';
 const filaColor=(t,k)=>[t,()=>estilo()[k]?hexDe(estilo()[k]):colorActual(k),null,'color',v=>pon(k,parseInt(v.slice(1),16)+1),()=>pon(k,0)];
@@ -75,8 +76,8 @@ const dePil=k=>[etiquetaPiloto(pilotoDe(jug),k),()=>OPC_PILOTO[k][1][pilotoDe(ju
 // 4 pestañas; dentro, secciones que se abren de una en una. Las del piloto se llaman como en TABS_PILOTO
 const delPiloto=(...n)=>n.map(k=>[TABS_PILOTO[k][0],()=>{const v=TABS_PILOTO[k][1].filter(c=>!bloqueada(pilotoDe(jug),c));return(v.length?v:[FILA_ESCUDERIA]).map(dePil)}]);
 const PESTANAS={
-  Auto:[['Modelo',()=>[['Categoría',()=>CATEGORIAS[MODELOS[auto()[0]].cat],s=>{const c=gira(MODELOS[auto()[0]].cat,CATEGORIAS.length,s);cambia([MODELOS.findIndex(m=>m&&m.cat===c),auto()[1]])}],
-      ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=MODELOS.map((m,k)=>k).filter(k=>MODELOS[k].cat===MODELOS[auto()[0]].cat);cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
+  Auto:[['Modelo',()=>[['Mostrar',()=>tengoAuto(auto()[0])?'Obtenidos':'No obtenidos',()=>{const de=autosDe(tengoAuto,!tengoAuto(auto()[0]));if(de.length)cambia([de[0],auto()[1]])}],
+      ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=autosDe(tengoAuto,tengoAuto(auto()[0]));cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
       filaNumero(),...[3,2].map(deEstilo)]],
     ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
       deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
@@ -180,8 +181,13 @@ function dibujaConBorde(){
   obj.visible=false;r3.render(escena,camara);obj.visible=true;if(plato)plato.visible=false;
   escena.overrideMaterial=blanco;
   for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){camara.setViewOffset(W,H,x*g,y*g,W,H);r3.render(escena,camara)}
-  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);if(bloqueado){verFx(false);escena.overrideMaterial=oscuro}
+  camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);
+  // auto sin obtener: se ve completo pero en sombra; el piloto bloqueado sigue como silueta
+  const sombra=bloqueado&&obj.userData.deAuto?escena.children.filter(o=>o.isLight):[];
+  if(bloqueado){verFx(false);if(!obj.userData.deAuto)escena.overrideMaterial=oscuro}
+  for(const l of sombra)l.intensity*=.45;
   r3.render(escena,camara);escena.overrideMaterial=null;verFx(true);
+  for(const l of sombra)l.intensity/=.45;
   if(plato)plato.visible=conPlato;r3.autoClear=true;
 }
 // vista previa en la sección Humo y fuego: las mismas formas, colores y llama que usa la carrera
@@ -198,7 +204,7 @@ function efectosAuto(si){
       m.position.set((paso%4?1:-1)*(.85+Math.random()*.2),.2,cola+.4);m.rotation.set(Math.random()*6,Math.random()*6,0)}}
   for(const m of nube.children)if(m.visible){const v=m.userData.t-=.032;m.position.y+=.035;m.position.z-=.08;m.scale.setScalar(.14+(1-v)*.28);if(v<=0)m.visible=false}
 }
-// destape: al elegir otro auto sale cubierto con una lona que se levanta con un destello de luz
+// destape: la primera vez que se ve un auto recién desbloqueado sale cubierto con una lona que se levanta con un destello de luz
 const DESTAPE=1.4;
 let lona=null,modeloVisto='';
 function quitaLona(){if(!lona)return;escena.remove(lona.m,lona.luz);lona.m.geometry.dispose();lona.m.material.dispose();lona=null}
@@ -218,6 +224,14 @@ function mueveLona(){
   p.needsUpdate=true;lona.m.geometry.computeVertexNormals();
   lona.m.material.opacity=Math.min(1,(DESTAPE-t)/.4);lona.luz.intensity=2.2*Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.35)/(DESTAPE-.35)))));
 }
+// los autos comprados que ya se destaparon se recuerdan en este navegador, por jugador; los básicos no cuentan
+function porDestapar(k){
+  const a=TIENDA.articulo('m',k,0);if(!a||!comprasDe(jug).includes(a))return false;
+  let v=[];try{v=JSON.parse(localStorage.getItem('destapados'))||[]}catch(e){}
+  if(v.includes(jug+a))return false;
+  try{localStorage.setItem('destapados',JSON.stringify([...v,jug+a]))}catch(e){return false}
+  return true;
+}
 function dibuja3d(){
   if(!r3||!caja.classList.contains('ver'))return;
   const ahora=performance.now();if(ahora-dibujado<31){reloj=requestAnimationFrame(dibuja3d);return}
@@ -230,11 +244,11 @@ function dibuja3d(){
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
     autoVisto=null;obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),(autoVisto=a).g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj);
-    // si cambia de auto otra vez mientras sigue tapado, se quita la lona para poder comparar rápido
-    const modelo=esAuto?jug+':'+auto()[0]:'';
-    if(modelo&&modeloVisto.split(':')[0]===String(jug)&&modelo!==modeloVisto&&!matchMedia('(prefers-reduced-motion:reduce)').matches){if(lona)quitaLona();else preparaLona()}
-    else if(!modelo)quitaLona();
-    if(modelo)modeloVisto=modelo}
+    }
+  // cambiar de auto o de pestaña quita la lona; se revisa en cada cuadro porque se puede comprar con el Garaje abierto
+  const modelo=esAuto?jug+':'+auto()[0]:'';
+  if(modelo!==modeloVisto){modeloVisto=modelo;quitaLona()}
+  if(esAuto&&porDestapar(auto()[0])&&!matchMedia('(prefers-reduced-motion:reduce)').matches)preparaLona();
   mueveLona();
   const w=lienzo.clientWidth,h=lienzo.clientHeight;
   if(w&&h){const px=r3.getPixelRatio();if(lienzo.width!==Math.floor(w*px)||lienzo.height!==Math.floor(h*px))r3.setSize(w,h,false);camara.aspect=w/h;camara.updateProjectionMatrix()}
