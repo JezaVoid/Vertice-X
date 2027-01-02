@@ -389,6 +389,8 @@ console.log('reglas');
   // candados: sin comprar sale lo básico, y el servidor solo cree lo de una sesión válida
   {require('./cliente/tienda.js');const T=globalThis.TIENDA,{atiende,clave,comprasDe}=require('./lib/cuentas.js'),d={},alm=almacenDe(d,[]),
       tk=(await atiende(alm,'registro',{alias:'Llave',pin:'111111'})).cuerpo.token,hay=await alm.leer(clave('Llave'));await alm.escribir(clave('Llave'),{...hay.valor,compras:['m6','c11']},hay.marca);
+    const ult=T.filtra({mo:6,co:11,est:[],pil:[]},[],0,{mo:1,co:3,est:[],pil:[]});
+    console.log('lo bloqueado regresa a lo último usado:',ult.mo===1&&ult.co===3?'bien':'FALLA');
     const ver=c=>T.filtra({mo:6,co:11,est:[],pil:[]},c,0),sin=ver([]),con=ver(await comprasDe(alm,'Llave',tk)),falso=await comprasDe(alm,'Llave','0'.repeat(48));
     comprueba(sin.mo===T.INICIAL&&sin.co===0&&con.mo===6&&con.co===11&&!falso.length&&ver([]).mo!==6,'candados: sin comprar sale el básico y una sesión falsa no desbloquea')}
   // cuentas con el PIN guardado como antes siguen entrando

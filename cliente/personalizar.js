@@ -76,8 +76,8 @@ const dePil=k=>[etiquetaPiloto(pilotoDe(jug),k),()=>OPC_PILOTO[k][1][pilotoDe(ju
 // 4 pestañas; dentro, secciones que se abren de una en una. Las del piloto se llaman como en TABS_PILOTO
 const delPiloto=(...n)=>n.map(k=>[TABS_PILOTO[k][0],()=>{const v=TABS_PILOTO[k][1].filter(c=>!bloqueada(pilotoDe(jug),c));return(v.length?v:[FILA_ESCUDERIA]).map(dePil)}]);
 const PESTANAS={
-  Auto:[['Modelo',()=>[['Mostrar',()=>tengoAuto(auto()[0])?'Obtenidos':'No obtenidos',()=>{const de=autosDe(tengoAuto,!tengoAuto(auto()[0]));if(de.length)cambia([de[0],auto()[1]])}],
-      ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=autosDe(tengoAuto,tengoAuto(auto()[0]));cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]])}],
+  Auto:[['Modelo',()=>[['Mostrar',()=>tengoAuto(auto()[0])?'Obtenidos':'No obtenidos',()=>{const de=autosDe(tengoAuto,!tengoAuto(auto()[0]));if(de.length){cambia([de[0],auto()[1]]);limpia()}}],
+      ['Auto',()=>MODELOS[auto()[0]].nombre,s=>{const de=autosDe(tengoAuto,tengoAuto(auto()[0]));cambia([de[gira(de.indexOf(auto()[0]),de.length,s)],auto()[1]]);limpia()}],
       filaNumero(),...[3,2].map(deEstilo)]],
     ['Color',()=>[['Principal',()=>NOMBRE_PINTURA[auto()[1]],s=>{pon(18,0);cambia([auto()[0],gira(auto()[1],PINTURAS.length,s)])}],filaColor('Principal libre',18),
       deZona(0,19),filaColor('Secundario libre',19),deZona(6,20),filaColor('Rines libre',20),deEstilo(1)]],
@@ -114,7 +114,7 @@ function importa(texto){
 window.importaDiseno=importa;
 const archivo=document.createElement('input');archivo.type='file';archivo.accept='.json,application/json';archivo.onchange=()=>{const f=archivo.files[0];archivo.value='';if(f&&f.size<5000)f.text().then(importa)};
 function pinta(){
-  grupoDe('p').replaceChildren(...Object.keys(PESTANAS).map(n=>boton(n,()=>{pest=n;foco=null},n===pest)));
+  grupoDe('p').replaceChildren(...Object.keys(PESTANAS).map(n=>boton(n,()=>{devuelve();pest=n;foco=null},n===pest)));
   const arriba=filasEl.scrollTop;
   const [sec,filasDe]=seccionAbierta();
   filasEl.replaceChildren(...filasDe().map(([t,v,mueve,tipo,escribe,quita])=>{const f=document.createElement('div');f.className='f';
@@ -133,7 +133,7 @@ function pinta(){
   const deAuto=!parte(),g=deAuto?null:guardados(jug)[hueco];
   if(sec==='Más')pie(boton('Exportar',exporta),boton('Importar',()=>archivo.click()));
   if(!deAuto)pie(...(sec==='Traje'&&!uniforme(piloto())?[boton('Combinar traje',combina)]:[]),boton('🎲 Al azar',()=>cambiaPil(azarEn(piloto(),TABS_PILOTO[parte()][1]))),boton('↩ Deshacer',()=>{const p=pasado[jug].pop();if(p)ponPiloto(jug,p)}),
-    boton('Conjunto '+(hueco+1)+(g?' ●':' ○'),()=>hueco=(hueco+1)%3),boton('Guardar ahí',()=>guardaConjunto(jug,hueco,piloto())),boton('Ponérmelo',()=>{if(g)cambiaPil(g)}));
+    boton('Conjunto '+(hueco+1)+(g?' ●':' ○'),()=>hueco=(hueco+1)%3),boton('Guardar ahí',()=>guardaConjunto(jug,hueco,permitido(jug).pil)),boton('Ponérmelo',()=>{if(g)cambiaPil(g)}));
   grupoDe('x').replaceChildren(boton('Acercar',()=>zoom=Math.max(.55,zoom-.15)),boton('Alejar',()=>zoom=Math.min(1.35,zoom+.15)),boton('Listo (Esc)',cerrar,true));
 }
 // ----- el Garaje visto desde el celular vinculado: la computadora manda lo que hay y obedece los toques -----
@@ -146,7 +146,7 @@ window.sinFlechas=si=>caja.classList.toggle('tel',!!si);
 window.ordenGaraje=(orden,valor)=>{
   if(!caja.classList.contains('ver'))return;
   const tipo=Math.floor(orden/100),i=orden%100,fila=seccionAbierta()[1]()[i];
-  if(tipo===1){pest=Object.keys(PESTANAS)[i]||pest;foco=null}
+  if(tipo===1){devuelve();pest=Object.keys(PESTANAS)[i]||pest;foco=null}
   else if(tipo===2)abierta[pest]=(secciones()[i]||[])[0];
   else if((tipo===3||tipo===4)&&fila&&fila[2])fila[2](tipo===3?-1:1);
   else if(tipo===5){const b=extrasCel()[i];if(b)b.click()}
@@ -183,7 +183,7 @@ function dibujaConBorde(){
   for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){camara.setViewOffset(W,H,x*g,y*g,W,H);r3.render(escena,camara)}
   camara.clearViewOffset();escena.overrideMaterial=null;r3.clearDepth();verFx(true);
   // auto sin obtener: se ve completo pero en sombra; el piloto bloqueado sigue como silueta
-  const sombra=bloqueado&&obj.userData.deAuto?escena.children.filter(o=>o.isLight):[];
+  const sombra=bloqueado&&obj.userData.deAuto&&!tengoAuto(auto()[0])?escena.children.filter(o=>o.isLight):[];
   if(bloqueado){verFx(false);if(!obj.userData.deAuto)escena.overrideMaterial=oscuro}
   for(const l of sombra)l.intensity*=.45;
   r3.render(escena,camara);escena.overrideMaterial=null;verFx(true);
@@ -240,7 +240,7 @@ function dibuja3d(){
   if(tab!==tabVista){tabVista=tab;if(tab==='cara')giro=.7}
   const clave=esAuto?'a'+auto()+'/'+estilo()+'/'+pilotoDe(jug):(tab==='casco'?'c':'p')+pilotoDe(jug);
   if(plato)plato.visible=esAuto;
-  const av=esAuto?[...avisosEfecto(auto()[0],estilo()),...(revisa(jug).falta?['🔒 Bloqueado: al salir se usa el básico. Consíguelo en tu celular']:[])].join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
+  const av=esAuto?[...avisosEfecto(auto()[0],estilo()),...(!revisa(jug).falta?[]:[tengoAuto(auto()[0])?'🔒 Bloqueado: al salir regresa lo último que usaste':'🔒 Bloqueado: al salir regresa lo último que usaste. Consíguelo en tu celular'])].join('\n'):'';if(nota.textContent!==av){nota.textContent=av;nota.style.display=av?'block':'none'}
   if(clave!==puesto){puesto=clave;
     if(obj){escena.remove(obj);if(obj.userData.deAuto)liberaAuto(obj);else liberaPiloto(obj)}
     autoVisto=null;obj=esAuto?barnizReflejo(((a)=>(window.ponerBusto&&ponerBusto(a,pilotoDe(jug)),(autoVisto=a).g))(construirAuto(auto()[0],PINTURAS[auto()[1]],jug+1,estilo()))):tab==='casco'?cascoHD(pilotoDe(jug)):construirPiloto(pilotoDe(jug));obj.userData.deAuto=esAuto;escena.add(obj);
@@ -328,15 +328,17 @@ function abrir(){
     const atras=new THREE.DirectionalLight('#9fc0ff',.45);atras.position.set(-5,3,-4);escena.add(atras);luzContorno(escena);
     plato=new THREE.Group();const disco=new THREE.Mesh(new THREE.CylinderGeometry(3.7,3.9,.16,48),new THREE.MeshPhongMaterial({color:'#3a3f49',shininess:60}));disco.position.y=-.09;
     const aro=new THREE.Mesh(new THREE.TorusGeometry(3.7,.04,6,64),new THREE.MeshBasicMaterial({color:'#D50F1F'}));aro.rotation.x=Math.PI/2;plato.add(disco,aro,...pisoPulido());escena.add(plato)}catch(e){r3=null}
-  jug=Math.min(jug,3);puesto='';foco=null;fondoTaller();caja.classList.add('ver');pinta();cancelAnimationFrame(reloj);dibuja3d();
+  jug=Math.min(jug,3);puesto='';foco=null;devuelve();fondoTaller();caja.classList.add('ver');pinta();cancelAnimationFrame(reloj);dibuja3d();
 }
-// en el garaje se puede ver todo; al salir, lo que no es tuyo vuelve al básico
+// en el garaje se puede ver todo; lo que no es tuyo regresa a lo último que usaste
 const revisa=i=>{jug=i;const t=permitido(i);return{t,falta:t.mo!==auto()[0]||t.co!==auto()[1]||t.est.join()!==estilo().join()}};
 function devuelve(){
   const antes=jug;
   for(let i=0;i<nJug;i++){const{t,falta}=revisa(i);if(falta)cambia([t.mo,t.co],t.est);if(t.pil&&t.pil.join()!==pilotoDe(i).join())ponPiloto(i,t.pil)}
   jug=antes;
 }
+// al cambiar de auto, uno propio llega solo con colores y piezas que se tienen
+function limpia(){if(!tengoAuto(auto()[0]))return;const{t,falta}=revisa(jug);if(falta)cambia([t.mo,t.co],t.est)}
 function cerrar(){caja.classList.remove('ver');cancelAnimationFrame(reloj);devuelve();guardar();if(fase==='menu'){aplicarAutos();pintaSala()}}
 lienzo.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.55,Math.min(1.35,zoom+Math.sign(e.deltaY)*.08))},{passive:false});
 lienzo.onpointerdown=e=>{arrastra=e.clientX;foco=null;lienzo.setPointerCapture(e.pointerId)};

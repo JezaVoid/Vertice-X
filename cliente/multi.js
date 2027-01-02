@@ -63,10 +63,12 @@ function leerElecciones(){
 // lo que cada jugador puede usar: lo comprado en su celular; sin celular, lo básico
 const comprasDe=i=>conectado(i)&&remotos[i].cp||[];
 const enReto=()=>{try{return !!JSON.parse(sessionStorage.getItem('reto'))}catch(e){return false}}; // el reto presta su auto
+const disenoBueno=[]; // último diseño válido de cada jugador
 function permitido(i){
   const [mo,co]=nJug===1?mio:elegidos[i],est=estiloDe(i);
   if(!window.TIENDA)return{mo,co,est};
-  const x=TIENDA.filtra({mo,co,est,pil:window.pilotoDe?pilotoDe(i):[]},comprasDe(i),i);
+  const x=TIENDA.filtra({mo,co,est,pil:window.pilotoDe?pilotoDe(i):[]},comprasDe(i),i,disenoBueno[i]);
+  disenoBueno[i]={mo:x.mo,co:x.co,est:x.est.slice(),pil:x.pil.slice()};
   if(enReto())x.mo=mo;
   return x;
 }

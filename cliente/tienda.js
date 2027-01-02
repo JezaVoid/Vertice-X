@@ -64,11 +64,14 @@ const REGLAS=[['est',0,'c',1],['est',1,'c',1],['est',6,'c',1],['est',2,'a',0],..
 const articulo=(letra,valor,resta)=>{if(globalThis.TIENDA.todo)return null;const id=letra==='l'?(valor?'l1':''):letra+(valor-resta);return PRECIOS[id]?id:null};
 const premio=r=>(r.fin?100+Math.max(0,r.n-r.pos)*20:20)+(r.fin&&r.vr?50:0)+(r.fin&&r.limpio?30:0);
 // quita lo que no se ha comprado (se puede ver en la vista previa, pero no usar)
-function filtra(sel,compras,colorBase){
+// "antes" es lo último que se usó y sí se tiene: lo bloqueado regresa a eso, y si no hay, a lo básico
+function filtra(sel,compras,colorBase,antes){
   const s={...sel,pil:sel.pil.slice(),est:sel.est.slice()},tiene=id=>!id||compras.includes(id);
-  if(!tiene(articulo('c',s.co,0)))s.co=colorBase;
-  if(s.mo!==undefined&&!tiene(articulo('m',s.mo,0)))s.mo=INICIAL; // auto bloqueado: sale con el inicial
-  for(const[l,k,letra,resta]of REGLAS)if(!tiene(articulo(letra,s[l][k],resta)))s[l][k]=0;
+  if(s.mo!==undefined&&!tiene(articulo('m',s.mo,0))){ // auto bloqueado: regresa el último, con sus colores y piezas
+    if(antes&&tiene(articulo('m',antes.mo,0))){s.mo=antes.mo;s.co=antes.co;s.est=antes.est.slice()}else s.mo=INICIAL}
+  if(!tiene(articulo('c',s.co,0)))s.co=antes&&tiene(articulo('c',antes.co,0))?antes.co:colorBase;
+  for(const[l,k,letra,resta]of REGLAS)if(!tiene(articulo(letra,s[l][k],resta))){
+    const v=antes&&antes[l][k];s[l][k]=v!=null&&tiene(articulo(letra,v,resta))?v:0}
   return s;
 }
 // filtro básico de alias: ignora acentos, números usados como letras y separadores

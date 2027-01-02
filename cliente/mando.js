@@ -123,12 +123,14 @@
     else if(b===2)do fila=(fila+1)%FILAS.length;while(FILAS[fila].oculta&&FILAS[fila].oculta());
     else if(b===6){if(inp.ok)inp.ok=0;else if(anfitrion)pest='pantalla'}
     else if(f.libre){if(f.azar){if(b===5)f.azar()}else f.mover(b===3?-1:1)} // el sonido se cambia aunque ya esté LISTO
-    else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=TIENDA.filtra(inp,CUENTA.compras(),puesto-1);inp.mo=x.mo;inp.co=x.co;inp.pil=x.pil;inp.est=x.est}} // al azar solo entre lo que ya tienes
+    else if(f.azar){if(b===5&&!inp.ok){f.azar();const x=propio(inp);inp.mo=x.mo;inp.co=x.co;inp.pil=x.pil;inp.est=x.est.slice()}} // al azar solo entre lo que ya tienes
     else if(b===5){const art=f.articulo&&f.articulo();if(art&&!CUENTA.tiene(art))CUENTA.comprar(art)}
     else if(!inp.ok)f.mover(b===3?-1:1);
     if(!f.deshace&&antes.join()!==inp.pil.join()){pasado.push(antes);if(pasado.length>30)pasado.shift()}
     guarda();pinta();
   }
+  let ultimo=null; // último diseño válido de este celular
+  function propio(x){const r=TIENDA.filtra(x,CUENTA.compras(),puesto-1,ultimo);ultimo={mo:r.mo,co:r.co,est:r.est.slice(),pil:r.pil.slice()};return r}
   const manda=b=>{if(navigator.vibrate)navigator.vibrate(15);inp.bt=b;inp.k=(inp.k+1)%10000};
   // además de las flechas, se puede deslizar el dedo sobre la pantalla del menú
   let toque=null;
@@ -145,7 +147,15 @@
   }
   d.querySelectorAll('[data-b]').forEach(e=>e.onpointerdown=ev=>{ev.preventDefault();if(sala&&e.id==='mInicia')$('mListo').onclick();else pulsa(+e.dataset.b)});
   // botón LISTO siempre a la vista, en cualquier pestaña
-  $('mListo').onclick=()=>{if(sig&&enTabla()){if(anfitrion&&!espera())manda(8);return}if(navigator.vibrate)navigator.vibrate(15);inp.ok=inp.ok?0:1;guarda();pinta()};
+  $('mListo').onclick=()=>{if(sig&&enTabla()){if(anfitrion&&!espera())manda(8);return}if(navigator.vibrate)navigator.vibrate(15);if(!inp.ok)regresa();inp.ok=inp.ok?0:1;guarda();pinta()};
+  // con LISTO no se confirma nada bloqueado: regresa lo último usado y se avisa
+  function regresa(){
+    const x=propio(inp),de=o=>[o.mo,o.co,o.est,o.pil].join();if(de(x)===de(inp))return;
+    inp.mo=x.mo;inp.co=x.co;inp.est=x.est.slice();inp.pil=x.pil.slice();
+    const a=document.createElement('div');a.setAttribute('role','status');a.textContent='🔒 Aún no lo tienes: regresó lo último que usaste';
+    a.style.cssText='position:absolute;left:50%;bottom:12px;translate:-50% 0;z-index:5;pointer-events:none;width:max-content;max-width:90%;padding:10px 14px;border-radius:8px;background:#17181c;color:#fff;font-weight:800;text-align:center';
+    d.append(a);setTimeout(()=>a.remove(),3000);
+  }
   d.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{pest=e.dataset.p;verTabla=false;pinta()});
   // iPhone pide permiso de movimiento con un toque; se pide desde el menú para que el volante ya funcione al correr
   const revisa=()=>{const t=screen.orientation&&screen.orientation.type||'';av.style.display=t.startsWith('landscape')&&(t==='landscape-secondary')!==$('rev').checked?'block':'none'};
@@ -173,7 +183,7 @@
     botonListo();
     const G=garG,x=G?G.sel:inp,esAuto=G?!G.ver:pest==='auto',casco=!esAuto&&(G?G.ver:(FILAS[fila]||{}).vista)==='casco',clave=esAuto?'a'+x.mo+'/'+x.co+'/'+x.est.join():(casco?'c':'p')+x.pil.join();
     // lo que no es tuyo se ve oscurecido y con candado
-    const mio_=TIENDA.filtra(x,CUENTA.compras(),puesto-1),cierra_=esAuto?mio_.mo!==x.mo||mio_.co!==x.co||mio_.est.join()!==x.est.join():mio_.pil.join()!==x.pil.join();
+    const mio_=G?TIENDA.filtra(x,CUENTA.compras(),puesto-1):propio(x),cierra_=esAuto?mio_.mo!==x.mo||mio_.co!==x.co||mio_.est.join()!==x.est.join():mio_.pil.join()!==x.pil.join();
     let c=$('mCandado');if(!c){c=document.createElement('div');c.id='mCandado';c.textContent='🔒';c.setAttribute('aria-label','Bloqueado');c.style.cssText='position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:56px;pointer-events:none;filter:drop-shadow(0 3px 8px #000)';$('mVista').append(c);if(getComputedStyle($('mVista')).position==='static')$('mVista').style.position='relative'}
     c.style.display=cierra_?'':'none';$('mVista').firstChild.style.filter=cierra_?'brightness(.3)':'';
     let n=$('mNota');if(!n){n=document.createElement('div');n.id='mNota';n.setAttribute('role','status');$('mVista').append(n)}
@@ -336,7 +346,7 @@
     e.textContent=m.cuenta;e.style.display=m.cuenta?'block':'none';
   }
   // lo bloqueado se ve en la vista previa, pero a la carrera va sin ello
-  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),tk:CUENTA.sesion(),...CUENTA.avance(),cp:CUENTA.compras(), // la computadora aplica los mismos candados
+  window.paraEnviar=x=>({...propio(x),al:CUENTA.alias(),tk:CUENTA.sesion(),...CUENTA.avance(),cp:CUENTA.compras(), // la computadora aplica los mismos candados
     ce:CUENTA.nivel()>=TIENDA.CELEBRA[x.ce||0][1]?x.ce||0:0});
   CUENTA.alCambiar(()=>{$('mCuenta').textContent=CUENTA.etiqueta();pinta()});
   $('mCuenta').onclick=()=>CUENTA.abre();
