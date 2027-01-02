@@ -165,7 +165,6 @@
     $('mPantalla').style.display=!yo||$('mRes').childElementCount?'flex':'none';
     $('mPantalla').style.flex=yo?'none':'1';
     pintaSimple();
-    d.classList.toggle('sala',sala&&pest==='pantalla');
     if(sala){$('mInicia').innerHTML=inp.ok?'✓<br>LISTO':'✔<br>LISTO';$('mInicia').classList.toggle('si',!!inp.ok)}
     filas.forEach((e,i)=>{const f=FILAS[i];e.style.display=f.oculta&&f.oculta()?'none':'';const art=f.articulo&&f.articulo(),falta=art&&!CUENTA.tiene(art);e.classList.toggle('si',i===fila);if(i===fila&&e!==enfocada&&e.scrollIntoView){enfocada=e;if(f.sec)e.previousSibling.scrollIntoView({block:'nearest'});e.scrollIntoView({block:'nearest'})}const h=f.azar?'<b>'+f.v()+'</b>':'<span>'+f.t+(falta?' <u data-c="1">🔒 Comprar '+TIENDA.PRECIOS[art]+'</u>':'')+'</span><b><i data-s="-1">◀</i> '+f.v()+' <i>▶</i></b>';if(e.html!==h){e.html=h;e.innerHTML=h}});
     $('mEstado').textContent=inp.ok?'LISTO':$('cstat').textContent;
@@ -247,10 +246,12 @@
     const img=vMapa.firstChild,src=typeof VISTAS!=='undefined'&&VISTAS[n]?'data:image/jpeg;base64,'+VISTAS[n]:'';
     img.style.display=src?'':'none';if(src&&img.src!==src)img.src=src;
   }
+  const bCta=document.createElement('button');bCta.id='mCta';bCta.type='button';d.append(bCta);bCta.onclick=()=>CUENTA.abre();
   const bSon=document.createElement('button');bSon.id='mSon';bSon.type='button';d.append(bSon);
   bSon.onclick=()=>{if(navigator.vibrate)navigator.vibrate(15);pest=pest==='sonido'?'pantalla':'sonido';pinta()};
   const es=document.createElement('style');es.textContent=`
 #mando #mSon{display:none}
+#mando #mCta{display:none;position:absolute;top:8px;left:8px;z-index:1;min-height:40px;padding:6px 12px;font-size:13px}
 #mando #mCruz #mInicia{visibility:hidden;background:#14813b;color:#fff;font-weight:800;line-height:1.25}
 #mando.simple.conInicio #mCruz #mInicia{visibility:visible;font-size:19px}
 #mMapa{display:none;align-items:center;justify-content:center;gap:12px;margin-bottom:6px;font:italic 800 20px 'Exo 2',system-ui,sans-serif}
@@ -268,15 +269,15 @@
 #mando.simple #mCruz{width:min(100%,calc(150*var(--h)));grid-template-rows:repeat(3,calc(28*var(--h)))}
 #mando.simple #mCruz button{font-size:34px}#mando.simple #mOk,#mando.simple #mAtras{font-size:22px!important}
 #mando.simple.sinAtras #mAtras{visibility:hidden}
-#mando.sala #mCuerpo,#mando.sala #mListo{display:none}
-#mando.sala #mDer{grid-column:1/-1;grid-row:3/-1;justify-content:center;align-items:center}
-#mando.sala #mCruz{width:min(100%,calc(150*var(--h)));grid-template-rows:repeat(3,calc(23*var(--h)))}
-#mando.sala #mCruz button{font-size:34px}#mando.sala #mOk,#mando.sala #mAtras{font-size:22px!important}
-#mando.sala #mCruz #mInicia{visibility:visible;font-size:22px}#mando.sala #mCruz #mInicia:not(.si){background:#e1261c}
+#mando.simple #mCruz #mInicia:not(.si){background:#e1261c}#mando.simple #mCruz #mInicia.si{background:#14813b}
 #mando.simple.sonando #mDer{display:none}#mando.simple.sonando #mCuerpo{display:flex;grid-column:1/-1;grid-row:1/-1;margin-top:48px}#mando.simple.sonando #mSon{opacity:1}`;
   document.head.append(es);
   function pintaSimple(){
-    d.classList.toggle('simple',!!simple);d.classList.toggle('sinAtras',simple===1);d.classList.toggle('sonando',!!simple&&pest==='sonido');
+    // el anfitrión no usa pestañas: fuera del Garaje y de la tabla de resultados solo ve las flechas, también mientras conecta
+    const s=simple||(anfitrion&&!garG&&(pest==='pantalla'||pest==='sonido')&&!$('mRes').childElementCount?2:0);
+    d.classList.toggle('simple',!!s);d.classList.toggle('sinAtras',s===1);d.classList.toggle('sonando',!!s&&pest==='sonido');
+    // el botón de la cuenta iba en el encabezado: se queda en el menú principal y al conectar
+    bCta.style.display=s&&(s===1||fase===null)?'block':'none';bCta.textContent=$('mCuenta').textContent;
     bSon.textContent=pest==='sonido'?'✕ Cerrar sonido':'🔊 Sonido';
   }
   window.pantallaSala=m=>{
@@ -311,9 +312,9 @@
     if(antes==='carrera'&&m.res){inp.ok=0;guarda()}
     if(antes==='carrera'&&anfitrion)pest='pantalla';
     simple=anfitrion&&(m.estado==='menu'||m.estado==='pausa')?m.simple||0:0;
-    sala=anfitrion&&m.estado==='menu'&&!!m.sala&&!m.vota;
+    sala=anfitrion&&m.estado==='menu'&&!!m.listo; // pantallas donde hace falta marcar LISTO
     pintaMapa(simple?m.mapa:null,m.mapaN);
-    d.classList.toggle('conInicio',!!(simple&&m.inicia));
+    d.classList.toggle('conInicio',!!(simple&&m.inicia)||sala);
     if(simple&&m.inicia)$('mInicia').innerHTML=m.inicia===2?'🏁<br>Volver a la carrera':'🏁<br>Iniciar carrera';
     if(simple&&pest!=='sonido')pest='pantalla'; // las flechas mandan en la computadora
     $('mTitulo').textContent=m.pant||'';$('mFoco').textContent=anfitrion?m.foco||'':'';

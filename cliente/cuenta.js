@@ -29,12 +29,16 @@ const css=document.createElement('style');css.textContent=`
 #mEntrada .rej button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:4px 3px;font-size:11px;background:#fff;color:#17171A;border:3px solid #ddd}
 #mEntrada .rej button.si{border-color:#D50F1F}#mEntrada .rej img{width:100%;height:auto;aspect-ratio:13/8}
 #mEntrada .barraT{display:flex;gap:8px;align-items:center}#mEntrada .barraT span{flex:1;text-align:center;font-size:12px;font-weight:700}#mEntrada .barraT button:disabled{opacity:.5}
-#mEntrada form.ancha p:empty{display:none}`;
+#mEntrada form.ancha p:empty{display:none}
+/* la tienda va siempre de lado, como los demás controles */
+@media (orientation:portrait){#mEntrada.lado{box-sizing:border-box;inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);touch-action:manipulation}
+  #mEntrada.lado *{touch-action:manipulation}body.reves #mEntrada.lado{top:100vh;top:100dvh;left:0;transform:rotate(-90deg)}}`;
 document.head.append(css);
 const caja=document.createElement('div');caja.id='mEntrada';caja.style.display='none';document.body.append(caja);
 const cierra=()=>{caja.style.display='none';caja.textContent='';avisos()};
 function el(tag,props){const e=Object.assign(document.createElement(tag),props);return e}
 function pantalla(titulo,hijos){
+  caja.classList.toggle('lado',titulo==='Tienda');
   caja.textContent='';const f=el('form',{});f.onsubmit=e=>e.preventDefault();
   const error=el('p',{id:'eError',textContent:nota});nota='';
   f.append(el('h2',{textContent:titulo}),...hijos,error);caja.append(f);caja.style.display='flex';
