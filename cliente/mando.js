@@ -285,6 +285,7 @@
     if(m.anf!==undefined&&!!m.anf!==anfitrion)ponMando(!!m.anf);
     bPausa.style.display=anfitrion?'block':'none';$('mJefe').style.display=anfitrion?'':'none';$('mYa').style.display=m.inv?'none':'';$('mSalir').textContent=m.inv?'Salir de la sala':'Volver';son.style.display=m.son?'':'none';
     if(m.premio)CUENTA.premio(m.premio);
+    CUENTA.tiendaPC(m.tienda,()=>{inp.bt=6;inp.k=(inp.k+1)%10000}); // la Tienda de la computadora se maneja desde aquí
     adopta(m.elec);pintaGar(m.estado==='menu'?m.gar:null);
     if(m.vol&&m.vol.join()!==volPC.join()){volPC=m.vol;if(pest==='sonido')pinta()}
     if(m.aliasRepetido)CUENTA.repetido();

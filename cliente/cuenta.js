@@ -126,7 +126,7 @@ function cajas(resultado){
   const dice=pantalla('Tienda',hijos);
 }
 // la tienda del celular: categorías, cuadros con imagen y un botón de compra para el elegido
-let grupoT=0,elegida='';
+let grupoT=0,elegida='',enPC=false,salirPC=null; // enPC: la computadora está en la Tienda
 function tienda(aviso){
   const u=yo(),ahora=Date.now(),falta=Math.ceil(TIENDA.faltaDia(ahora)/6e4);
   const ids=TIENDA.vende(TIENDA.GRUPOS[grupoT][1],ahora),fotos=[];
@@ -145,11 +145,11 @@ function tienda(aviso){
     b.append(dibujo,el('span',{textContent:(TIENDA.SOLO_TIENDA.includes(id)?'★ ':'')+nombreCosa(id).replace(/^Auto /,'')}),el('b',{textContent:tiene?'✓ Tuyo':TIENDA.PRECIOS[id]+' pts'}));
     return b}));
   const compra=boton(ya?'✓ Ya es tuyo':'Comprar · '+precio+' pts',async()=>{
-    if(!sesion)return dice('Regístrate para comprar');
+    if(!sesion)return acceso();
     const id=elegida;await window.CUENTA.comprar(id);tienda(yo().compras.includes(id)?'¡Es tuyo: '+nombreCosa(id)+'!':'')},'pri','eComprar');
   compra.disabled=ya;
   const barra=el('div',{className:'barraT'});
-  barra.append(boton('Regresar',perfil,'','eRegresar'),el('span',{textContent:u.puntos+' puntos · cambia en '+Math.floor(falta/60)+' h '+falta%60+' min'}),compra);
+  barra.append(boton('Regresar',()=>enPC?(salirPC(),cierra()):perfil(),'','eRegresar'),el('span',{textContent:u.puntos+' puntos · cambia en '+Math.floor(falta/60)+' h '+falta%60+' min'}),compra);
   const dice=pantalla('Tienda',[pestanasTienda('eTienda'),grupos,rejilla,barra]);
   caja.firstChild.className='ancha';
   if(aviso)dice(aviso);
@@ -178,6 +178,8 @@ setInterval(async()=>{
 },8000);
 
 window.CUENTA={
+  // al entrar a la Tienda en la computadora se abre sola aquí, y se cierra al salir; solo actúa cuando cambia
+  tiendaPC(si,salir){if(!!si===enPC)return;enPC=!!si;salirPC=salir;if(enPC)tienda();else if(caja.style.display!=='none')cierra()},
   alias:()=>yo().alias||'',
   sesion:()=>sesion&&sesion.token||'',
   compras:()=>yo().compras||[],
