@@ -123,30 +123,6 @@ function contenedorSVG(k){
   for(const[a,b]of[[10,26],[95,26],[10,75],[95,75]])x+='<rect x="'+a+'" y="'+b+'" width="5" height="5" fill="'+borde+'"/>';
   return x+'</svg>';
 }
-// fotos de los autos de la tienda: se dibujan una sola vez, de una en una, con el mismo modelo del juego
-const fotos={};
-function ponFotos(lista){
-  let r,e,c;
-  const suelta=()=>{if(r){r.dispose();r.forceContextLoss();r=null}};
-  const sigue=()=>{
-    const img=lista.shift();if(!img||!img.isConnected)return suelta();
-    const m=+img.dataset.auto;
-    if(!fotos[m])try{
-      if(!r){r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(260,160);
-        e=new THREE.Scene();c=new THREE.PerspectiveCamera(26,260/160,.1,100);c.position.set(7,3.6,7.5);c.lookAt(0,.5,0);
-        e.add(new THREE.HemisphereLight('#fff','#556',1));const sol=new THREE.DirectionalLight('#fff',.6);sol.position.set(4,6,3);e.add(sol)}
-      const g=construirAuto(m,PINTURAS[0],1,[0,0,0,0,0,0]).g;e.add(g);r.render(e,c);e.remove(g);fotos[m]=r.domElement.toDataURL();
-    }catch(x){return suelta()} // sin otro contexto 3D se quedan sin foto
-    img.src=fotos[m];setTimeout(sigue,0);
-  };
-  setTimeout(sigue,0);
-}
-const ICONO_COSA={a:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',d:'M4 20c4 0 5-2 5-4a2.5 2.5 0 0 0-5 0zM9 15L19 4l2 2-10 11',l:'M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM7 11h.1M10 7h.1M15 8h.1',
-  r:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 3v18M3 12h18M6 6l12 12M18 6L6 18',b:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10',x:'M3 18a9 9 0 0 1 18 0h-4a5 5 0 0 0-10 0z',
-  w:'M3 7h18v4H3zM7 11l1 8M17 11l-1 8',n:'M3 16l9-11 9 11zM8 16h8',j:'M4 9h16v7H4zM7 12h10',q:'M4 19l3-13h10l3 13zM10 10h4',o:'M4 12a6 6 0 0 1 8-6v12a6 6 0 0 1-8-6zM15 8l5-2M15 12h6M15 16l5 2',
-  s:'M3 8h13v3H3zM3 14h13v3H3zM19 7v5M19 13v5',h:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z',f:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z',g:'M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2s-1-4 1-8z',
-  k:'M4 15a8 8 0 0 1 16 0v3H4zM12 12h8',v:'M3 9h18l-2 6H5z',t:'M8 4l4 3 4-3 5 4-3 3v9H6v-9L3 8z'};
-const COLOR_RAREZA={común:'#8A93A3',rara:'#1E5FBF',épica:'#7B3FC4',legendaria:'#D98E00',exclusivo:'#D50F1F'};
 let grupo=0,nivelVisto=0; // 0: todavía no se elige, se muestra el que toca
 // pase de batalla: premio elegido en grande, barra de nivel y páginas de 6 casillas. Aquí solo se mira; se reclama en el celular.
 function pasePC(porFotografiar){

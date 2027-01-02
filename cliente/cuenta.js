@@ -22,7 +22,14 @@ const css=document.createElement('style');css.textContent=`
 #mEntrada form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:8px;margin:auto}#mEntrada h2{margin:0;font:italic 800 30px 'Exo 2',Impact,sans-serif}
 #mEntrada input{font:700 18px Barlow,system-ui;padding:10px;border-radius:10px;border:2px solid #34486b;background:#fff;color:#15181c;user-select:text}
 #mEntrada button{font:700 16px Barlow,system-ui;padding:11px;border:0;border-radius:10px;color:#fff;background:#34486b}#mEntrada button.pri{background:#e1261c}
-#mEntrada p{margin:0;font-size:13px;min-height:1.2em;color:#ffd60a}`;
+#mEntrada p{margin:0;font-size:13px;min-height:1.2em;color:#ffd60a}
+#mEntrada form.ancha{max-width:860px;height:100%;min-height:0;margin:0 auto;gap:6px}#mEntrada form.ancha h2{display:none}
+#mEntrada .fil{display:flex;gap:5px}#mEntrada .fil button{flex:1;min-width:0;padding:7px 2px;font-size:12px;white-space:nowrap}
+#mEntrada .rej{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;align-content:start}
+#mEntrada .rej button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:4px 3px;font-size:11px;background:#fff;color:#17171A;border:3px solid #ddd}
+#mEntrada .rej button.si{border-color:#D50F1F}#mEntrada .rej img{width:100%;height:auto;aspect-ratio:13/8}
+#mEntrada .barraT{display:flex;gap:8px;align-items:center}#mEntrada .barraT span{flex:1;text-align:center;font-size:12px;font-weight:700}#mEntrada .barraT button:disabled{opacity:.5}
+#mEntrada form.ancha p:empty{display:none}`;
 document.head.append(css);
 const caja=document.createElement('div');caja.id='mEntrada';caja.style.display='none';document.body.append(caja);
 const cierra=()=>{caja.style.display='none';caja.textContent='';avisos()};
@@ -118,15 +125,35 @@ function cajas(resultado){
     ...(sesion?[]:[boton('Registrarme',acceso)]),boton('Regresar',perfil));
   const dice=pantalla('Tienda',hijos);
 }
-function tienda(){
+// la tienda del celular: categorías, cuadros con imagen y un botón de compra para el elegido
+let grupoT=0,elegida='';
+function tienda(aviso){
   const u=yo(),ahora=Date.now(),falta=Math.ceil(TIENDA.faltaDia(ahora)/6e4);
-  const dice=pantalla('Tienda',[pestanasTienda('eTienda'),el('div',{textContent:u.puntos+' puntos'}),
-    el('small',{textContent:'La tienda cambia en '+Math.floor(falta/60)+' h '+falta%60+' min.'}),
-    ...TIENDA.GRUPOS.flatMap(([titulo,letras])=>[el('b',{textContent:titulo}),
-      ...TIENDA.vende(letras,ahora).map(id=>{const ya=u.compras.includes(id);
-        const b=boton((ya?'✓ ':TIENDA.SOLO_TIENDA.includes(id)?'★ ':'')+nombreCosa(id)+' · '+(ya?'Tuyo':TIENDA.PRECIOS[id]+' pts'),async()=>{if(!sesion)return dice('Regístrate para comprar');await window.CUENTA.comprar(id);tienda()});
-        b.disabled=ya;if(ya)b.style.opacity='.55';return b})]),
-    boton('Regresar',perfil,'pri')]);
+  const ids=TIENDA.vende(TIENDA.GRUPOS[grupoT][1],ahora),fotos=[];
+  if(!ids.includes(elegida))elegida=ids.find(id=>!u.compras.includes(id))||ids[0];
+  const ya=u.compras.includes(elegida),precio=TIENDA.PRECIOS[elegida];
+  const grupos=el('div',{className:'fil'});
+  grupos.append(...TIENDA.GRUPOS.map(([t],n)=>boton(t.replace(/ y .*/,''),()=>{grupoT=n;elegida='';tienda()},n===grupoT?'pri':'','eGrupo'+n)));
+  const rejilla=el('div',{className:'rej'});
+  rejilla.append(...ids.map(id=>{
+    const tiene=u.compras.includes(id),b=boton('',()=>{const y=rejilla.scrollTop;elegida=id;tienda();caja.querySelector('.rej').scrollTop=y},id===elegida?'si':'','eCosa_'+id);
+    b.setAttribute('aria-pressed',String(id===elegida));
+    let dibujo;
+    if(id[0]==='m'){dibujo=el('img',{alt:''});dibujo.dataset.auto=id.slice(1);fotos.push(dibujo)}
+    else if(id[0]==='c')dibujo=el('div',{style:'width:34px;height:34px;border-radius:50%;margin:8px;background:'+PINTURAS[+id.slice(1)]});
+    else dibujo=el('div',{style:'padding:6px 0',innerHTML:'<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="'+COLOR_RAREZA[TIENDA.rareza(id)]+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONO_COSA[id[0]]+'"/></svg>'});
+    b.append(dibujo,el('span',{textContent:(TIENDA.SOLO_TIENDA.includes(id)?'★ ':'')+nombreCosa(id).replace(/^Auto /,'')}),el('b',{textContent:tiene?'✓ Tuyo':TIENDA.PRECIOS[id]+' pts'}));
+    return b}));
+  const compra=boton(ya?'✓ Ya es tuyo':'Comprar · '+precio+' pts',async()=>{
+    if(!sesion)return dice('Regístrate para comprar');
+    const id=elegida;await window.CUENTA.comprar(id);tienda(yo().compras.includes(id)?'¡Es tuyo: '+nombreCosa(id)+'!':'')},'pri','eComprar');
+  compra.disabled=ya;
+  const barra=el('div',{className:'barraT'});
+  barra.append(boton('Regresar',perfil,'','eRegresar'),el('span',{textContent:u.puntos+' puntos · cambia en '+Math.floor(falta/60)+' h '+falta%60+' min'}),compra);
+  const dice=pantalla('Tienda',[pestanasTienda('eTienda'),grupos,rejilla,barra]);
+  caja.firstChild.className='ancha';
+  if(aviso)dice(aviso);
+  ponFotos(fotos);
 }
 function borrar(){
   const p=el('input',{id:'ePin',placeholder:'PIN de 6 números',type:'password',inputMode:'numeric',maxLength:6});
