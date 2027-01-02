@@ -380,6 +380,12 @@ console.log('reglas');
     const sin=await abre(5000),hay=await alm.leer(clave('Caja'));await alm.escribir(clave('Caja'),{...hay.valor,puntos:350},hay.marca);
     const si=await abre(9000),otra=await abre(20000);
     comprueba(sin.estado===402&&si.estado===200&&si.cuerpo.puntos===50&&si.cuerpo.compras.includes(si.cuerpo.premio.id)&&otra.estado===402,'contenedores: el servidor cobra, entrega y rechaza sin puntos')}
+  // tienda del día: 5 por grupo (más los autos exclusivos), cambia cada 24 h y el servidor no vende lo de otro día
+  {const T=globalThis.TIENDA,hoy=Date.now(),man=hoy+864e5,lista=ms=>T.GRUPOS.map(g=>T.vende(g[1],ms));
+    comprueba(lista(hoy).every((l,i)=>l.length===(i?5:10)&&new Set(l).size===l.length)&&String(lista(hoy))!==String(lista(man))&&String(lista(hoy))===String(lista(hoy+1))&&T.enTienda('m46',man),'tienda del día: 5 al azar por grupo y los exclusivos fijos')
+    const{atiende,clave}=require('./lib/cuentas.js'),d={},alm=almacenDe(d,[]),tk=(await atiende(alm,'registro',{alias:'Dia',pin:'111111'})).cuerpo.token,h=await alm.leer(clave('Dia'));await alm.escribir(clave('Dia'),{...h.valor,puntos:9999},h.marca);
+    const pide=item=>atiende(alm,'comprar',{alias:'Dia',token:tk,item}),fuera=Object.keys(T.PRECIOS).find(id=>!T.enTienda(id,Date.now())),no=await pide(fuera),si=await pide(T.vende('m',Date.now())[5]);
+    comprueba(no.estado===409&&si.estado===200&&si.cuerpo.compras.length===1,'tienda del día: el servidor solo vende lo de hoy')}
   // candados: sin comprar sale lo básico, y el servidor solo cree lo de una sesión válida
   {require('./cliente/tienda.js');const T=globalThis.TIENDA,{atiende,clave,comprasDe}=require('./lib/cuentas.js'),d={},alm=almacenDe(d,[]),
       tk=(await atiende(alm,'registro',{alias:'Llave',pin:'111111'})).cuerpo.token,hay=await alm.leer(clave('Llave'));await alm.escribir(clave('Llave'),{...hay.valor,compras:['m6','c11']},hay.marca);

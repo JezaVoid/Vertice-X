@@ -121,5 +121,15 @@ function reclama(u,n){
 }
 // la tienda va por grupos: son más de cien cosas
 const GRUPOS=[['Autos','m'],['Pintura','cadl'],['Rines y llantas','rbx'],['Piezas','wnjqos'],['Humo y fuego','hfg'],['Piloto','kvt']];
-globalThis.TIENDA={PASE,reclama,GRUPOS,todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra,BASICOS,INICIAL,CAJAS,GARANTIA,SOLO_TIENDA,NOMBRE_COSA,rareza,sortea,contenido,semillaDe,RAREZAS};
+// tienda del día: los autos exclusivos siempre, y 5 cosas al azar de cada grupo. Sale de la fecha (medianoche de Sonora),
+// así es igual para todos y el servidor puede comprobarla
+const DIA=864e5,HUSO=7*36e5;
+const diaDe=ms=>Math.floor((ms-HUSO)/DIA),faltaDia=ms=>DIA-(ms-HUSO)%DIA;
+const TOP=SOLO_TIENDA.filter(id=>id[0]==='m');
+const orden=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>16;h=Math.imul(h,2246822507);return(h^(h>>>13))>>>0};
+const deHoy=(letras,ms)=>Object.keys(PRECIOS).filter(id=>letras.includes(id[0])&&!TOP.includes(id))
+  .sort((a,b)=>orden(diaDe(ms)+a)-orden(diaDe(ms)+b)).slice(0,5);
+const vende=(letras,ms)=>[...TOP.filter(id=>letras.includes(id[0])),...deHoy(letras,ms)];
+const enTienda=(id,ms)=>GRUPOS.some(g=>vende(g[1],ms).includes(id));
+globalThis.TIENDA={vende,enTienda,faltaDia,PASE,reclama,GRUPOS,todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra,BASICOS,INICIAL,CAJAS,GARANTIA,SOLO_TIENDA,NOMBRE_COSA,rareza,sortea,contenido,semillaDe,RAREZAS};
 })();

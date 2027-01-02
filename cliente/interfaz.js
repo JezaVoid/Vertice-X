@@ -147,7 +147,47 @@ const ICONO_COSA={a:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',d:'M4 20c4 0 5-2 5-4a2.
   s:'M3 8h13v3H3zM3 14h13v3H3zM19 7v5M19 13v5',h:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z',f:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z',g:'M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2s-1-4 1-8z',
   k:'M4 15a8 8 0 0 1 16 0v3H4zM12 12h8',v:'M3 9h18l-2 6H5z',t:'M8 4l4 3 4-3 5 4-3 3v9H6v-9L3 8z'};
 const COLOR_RAREZA={común:'#8A93A3',rara:'#1E5FBF',épica:'#7B3FC4',legendaria:'#D98E00',exclusivo:'#D50F1F'};
-let grupo=0;
+let grupo=0,nivelVisto=0; // 0: todavía no se elige, se muestra el que toca
+// pase de batalla: premio elegido en grande, barra de nivel y páginas de 6 casillas. Aquí solo se mira; se reclama en el celular.
+function pasePC(porFotografiar){
+  const u=conectado(0)&&remotos[0]||{},xp=u.xp||0,n=TIENDA.nivel(xp),tomados=u.pt||[],resto=xp%300;
+  const estado=i=>tomados.includes(i+1)?'tomado':i<n?'listo':'cerrado';
+  const pend=TIENDA.PASE.findIndex((p,i)=>estado(i)!=='tomado'),ver=nivelVisto||(pend<0?30:pend+1); // sin elegir, el primero por reclamar
+  const pagina=Math.floor((ver-1)/6);
+  const ve=(v,foco)=>{nivelVisto=v;const y=menuEl.scrollTop;pintaCajas('pase');menuEl.scrollTop=y;$(foco)?.focus()};
+  const color=p=>p.item?COLOR_RAREZA[TIENDA.rareza(p.item)]:'#1B9E77';
+  const nombre=p=>p.item?nombreCosaPC(p.item).replace(/^Auto /,''):p.puntos+' puntos';
+  const dibujo=(p,lado)=>{
+    if(p.item&&p.item[0]==='m'){const img=nuevoEl('img',{alt:'',style:'width:'+lado*2+'px;max-width:100%;height:auto;aspect-ratio:13/8'});img.dataset.auto=p.item.slice(1);porFotografiar.push(img);return img}
+    return nuevoEl('div',{style:'line-height:0',innerHTML:'<svg viewBox="0 0 24 24" width="'+lado+'" height="'+lado+'" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+
+      (p.item?'<path d="'+ICONO_COSA[p.item[0]]+'" fill="none" stroke="#fff" stroke-width="1.7"/>'
+       :'<circle cx="12" cy="12" r="10" fill="#FFC928" stroke="#fff" stroke-width="1.2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B57F00" stroke-width="1.2"/><path d="M9 9l3 6 3-6" fill="none" stroke="#8A5F00" stroke-width="1.8"/>')+'</svg>'})};
+  const fondo=c=>'radial-gradient(circle at 50% 35%,'+c+' 0,'+c+'99 45%,#131a3a 100%)';
+  const p=TIENDA.PASE[ver-1],e=estado(ver-1);
+  const grande=nuevoEl('div',{style:'background:'+fondo(color(p))+';border-radius:10px;padding:8px;text-align:center;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:space-between'},
+    nuevoEl('b',{style:'align-self:flex-start;font-size:12px;background:#0006;border-radius:6px;padding:2px 8px'},p.item?TIENDA.rareza(p.item).toUpperCase():'MONEDAS'),
+    dibujo(p,96),
+    nuevoEl('b',{style:'font-size:22px;font-style:italic;text-shadow:0 2px 0 #0008'},nombre(p)),
+    nuevoEl('span',{style:'font-size:12px;font-weight:800;border-radius:20px;padding:3px 12px;color:'+(e==='listo'?'#17171A':'#fff')+';background:'+(e==='listo'?'#FFD60A':e==='tomado'?'#1B8A3A':'#0008')},
+      'Nivel '+ver+' · '+(e==='tomado'?'✓ Reclamado':e==='listo'?'Reclámalo en tu celular':'🔒 Te faltan '+(ver-n)+(ver-n>1?' niveles':' nivel'))));
+  const barra=nuevoEl('div',{style:'display:flex;align-items:center;gap:10px;margin:8px 0'},
+    nuevoEl('b',{style:'background:#FFD60A;color:#17171A;border-radius:8px;padding:4px 10px;font-size:18px;font-style:italic;white-space:nowrap'},'Nivel '+n),
+    nuevoEl('div',{style:'flex:1'},
+      nuevoEl('div',{style:'height:12px;background:#0007;border-radius:8px;overflow:hidden'},nuevoEl('div',{style:'height:100%;width:'+resto/3+'%;background:linear-gradient(90deg,#37d6ff,#8f7bff)'})),
+      nuevoEl('div',{style:'font-size:11px;opacity:.85;margin-top:2px'},conectado(0)?resto+' / 300 para el nivel '+(n+1):'Conecta tu celular para ver tu avance')));
+  const casillas=nuevoEl('div',{style:'display:grid;grid-template-columns:repeat(3,1fr);gap:7px'},...TIENDA.PASE.slice(pagina*6,pagina*6+6).map((p,k)=>{
+    const v=pagina*6+k+1,e=estado(v-1);
+    return nuevoEl('button',{type:'button',id:'niv_'+v,ariaLabel:'Nivel '+v+': '+nombre(p),ariaPressed:String(v===ver),onclick:()=>ve(v,'niv_'+v),
+      style:'position:relative;cursor:pointer;color:#fff;font:inherit;padding:16px 4px 5px;border-radius:8px;background:'+fondo(color(p))+';border:3px solid '+(v===ver?'#FFD60A':'#ffffff30')+(e==='cerrado'?';filter:saturate(.45) brightness(.75)':'')},
+      nuevoEl('b',{style:'position:absolute;top:3px;left:6px;font-size:11px'},String(v)),
+      nuevoEl('span',{style:'position:absolute;top:2px;right:5px;font-size:11px'},e==='tomado'?'✅':e==='cerrado'?'🔒':'⭐'),
+      nuevoEl('div',{style:'height:44px;display:flex;align-items:center;justify-content:center'},dibujo(p,36)),
+      nuevoEl('div',{style:'font-size:11px;font-weight:700;line-height:1.2;min-height:27px'},nombre(p)))}));
+  const flecha=(texto,d,id)=>{const b=nuevoEl('button',{type:'button',id,textContent:texto,ariaLabel:d<0?'Página anterior':'Página siguiente',disabled:pagina+d<0||pagina+d>4,onclick:()=>ve((pagina+d)*6+1,id)});
+    b.style.cssText='font:800 15px system-ui;color:#fff;background:#ffffff22;border:0;border-radius:8px;padding:5px 18px;cursor:pointer;opacity:'+(b.disabled?.3:1);return b};
+  return nuevoEl('div',{style:'max-width:440px;color:#fff;background:linear-gradient(160deg,#2a1b6b,#123a8c 60%,#0d1f4d);border-radius:14px;padding:10px;margin-bottom:8px'},
+    grande,barra,casillas,nuevoEl('div',{style:'display:flex;justify-content:space-between;align-items:center;margin-top:8px'},flecha('◀',-1,'pagAnt'),nuevoEl('b',{style:'font-size:13px'},'Página '+(pagina+1)+' de 5'),flecha('▶',1,'pagSig')));
+}
 function pintaCajas(tab='cajas'){
   const pest=nuevoEl('div',{className:'pestanas',style:'display:flex;gap:8px;margin-bottom:8px;max-width:440px'},...[['cajas','Tienda'],['pase','Pase de batalla']].map(([id,t])=>{
     const b=boton(t,tab===id?'sig':'plano',()=>{pintaCajas(id);$('tab_'+id).focus()},'tab_'+id);b.style.cssText='flex:1;font-size:15px;padding-inline:6px';return b}));
@@ -161,8 +201,7 @@ function pintaCajas(tab='cajas'){
       return nuevoEl('div',{style:'background:#fff;color:#17171A;border:2px solid '+color+';border-radius:4px 16px 4px 16px;overflow:hidden;text-align:center;font-size:12px;line-height:1.6',
         innerHTML:'<div style="background:linear-gradient(#fff,'+color+'33);padding:6px 6px 0">'+contenedorSVG(k)+'</div><div style="background:'+color+';color:#fff;font-size:16px;font-weight:800;padding:3px">'+c.nombre+' · '+c.precio+'</div>'+
           '<div style="padding:4px 8px 8px">'+['común','rara','épica','legendaria'].map((r,n)=>'<div style="display:flex;justify-content:space-between"><span style="color:'+COLOR_RAREZA[r]+';font-weight:800">● '+r[0].toUpperCase()+r.slice(1)+'</span><b>'+c.prob[n]+'%</b></div>').join('')+'</div>'})}));
-    const[titulo,letras]=TIENDA.GRUPOS[grupo],ids=Object.keys(TIENDA.PRECIOS).filter(id=>letras.includes(id[0]))
-      .sort((a,b)=>TIENDA.SOLO_TIENDA.includes(b)-TIENDA.SOLO_TIENDA.includes(a)||TIENDA.PRECIOS[a]-TIENDA.PRECIOS[b]);
+    const ahora=Date.now(),ids=TIENDA.vende(TIENDA.GRUPOS[grupo][1],ahora),falta=Math.ceil(TIENDA.faltaDia(ahora)/6e4);
     const chips=rejilla(...TIENDA.GRUPOS.map(([t],n)=>{const b=boton(t,n===grupo?'sig':'plano',()=>{grupo=n;const y=menuEl.scrollTop;pintaCajas();menuEl.scrollTop=y;$('grupo_'+n).focus()},'grupo_'+n);b.style.cssText='font-size:13px;padding:8px 4px;min-width:0;white-space:nowrap';return b}));
     const tarjetas=rejilla(...ids.map(id=>{const ya=mias.includes(id),top=TIENDA.SOLO_TIENDA.includes(id),color=COLOR_RAREZA[TIENDA.rareza(id)];
       let dibujo;
@@ -174,10 +213,9 @@ function pintaCajas(tab='cajas'){
         nuevoEl('div',{style:'background:linear-gradient(#f4f5f8,'+color+'26);min-height:80px'},dibujo),
         nuevoEl('span',{style:'padding:6px 5px 2px;flex:1;font-weight:700'},(top?'★ ':'')+nombreCosaPC(id).replace(/^Auto /,'')),
         nuevoEl('b',{style:'margin:4px 6px 7px;padding:3px;border-radius:8px;color:#fff;background:'+(ya?'#1B8A3A':'#17171A')},ya?'✓ Tuyo':TIENDA.PRECIOS[id]+' pts'))}));
-    cuerpo=[cajas,parrafo('★ solo se compra directo. Para abrir o comprar, en tu celular toca tu nombre y luego "Tienda".','font-size:13px'),chips,tarjetas];
+    cuerpo=[cajas,parrafo('La tienda cambia en '+Math.floor(falta/60)+' h '+falta%60+' min. ★ solo se compra directo. Para abrir o comprar, en tu celular toca tu nombre y luego "Tienda".','font-size:13px'),chips,tarjetas];
   }
-  else cuerpo=[nuevoEl('div',{id:'pasePC',tabIndex:0,style:'display:flex;gap:8px;overflow-x:auto;max-width:440px;padding-bottom:10px;margin-bottom:8px'},...TIENDA.PASE.map((p,i)=>nuevoEl('div',{style:blanco+'flex:0 0 118px;text-align:center;border:2px solid '+(p.item?'#D50F1F':'#ccc')},nuevoEl('b',{},'Nivel '+(i+1)),nuevoEl('div',{},p.item?nombreCosaPC(p.item):p.puntos+' puntos')))),
-    parrafo('Gratis y sin fecha límite: subes de nivel corriendo. Tu avance y "Reclamar" están en tu celular, en "Tienda" y "Pase".')];
+  else cuerpo=[pasePC(porFotografiar),parrafo('Gratis y sin fecha límite: subes de nivel corriendo. Para reclamar, en tu celular toca tu nombre, "Tienda" y "Pase".','font-size:13px')];
   huecoCajas.replaceChildren(pest,...cuerpo);
   ponFotos(porFotografiar);
 }

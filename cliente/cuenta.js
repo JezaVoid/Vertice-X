@@ -119,10 +119,11 @@ function cajas(resultado){
   const dice=pantalla('Tienda',hijos);
 }
 function tienda(){
-  const u=yo(),todo=Object.keys(TIENDA.PRECIOS).sort((a,b)=>(TIENDA.SOLO_TIENDA.includes(b)-TIENDA.SOLO_TIENDA.includes(a))||TIENDA.PRECIOS[a]-TIENDA.PRECIOS[b]);
+  const u=yo(),ahora=Date.now(),falta=Math.ceil(TIENDA.faltaDia(ahora)/6e4);
   const dice=pantalla('Tienda',[pestanasTienda('eTienda'),el('div',{textContent:u.puntos+' puntos'}),
+    el('small',{textContent:'La tienda cambia en '+Math.floor(falta/60)+' h '+falta%60+' min.'}),
     ...TIENDA.GRUPOS.flatMap(([titulo,letras])=>[el('b',{textContent:titulo}),
-      ...todo.filter(id=>letras.includes(id[0])).map(id=>{const ya=u.compras.includes(id);
+      ...TIENDA.vende(letras,ahora).map(id=>{const ya=u.compras.includes(id);
         const b=boton((ya?'✓ ':TIENDA.SOLO_TIENDA.includes(id)?'★ ':'')+nombreCosa(id)+' · '+(ya?'Tuyo':TIENDA.PRECIOS[id]+' pts'),async()=>{if(!sesion)return dice('Regístrate para comprar');await window.CUENTA.comprar(id);tienda()});
         b.disabled=ya;if(ya)b.style.opacity='.55';return b})]),
     boton('Regresar',perfil,'pri')]);
@@ -153,6 +154,7 @@ window.CUENTA={
   alias:()=>yo().alias||'',
   sesion:()=>sesion&&sesion.token||'',
   compras:()=>yo().compras||[],
+  avance:()=>({xp:yo().xp||0,pt:yo().pase||[]}), // para pintar el pase en la computadora
   nivel:()=>TIENDA.nivel(yo().xp),
   tiene:id=>(yo().compras||[]).includes(id),
   etiqueta:()=>'👤 '+(yo().alias||'Entrar')+' · '+(yo().puntos||0)+' pts',
@@ -162,6 +164,7 @@ window.CUENTA={
     if(sesion){sesion=null;guarda()}invitado.alias='';guarda();inicio()},
   async comprar(id){
     const precio=TIENDA.PRECIOS[id];if(!precio||ocupado||this.tiene(id))return;
+    if(!TIENDA.enTienda(id,Date.now()))return alert('Hoy no está en la tienda. Cambia cada 24 horas.');
     if(!sesion&&id[0]==='m')return alert('Regístrate para conseguir más autos');
     if((yo().puntos||0)<precio)return alert('Te faltan '+(precio-(yo().puntos||0))+' puntos');
     if(!confirm('¿Comprar por '+precio+' puntos?'))return;

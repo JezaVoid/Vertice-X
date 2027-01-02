@@ -333,7 +333,7 @@
     e.textContent=m.cuenta;e.style.display=m.cuenta?'block':'none';
   }
   // lo bloqueado se ve en la vista previa, pero a la carrera va sin ello
-  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),tk:CUENTA.sesion(),cp:CUENTA.compras(), // la computadora aplica los mismos candados
+  window.paraEnviar=x=>({...TIENDA.filtra(x,CUENTA.compras(),puesto-1),al:CUENTA.alias(),tk:CUENTA.sesion(),...CUENTA.avance(),cp:CUENTA.compras(), // la computadora aplica los mismos candados
     ce:CUENTA.nivel()>=TIENDA.CELEBRA[x.ce||0][1]?x.ce||0:0});
   CUENTA.alCambiar(()=>{$('mCuenta').textContent=CUENTA.etiqueta();pinta()});
   $('mCuenta').onclick=()=>CUENTA.abre();
