@@ -106,15 +106,31 @@ function pestanas(local){
 }
 // se llena al abrirla: la lista de precios carga después que los menús
 const huecoCajas=nuevoEl('div',{});
-function pintaCajas(){huecoCajas.replaceChildren(...Object.values(TIENDA.CAJAS).map(c=>nuevoEl('p',{style:'background:#fff;color:#17171A;border:2px solid #D50F1F;border-radius:4px 16px 4px 16px;padding:12px 16px;margin:0 0 8px;font-size:18px;max-width:440px',innerHTML:'<b>'+c.nombre+' · '+c.precio+' puntos</b><br>Común '+c.prob[0]+'% · Rara '+c.prob[1]+'% · Épica '+c.prob[2]+'%'})),
-  nuevoEl('p',{style:'background:#fff;color:#17171A;border-radius:10px;padding:10px 14px;max-width:440px',textContent:'Se ganan corriendo, nunca con dinero. Para abrirlos, en tu celular toca tu nombre y luego "Contenedores y tienda".'}))}
+const blanco='background:#fff;color:#17171A;border-radius:10px;padding:10px 14px;max-width:440px;';
+const nombreCosaPC=id=>id[0]==='m'?'Auto '+MODELOS[+id.slice(1)].nombre:TIENDA.NOMBRE_COSA[id];
+const parrafo=(texto,extra='')=>nuevoEl('p',{style:blanco+'margin:0 0 8px;'+extra,textContent:texto});
+function pintaCajas(tab='cajas'){
+  const pest=nuevoEl('div',{className:'pestanas',style:'display:flex;gap:8px;margin-bottom:8px;max-width:440px'},...[['cajas','Contenedores'],['tienda','Tienda'],['pase','Pase de batalla']].map(([id,t])=>{
+    const b=boton(t,tab===id?'sig':'plano',()=>{pintaCajas(id);$('tab_'+id).focus()},'tab_'+id);b.style.cssText='flex:1;font-size:15px;padding-inline:6px';return b}));
+  // lo que ya tiene el jugador 1 lo manda su celular
+  const mias=conectado(0)&&remotos[0].cp||[];
+  let cuerpo;
+  if(tab==='cajas')cuerpo=[...Object.values(TIENDA.CAJAS).map(c=>nuevoEl('p',{style:blanco+'border:2px solid #D50F1F;margin:0 0 8px;font-size:18px',innerHTML:'<b>'+c.nombre+' · '+c.precio+' puntos</b><br>Común '+c.prob[0]+'% · Rara '+c.prob[1]+'% · Épica '+c.prob[2]+'% · Legendaria '+c.prob[3]+'%'})),
+    parrafo('Para abrirlos, en tu celular toca tu nombre y luego "Tienda". Los puntos se ganan corriendo, nunca con dinero.')];
+  else if(tab==='tienda')cuerpo=[parrafo('★ solo se compra aquí. ✓ ya es tuyo. Se compra desde el celular.'),
+    ...TIENDA.GRUPOS.map(([titulo,letras])=>{const p=parrafo('','line-height:1.6');
+      p.append(nuevoEl('b',{},titulo),...Object.keys(TIENDA.PRECIOS).filter(id=>letras.includes(id[0])).map(id=>nuevoEl('div',{textContent:(mias.includes(id)?'✓ ':TIENDA.SOLO_TIENDA.includes(id)?'★ ':'')+nombreCosaPC(id)+' · '+TIENDA.PRECIOS[id]})));return p})];
+  else cuerpo=[nuevoEl('div',{id:'pasePC',tabIndex:0,style:'display:flex;gap:8px;overflow-x:auto;max-width:440px;padding-bottom:10px;margin-bottom:8px'},...TIENDA.PASE.map((p,i)=>nuevoEl('div',{style:blanco+'flex:0 0 118px;text-align:center;border:2px solid '+(p.item?'#D50F1F':'#ccc')},nuevoEl('b',{},'Nivel '+(i+1)),nuevoEl('div',{},p.item?nombreCosaPC(p.item):p.puntos+' puntos')))),
+    parrafo('Gratis y sin fecha límite: subes de nivel corriendo. Tu avance y "Reclamar" están en tu celular, en "Tienda" y "Pase".')];
+  huecoCajas.replaceChildren(pest,...cuerpo);
+}
 const sigSala=boton('Continuar','sig fin',()=>ir('tipo'),'sigSala');
 const otroCircuito=boton('Cambiar circuito','plano',()=>abrirCircuito());
 
 menuEl.append(oculto,
   seccion('principal','Vértice X',
     op('Carrera rápida','1 jugador contra '+(N_AUTOS-1)+' pilotos',()=>{if(!sinCampeonato('rapida'))return;jugadores(1);ir('rapida')},'opRapida'),
-    op('Contenedores','Premios con tus puntos',()=>{pintaCajas();ir('cajas')},'opCont'),
+    op('Tienda','Cajas, compras y pase',()=>{pintaCajas();ir('cajas')},'opCont'),
     op('Campeonato','3 carreras, 1 jugador',()=>{if(enCamp())return ir('resumen');if(campPendiente()||campRoto)return pintaCamp(),ir('camp');nuevoCamp()},'opCamp'),
     op('En línea','Carreras entre casas',()=>ir('enlinea'),'opEnLinea'),
     op('Logros','Títulos y placas',()=>ir('logros'),'opLogros'),
@@ -122,7 +138,7 @@ menuEl.append(oculto,
     op('Cómo jugar','Controles y reglas',()=>ir('ayuda'),'opAyuda')),
   seccion('rapida','Carrera rápida',pestanas(false),$('miAuto'),huecoRapida,$('conecta'),pie(atras(),boton('Continuar','sig fin',()=>ir('tipo'),'sigRapida'))),
   seccion('local','Carrera rápida',pestanas(true),nuevoEl('p',{textContent:'¿Cuántos jugadores?'}),cuantos,huecoLocal,pie(atras(),boton('Ir a la sala','sig fin',()=>ir('sala'),'sigLocal'))),
-  seccion('cajas','Contenedores',huecoCajas,pie(atras())),
+  seccion('cajas','Tienda',huecoCajas,pie(atras())),
   seccion('sala','Sala de jugadores',nuevoEl('p',{textContent:'Cada jugador escanea su código, elige auto y toca LISTO en su celular.'}),$('sala'),pie(atras(),sigSala)),
   seccion('tipo','Tipo de carrera',
     op('Carrera normal','Una carrera en el circuito que elijas',()=>abrirCircuito(),'opNormal'),

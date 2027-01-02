@@ -105,5 +105,21 @@ function retoDelDia(fecha){
 // INTERRUPTOR: true = todo disponible sin comprar. En false vuelven los candados; los puntos y compras no se tocan.
 const TODO_DESBLOQUEADO=false;
 if(TODO_DESBLOQUEADO)for(const c of CELEBRA)c[1]=1;
-globalThis.TIENDA={todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra,BASICOS,INICIAL,CAJAS,GARANTIA,SOLO_TIENDA,NOMBRE_COSA,rareza,sortea,contenido,semillaDe,RAREZAS};
+// pase de batalla: gratis y sin caducidad. Su nivel es el nivel de piloto (sube corriendo).
+// Pares 2 a 28: una pieza de contenedor; 15 y 30: un auto; los demás: puntos. Si la pieza o el auto ya se tiene, se dan los puntos.
+const PIEZAS_PASE=['n1','b1','h2','j1','o1','f1','a1','d6','h4','g1','w1','s1','q1','x1'];
+const PASE=Array.from({length:30},(_,i)=>{const n=i+1;return n===15?{item:'m2',puntos:400}:n===30?{item:'m12',puntos:400}:n%2?{puntos:150}:{item:PIEZAS_PASE[n/2-1],puntos:150}});
+// entrega el premio de un nivel una sola vez; devuelve el texto del error o lo reclamado
+function reclama(u,n){
+  if(!Number.isInteger(n)||!PASE[n-1])return{error:'Ese nivel no existe'};
+  u.pase=u.pase||[];
+  if(u.pase.includes(n))return{error:'Ese premio ya lo reclamaste'};
+  if(nivel(u.xp)<n)return{error:'Todavía no llegas a ese nivel'};
+  const p=PASE[n-1],nuevo=p.item&&!u.compras.includes(p.item);
+  if(nuevo)u.compras.push(p.item);else u.puntos+=p.puntos;
+  u.pase.push(n);return nuevo?{item:p.item}:{puntos:p.puntos};
+}
+// la tienda va por grupos: son más de cien cosas
+const GRUPOS=[['Autos','m'],['Pintura','cadl'],['Rines y llantas','rbx'],['Piezas','wnjqos'],['Humo y fuego','hfg'],['Piloto','kvt']];
+globalThis.TIENDA={PASE,reclama,GRUPOS,todo:TODO_DESBLOQUEADO,NIVELES,CELEBRA,nivel,experiencia,sube,retoDelDia,RETOS,cumple,ofensivo,FALLOS:['Se traba o va lento','El celular no conecta','El volante responde mal','Algo se ve mal','Se cerró o se quedó pegado','Otro problema'],PRECIOS,REGLAS,articulo,premio,filtra,BASICOS,INICIAL,CAJAS,GARANTIA,SOLO_TIENDA,NOMBRE_COSA,rareza,sortea,contenido,semillaDe,RAREZAS};
 })();

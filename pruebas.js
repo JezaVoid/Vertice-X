@@ -370,6 +370,11 @@ console.log('reglas');
     p.kill();
   }
 
+  // pase de batalla: solo niveles alcanzados, una vez cada uno, y puntos si ya se tenía la pieza
+  {const{atiende,clave}=require('./lib/cuentas.js'),T=globalThis.TIENDA,d={},alm=almacenDe(d,[]),tk=(await atiende(alm,'registro',{alias:'Pase',pin:'111111'})).cuerpo.token,pide=n=>atiende(alm,'pase',{alias:'Pase',token:tk,nivel:n});
+    const alto=await pide(2),hay=await alm.leer(clave('Pase'));await alm.escribir(clave('Pase'),{...hay.valor,xp:600,compras:['n1']},hay.marca);
+    const si=await pide(2),otra=await pide(2),uno=await pide(1),tres=await pide(3),mal=await pide('2');
+    comprueba(alto.estado===409&&si.estado===200&&si.cuerpo.puntos===150&&otra.estado===409&&uno.cuerpo.puntos===300&&tres.estado===200&&mal.estado===409&&T.PASE.length===30&&T.PASE.every(p=>!p.item||p.item in T.PRECIOS&&!T.SOLO_TIENDA.includes(p.item)),'pase: niveles, sin repetir y sin exclusivos')}
   // abrir contenedores en el servidor: cobra una vez, entrega una cosa y no deja sin puntos
   {const{atiende,clave}=require('./lib/cuentas.js'),d={},alm=almacenDe(d,[]),tk=(await atiende(alm,'registro',{alias:'Caja',pin:'111111'})).cuerpo.token,abre=h=>atiende(alm,'abrir',{alias:'Caja',token:tk,caja:'basico'},h);
     const sin=await abre(5000),hay=await alm.leer(clave('Caja'));await alm.escribir(clave('Caja'),{...hay.valor,puntos:350},hay.marca);

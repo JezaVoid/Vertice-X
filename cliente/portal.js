@@ -47,7 +47,7 @@ html body #p-ajustes label:has(#auto){flex-direction:row-reverse}
 document.head.append(css);
 const ICONOS={
   opRapida:'M13 2 4 14h7l-1 8 9-12h-7z',
-  opCont:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+  opCont:'M4 9l2-5h12l2 5M4 9h16M5 9v11h14V9M10 20v-6h4v6',
   opCamp:'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M8 21h8M9 18h6',
   opPractica:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M3 11c5-2 13-2 18 0M12 14v7',
   opReto:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4',
